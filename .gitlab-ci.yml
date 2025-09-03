@@ -1,0 +1,176 @@
+# .gitlab-ci.yml for soliscode-parent
+# This file provides shared CI/CD configuration for SolisCode libraries via extends/anchors
+
+# Shared job templates that can be extended by child projects
+.soliscode_defaults: &soliscode_defaults
+  image: maven:3.9.9-eclipse-temurin-23
+  cache:
+    key: maven-repo
+    paths:
+      - .m2/repository
+  before_script:
+    - java -version
+    - mvn $MAVEN_CLI_OPTS -v
+    # Create settings.xml for Maven Central publishing
+    - |
+      cat > /tmp/settings.xml <<'EOF'
+      <settings xmlns="https://maven.apache.org/SETTINGS/1.2.0">
+        <servers>
+          <server>
+            <id>central</id>
+            <username>${env.CENTRAL_USERNAME}</username>
+            <password>${env.CENTRAL_PASSWORD}</password>
+          </server>
+        </servers>
+      </settings>
+      EOF
+
+# Shared variables
+variables:
+  SITE_DIR: "target/staging"
+  MAVEN_CLI_OPTS: "-B -s /tmp/settings.xml"
+
+# Shared workflow rules for SolisCode projects
+.soliscode_workflow_rules:
+  rules:
+    # Run for release tags
+    - if: '$CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+(?:[-+].*)?$/'
+      when: always
+    # Run for merge requests
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    # Suppress branch pipeline on main for release commits
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE =~ /^chore\(release\):/'
+      when: never
+    # Run for main branch pushes (except release commits)
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+    # Run for feature branches
+    - if: '$CI_COMMIT_BRANCH != "main"'
+      when: manual
+
+# Shared job templates for common build phases
+
+.build_template: &build_template
+  <<: *soliscode_defaults
+  stage: build
+  script:
+    - mvn $MAVEN_CLI_OPTS clean compile
+  artifacts:
+    paths:
+      - target/
+    expire_in: 1 hour
+
+.test_template: &test_template
+  <<: *soliscode_defaults
+  stage: test
+  script:
+    - mvn $MAVEN_CLI_OPTS verify
+  artifacts:
+    when: always
+    paths:
+      - target/surefire-reports/
+      - target/checkstyle-result.xml
+      - target/site/jacoco/
+      - target/dependency-check-report.html
+    reports:
+      junit:
+        - target/surefire-reports/TEST-*.xml
+    expire_in: 1 week
+  coverage: '/Total.*?([0-9]{1,3})%/'
+
+.snapshot_template: &snapshot_template
+  <<: *soliscode_defaults
+  stage: snapshot
+  script:
+    - mvn $MAVEN_CLI_OPTS deploy -DskipTests
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /^chore\(release\):/'
+      when: on_success
+    - when: never
+
+.release_template: &release_template
+  <<: *soliscode_defaults
+  stage: release
+  script:
+    # Semantic release handles version management and git tagging
+    - npm ci
+    - npm run release
+    # Deploy to Maven Central with release version
+    - mvn $MAVEN_CLI_OPTS deploy -DskipTests -Dgpg.skip=false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /^chore\(release\):/'
+      when: on_success
+    - when: never
+  before_script:
+    - !reference [.soliscode_defaults, before_script]
+    # Set up GPG for signing
+    - echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+    - echo "$GPG_PASSPHRASE" | gpg --batch --yes --passphrase-fd 0 --pinentry-mode loopback --sign /dev/null
+
+.site_template: &site_template
+  <<: *soliscode_defaults
+  stage: site
+  script:
+    - mvn $MAVEN_CLI_OPTS site site:stage
+    # Deploy to GitLab Pages or other hosting
+    - mkdir -p public
+    - cp -r $SITE_DIR/* public/
+  artifacts:
+    paths:
+      - public/
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+(?:[-+].*)?$/'
+      when: on_success
+    - when: never
+
+# Shared security scan template
+.security_scan_template: &security_scan_template
+  <<: *soliscode_defaults
+  stage: test
+  script:
+    - mvn $MAVEN_CLI_OPTS org.owasp:dependency-check-maven:check
+  artifacts:
+    when: always
+    paths:
+      - target/dependency-check-report.html
+    reports:
+      junit:
+        - target/dependency-check-junit.xml
+    expire_in: 1 week
+  allow_failure: true
+
+# Default stages for SolisCode projects
+stages:
+  - build
+  - test
+  - snapshot
+  - release
+  - site
+
+# Example jobs that child projects can extend or override
+build:
+  <<: *build_template
+  extends: .soliscode_workflow_rules
+
+test:
+  <<: *test_template
+  extends: .soliscode_workflow_rules
+  needs: ["build"]
+
+security_scan:
+  <<: *security_scan_template
+  extends: .soliscode_workflow_rules
+  needs: ["build"]
+
+publish_snapshot:
+  <<: *snapshot_template
+
+publish_release:
+  <<: *release_template
+  needs: ["test", "security_scan"]
+
+publish_site:
+  <<: *site_template
+  needs: ["publish_release"]

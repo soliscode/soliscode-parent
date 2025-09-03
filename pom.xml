@@ -1,16 +1,17 @@
-<!-- File: pom.xml (parent) -->
+<?xml version="1.0" encoding="UTF-8"?>
+
 <project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>org.soliscode</groupId>
   <artifactId>soliscode-parent</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.0-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>SolisCode Parent</name>
-  <description>Parent POM for SolisCode libraries: common properties, plugins, reports.</description>
+  <description>Parent POM for SolisCode libraries</description>
   <url>https://soliscode.org</url>
   <inceptionYear>2025</inceptionYear>
 
@@ -18,7 +19,6 @@
     <license>
       <name>The Apache License, Version 2.0</name>
       <url>https://www.apache.org/licenses/LICENSE.txt</url>
-      <distribution>repo</distribution>
     </license>
   </licenses>
 
@@ -37,29 +37,33 @@
     </developer>
   </developers>
 
-  <!-- SCM intentionally omitted; each child has its own repo -->
+  <scm>
+    <connection>scm:git@gitlab.com:soliscode/soliscode-parent.git</connection>
+    <developerConnection>scm:git:ssh://git@gitlab.com:soliscode/soliscode-parent.git</developerConnection>
+    <tag>HEAD</tag>
+    <url>https://gitlab.com/soliscode/soliscode-parent.git</url>
+  </scm>
+
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <java.version>23</java.version>
     <java.vendor>oracle</java.vendor>
 
-    <!-- Javadoc styling/hooks (children can override path if needed) -->
     <javaDocStylesheetPath>${basedir}/src/main/javadoc/stylesheet.css</javaDocStylesheetPath>
+
+    <maven.plugin.validation>verbose</maven.plugin.validation>
+
     <math.mathjax.url>https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js</math.mathjax.url>
     <allowscript.javadoc.qualifier>--allow-script-in-comments</allowscript.javadoc.qualifier>
     <doclint.javadoc.qualifier>-Xdoclint:all</doclint.javadoc.qualifier>
 
-    <!-- Plugin validation + signing default -->
-    <maven.plugin.validation>verbose</maven.plugin.validation>
-    <gpg.skip>true</gpg.skip>
-
-    <!-- Common lib versions -->
+    <!-- compile dependency versions -->
     <junit-platform.version>1.10.1</junit-platform.version>
     <junit-jupiter.version>5.10.1</junit-jupiter.version>
     <assertj-core.version>3.24.2</assertj-core.version>
     <jetbrains-annotations.version>24.1.0</jetbrains-annotations.version>
 
-    <!-- Plugin versions -->
+    <!-- plugin versions -->
     <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
     <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
     <maven-surefire-plugin.version>3.5.3</maven-surefire-plugin.version>
@@ -69,17 +73,18 @@
     <maven-javadoc-plugin.version>3.4.1</maven-javadoc-plugin.version>
     <maven-checkstyle-plugin.version>3.3.0</maven-checkstyle-plugin.version>
     <maven-jxr-plugin.version>3.3.0</maven-jxr-plugin.version>
-    <!-- keep property name consistent with current builds -->
     <maven-surefire-junit5-tree-reporter.verison>1.4.0</maven-surefire-junit5-tree-reporter.verison>
     <maven-gpg-plugin.version>3.2.7</maven-gpg-plugin.version>
 
-    <!-- Build plugin deps -->
+    <!-- build plugin dependencies -->
     <central-publishing-maven-plugin.version>0.8.0</central-publishing-maven-plugin.version>
     <jacoco-maven-plugin.version>0.8.12</jacoco-maven-plugin.version>
     <dependency-check.version>12.1.3</dependency-check.version>
+
+    <!-- default: don't sign unless CI flips this -->
+    <gpg.skip>true</gpg.skip>
   </properties>
 
-  <!-- Let children omit versions for these common deps -->
   <dependencyManagement>
     <dependencies>
       <dependency>
@@ -110,235 +115,286 @@
     </dependencies>
   </dependencyManagement>
 
+  <distributionManagement>
+    <site>
+      <id>${project.artifactId}-site</id>
+      <name>SolisCode Parent Site</name>
+      <url>${project.baseUri}</url>
+    </site>
+  </distributionManagement>
+
   <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>${maven-compiler-plugin.version}</version>
+          <configuration>
+            <debug>true</debug>
+            <debuglevel>lines,vars,source</debuglevel>
+            <release>${java.version}</release>
+            <source>${java.version}</source>
+            <target>${java.version}</target>
+          </configuration>
+        </plugin>
+
+        <plugin>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>${maven-surefire-plugin.version}</version>
+          <dependencies>
+            <dependency>
+              <groupId>org.junit.jupiter</groupId>
+              <artifactId>junit-jupiter-engine</artifactId>
+              <version>${junit-jupiter.version}</version>
+            </dependency>
+            <dependency>
+              <groupId>me.fabriciorby</groupId>
+              <artifactId>maven-surefire-junit5-tree-reporter</artifactId>
+              <version>${maven-surefire-junit5-tree-reporter.verison}</version>
+            </dependency>
+          </dependencies>
+          <configuration>
+            <reportFormat>plain</reportFormat>
+            <useModulePath>false</useModulePath>
+            <consoleOutputReporter>
+              <disable>true</disable>
+            </consoleOutputReporter>
+            <includes>
+              <include>**/*Test.java</include>
+              <exclude>**/Test*.java</exclude>
+            </includes>
+            <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
+              <disable>false</disable>
+              <version>3.0</version>
+              <usePhrasedFileName>false</usePhrasedFileName>
+              <usePhrasedTestSuiteClassName>true</usePhrasedTestSuiteClassName>
+              <usePhrasedTestCaseClassName>true</usePhrasedTestCaseClassName>
+              <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
+            </statelessTestsetReporter>
+            <statelessTestsetInfoReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5StatelessTestsetInfoTreeReporter">
+              <disable>false</disable>
+              <usePhrasedFileName>false</usePhrasedFileName>
+              <usePhrasedClassNameInRunning>true</usePhrasedClassNameInRunning>
+              <usePhrasedClassNameInTestCaseSummary>true</usePhrasedClassNameInTestCaseSummary>
+            </statelessTestsetInfoReporter>
+          </configuration>
+        </plugin>
+
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-checkstyle-plugin</artifactId>
+          <version>${maven-checkstyle-plugin.version}</version>
+          <dependencies>
+            <dependency>
+              <groupId>org.soliscode</groupId>
+              <artifactId>soliscode-parent</artifactId>
+              <version>${project.version}</version>
+            </dependency>
+          </dependencies>
+          <configuration>
+            <configLocation>checkstyle.xml</configLocation>
+            <consoleOutput>true</consoleOutput>
+            <failsOnError>false</failsOnError>
+            <linkXRef>false</linkXRef>
+            <includeTestSourceDirectory>false</includeTestSourceDirectory>
+            <suppressionsLocation>checkstyle-suppressions.xml</suppressionsLocation>
+          </configuration>
+          <executions>
+            <execution>
+              <phase>verify</phase>
+              <goals>
+                <goal>check</goal>
+              </goals>
+            </execution>
+          </executions>
+        </plugin>
+
+        <plugin>
+          <groupId>org.jacoco</groupId>
+          <artifactId>jacoco-maven-plugin</artifactId>
+          <version>${jacoco-maven-plugin.version}</version>
+          <executions>
+            <execution>
+              <id>default-prepare-agent</id>
+              <goals>
+                <goal>prepare-agent</goal>
+              </goals>
+            </execution>
+            <execution>
+              <id>report-aggregate</id>
+              <phase>verify</phase>
+              <inherited>false</inherited>
+              <goals>
+                <goal>report-aggregate</goal>
+              </goals>
+            </execution>
+          </executions>
+        </plugin>
+
+        <plugin>
+          <groupId>org.owasp</groupId>
+          <artifactId>dependency-check-maven</artifactId>
+          <version>${dependency-check.version}</version>
+          <configuration>
+            <nvdApiDelay>1000</nvdApiDelay>
+            <name>Dependency Check</name>
+            <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
+            <nodeAnalyzerEnabled>false</nodeAnalyzerEnabled>
+            <nodeAuditAnalyzerEnabled>false</nodeAuditAnalyzerEnabled>
+            <yarnAuditAnalyzerEnabled>false</yarnAuditAnalyzerEnabled>
+            <pnpmAuditAnalyzerEnabled>false</pnpmAuditAnalyzerEnabled>
+          </configuration>
+          <executions>
+            <execution>
+              <goals>
+                <goal>check</goal>
+              </goals>
+              <phase>verify</phase>
+            </execution>
+          </executions>
+        </plugin>
+
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-source-plugin</artifactId>
+          <version>${maven-source-plugin.version}</version>
+          <executions>
+            <execution>
+              <id>attach-sources</id>
+              <phase>package</phase>
+              <goals><goal>jar-no-fork</goal></goals>
+            </execution>
+          </executions>
+        </plugin>
+
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-javadoc-plugin</artifactId>
+          <version>${maven-javadoc-plugin.version}</version>
+          <executions>
+            <execution>
+              <id>attach-javadocs</id>
+              <phase>package</phase>
+              <goals>
+                <goal>jar</goal>
+              </goals>
+            </execution>
+          </executions>
+          <configuration>
+            <defaultAuthor>Evan Bergstrom</defaultAuthor>
+            <defaultVersion>${project.version}</defaultVersion>
+            <version>true</version>
+            <author>true</author>
+            <quiet>true</quiet>
+            <name>Documentation</name>
+            <docfilessubdirs>true</docfilessubdirs>
+            <additionalJOptions>
+              <additionalJOption>-J--add-exports=jdk.javadoc/jdk.javadoc.internal.tool=ALL-UNNAMED</additionalJOption>
+              <additionalJOption>-J--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</additionalJOption>
+            </additionalJOptions>
+            <additionalOptions>-stylesheetfile ${javaDocStylesheetPath} ${doclint.javadoc.qualifier} ${allowscript.javadoc.qualifier} -header '&lt;script src="https://polyfill.io/v3/polyfill.min.js?features=es6"&gt;&lt;/script&gt;&lt;script type="text/javascript" async src="${math.mathjax.url}"&gt;&lt;/script&gt;'</additionalOptions>
+            <tags>
+              <tag>
+                <name>apiNote</name>
+                <placement>a</placement>
+                <head>API Note:</head>
+              </tag>
+              <tag>
+                <name>implSpec</name>
+                <placement>a</placement>
+                <head>Implementation Requirements:</head>
+              </tag>
+              <tag>
+                <name>implNote</name>
+                <placement>a</placement>
+                <head>Implementation Note:</head>
+              </tag>
+              <tag>
+                <name>complexity</name>
+                <placement>m</placement>
+                <head>Complexity:</head>
+              </tag>
+            </tags>
+          </configuration>
+        </plugin>
+
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-project-info-reports-plugin</artifactId>
+          <version>${maven-project-info-reports-plugin.version}</version>
+        </plugin>
+
+        <plugin>
+          <artifactId>maven-site-plugin</artifactId>
+          <version>${maven-site-plugin.version}</version>
+          <configuration>
+            <locales>en</locales>
+          </configuration>
+        </plugin>
+
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-report-plugin</artifactId>
+          <version>${maven-surefire-report-plugin.version}</version>
+        </plugin>
+
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-gpg-plugin</artifactId>
+          <version>${maven-gpg-plugin.version}</version>
+          <executions>
+            <execution>
+              <id>sign-at-deploy</id>
+              <phase>deploy</phase>
+              <goals><goal>sign</goal></goals>
+            </execution>
+          </executions>
+          <configuration>
+            <keyname>${env.GPG_KEY_ID}</keyname>
+            <skip>${gpg.skip}</skip>
+            <gpgArguments>
+              <arg>--pinentry-mode</arg>
+              <arg>loopback</arg>
+            </gpgArguments>
+          </configuration>
+        </plugin>
+
+        <plugin>
+          <groupId>org.sonatype.central</groupId>
+          <artifactId>central-publishing-maven-plugin</artifactId>
+          <version>${central-publishing-maven-plugin.version}</version>
+          <extensions>true</extensions>
+          <configuration>
+            <publishingServerId>central</publishingServerId>
+            <autoPublish>true</autoPublish>
+            <waitUntil>validated</waitUntil>
+            <centralSnapshotsUrl>https://central.sonatype.com/repository/maven-snapshots/</centralSnapshotsUrl>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+
     <plugins>
-      <!-- compiler -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>${maven-compiler-plugin.version}</version>
-        <configuration>
-          <debug>true</debug>
-          <debuglevel>lines,vars,source</debuglevel>
-          <release>${java.version}</release>
-          <!-- keep source/target so javadoc finds compiler settings -->
-          <source>${java.version}</source>
-          <target>${java.version}</target>
-        </configuration>
       </plugin>
-
-      <!-- surefire (JUnit 5 + tree reporter) -->
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-surefire-plugin</artifactId>
-        <version>${maven-surefire-plugin.version}</version>
-        <dependencies>
-          <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter-engine</artifactId>
-            <version>${junit-jupiter.version}</version>
-          </dependency>
-          <dependency>
-            <groupId>me.fabriciorby</groupId>
-            <artifactId>maven-surefire-junit5-tree-reporter</artifactId>
-            <version>${maven-surefire-junit5-tree-reporter.verison}</version>
-          </dependency>
-        </dependencies>
-        <configuration>
-          <reportFormat>plain</reportFormat>
-          <useModulePath>false</useModulePath>
-          <consoleOutputReporter>
-            <disable>true</disable>
-          </consoleOutputReporter>
-          <includes>
-            <include>**/*Test.java</include>
-          </includes>
-          <excludes>
-            <exclude>**/Test*.java</exclude>
-          </excludes>
-          <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
-            <disable>false</disable>
-            <version>3.0</version>
-            <usePhrasedFileName>false</usePhrasedFileName>
-            <usePhrasedTestSuiteClassName>true</usePhrasedTestSuiteClassName>
-            <usePhrasedTestCaseClassName>true</usePhrasedTestCaseClassName>
-            <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
-          </statelessTestsetReporter>
-          <statelessTestsetInfoReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5StatelessTestsetInfoTreeReporter">
-            <disable>false</disable>
-            <usePhrasedFileName>false</usePhrasedFileName>
-            <usePhrasedClassNameInRunning>true</usePhrasedClassNameInRunning>
-            <usePhrasedClassNameInTestCaseSummary>true</usePhrasedClassNameInTestCaseSummary>
-          </statelessTestsetInfoReporter>
-        </configuration>
-      </plugin>
-
-      <!-- checkstyle -->
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-checkstyle-plugin</artifactId>
-        <version>${maven-checkstyle-plugin.version}</version>
-        <configuration>
-          <configLocation>checkstyle.xml</configLocation>
-          <consoleOutput>true</consoleOutput>
-          <failsOnError>false</failsOnError>
-          <linkXRef>false</linkXRef>
-          <includeTestSourceDirectory>false</includeTestSourceDirectory>
-          <suppressionsLocation>checkstyle-suppressions.xml</suppressionsLocation>
-        </configuration>
-        <executions>
-          <execution>
-            <phase>verify</phase>
-            <goals><goal>check</goal></goals>
-          </execution>
-        </executions>
-      </plugin>
-
-      <!-- JaCoCo -->
-      <plugin>
-        <groupId>org.jacoco</groupId>
-        <artifactId>jacoco-maven-plugin</artifactId>
-        <version>${jacoco-maven-plugin.version}</version>
-        <executions>
-          <execution>
-            <id>default-prepare-agent</id>
-            <goals><goal>prepare-agent</goal></goals>
-          </execution>
-          <execution>
-            <id>report-aggregate</id>
-            <phase>verify</phase>
-            <inherited>false</inherited>
-            <goals><goal>report-aggregate</goal></goals>
-          </execution>
-        </executions>
-      </plugin>
-
-      <!-- OWASP Dependency-Check -->
-      <plugin>
-        <groupId>org.owasp</groupId>
-        <artifactId>dependency-check-maven</artifactId>
-        <version>${dependency-check.version}</version>
-        <configuration>
-          <nvdApiDelay>1000</nvdApiDelay>
-          <name>Dependency Check</name>
-          <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
-          <nodeAnalyzerEnabled>false</nodeAnalyzerEnabled>
-          <nodeAuditAnalyzerEnabled>false</nodeAuditAnalyzerEnabled>
-          <yarnAuditAnalyzerEnabled>false</yarnAuditAnalyzerEnabled>
-          <pnpmAuditAnalyzerEnabled>false</pnpmAuditAnalyzerEnabled>
-        </configuration>
-        <executions>
-          <execution>
-            <phase>verify</phase>
-            <goals><goal>check</goal></goals>
-          </execution>
-        </executions>
-      </plugin>
-
-      <!-- Attach sources/javadocs (Central policy) -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-source-plugin</artifactId>
-        <version>${maven-source-plugin.version}</version>
-        <executions>
-          <execution>
-            <id>attach-sources</id>
-            <phase>package</phase>
-            <goals><goal>jar-no-fork</goal></goals>
-          </execution>
-        </executions>
       </plugin>
-
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-javadoc-plugin</artifactId>
-        <version>${maven-javadoc-plugin.version}</version>
-        <executions>
-          <execution>
-            <id>attach-javadocs</id>
-            <phase>package</phase>
-            <goals><goal>jar</goal></goals>
-          </execution>
-        </executions>
-        <configuration>
-          <defaultAuthor>Evan Bergstrom</defaultAuthor>
-          <defaultVersion>${project.version}</defaultVersion>
-          <version>true</version>
-          <author>true</author>
-          <quiet>true</quiet>
-          <name>Documentation</name>
-          <docfilessubdirs>true</docfilessubdirs>
-          <additionalJOptions>
-            <additionalJOption>-J--add-exports=jdk.javadoc/jdk.javadoc.internal.tool=ALL-UNNAMED</additionalJOption>
-            <additionalJOption>-J--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</additionalJOption>
-          </additionalJOptions>
-          <additionalOptions>
-            -stylesheetfile ${javaDocStylesheetPath}
-            ${doclint.javadoc.qualifier}
-            ${allowscript.javadoc.qualifier}
-            -header '&lt;script src="https://polyfill.io/v3/polyfill.min.js?features=es6"&gt;&lt;/script&gt;&lt;script type="text/javascript" async src="${math.mathjax.url}"&gt;&lt;/script&gt;'
-          </additionalOptions>
-          <tags>
-            <tag><name>apiNote</name><placement>a</placement><head>API Note:</head></tag>
-            <tag><name>implSpec</name><placement>a</placement><head>Implementation Requirements:</head></tag>
-            <tag><name>implNote</name><placement>a</placement><head>Implementation Note:</head></tag>
-            <tag><name>complexity</name><placement>m</placement><head>Complexity:</head></tag>
-          </tags>
-        </configuration>
       </plugin>
-
-      <!-- Site/reporting plugins (optional but inherited) -->
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-project-info-reports-plugin</artifactId>
-        <version>${maven-project-info-reports-plugin.version}</version>
-      </plugin>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-site-plugin</artifactId>
-        <version>${maven-site-plugin.version}</version>
-        <configuration><locales>en</locales></configuration>
-      </plugin>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-surefire-report-plugin</artifactId>
-        <version>${maven-surefire-report-plugin.version}</version>
-      </plugin>
-
-      <!-- GPG signing at deploy -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-gpg-plugin</artifactId>
-        <version>${maven-gpg-plugin.version}</version>
-        <executions>
-          <execution>
-            <id>sign-at-deploy</id>
-            <phase>deploy</phase>
-            <goals><goal>sign</goal></goals>
-          </execution>
-        </executions>
-        <configuration>
-          <keyname>${env.GPG_KEY_ID}</keyname>
-          <skip>${gpg.skip}</skip>
-          <gpgArguments>
-            <arg>--pinentry-mode</arg>
-            <arg>loopback</arg>
-          </gpgArguments>
-        </configuration>
       </plugin>
-
-      <!-- Sonatype Central (inherited extension) -->
       <plugin>
         <groupId>org.sonatype.central</groupId>
         <artifactId>central-publishing-maven-plugin</artifactId>
-        <version>${central-publishing-maven-plugin.version}</version>
-        <extensions>true</extensions>
-        <configuration>
-          <publishingServerId>central</publishingServerId>
-          <autoPublish>true</autoPublish>
-          <waitUntil>validated</waitUntil>
-          <centralSnapshotsUrl>https://central.sonatype.com/repository/maven-snapshots/</centralSnapshotsUrl>
-        </configuration>
       </plugin>
     </plugins>
   </build>
@@ -349,7 +405,9 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-site-plugin</artifactId>
         <version>${maven-site-plugin.version}</version>
-        <configuration><locales>en</locales></configuration>
+        <configuration>
+          <locales>en</locales>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -367,17 +425,28 @@
             <additionalJOption>-J--add-exports=jdk.javadoc/jdk.javadoc.internal.tool=ALL-UNNAMED</additionalJOption>
             <additionalJOption>-J--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</additionalJOption>
           </additionalJOptions>
-          <additionalOptions>
-            -stylesheetfile ${javaDocStylesheetPath}
-            ${doclint.javadoc.qualifier}
-            ${allowscript.javadoc.qualifier}
-            -header '&lt;script src="https://polyfill.io/v3/polyfill.min.js?features=es6"&gt;&lt;/script&gt;&lt;script type="text/javascript" async src="${math.mathjax.url}"&gt;&lt;/script&gt;'
-          </additionalOptions>
+          <additionalOptions>-stylesheetfile ${javaDocStylesheetPath} ${doclint.javadoc.qualifier} ${allowscript.javadoc.qualifier} -header '&lt;script src="https://polyfill.io/v3/polyfill.min.js?features=es6"&gt;&lt;/script&gt;&lt;script type="text/javascript" async src="${math.mathjax.url}"&gt;&lt;/script&gt;'</additionalOptions>
           <tags>
-            <tag><name>apiNote</name><placement>a</placement><head>API Note:</head></tag>
-            <tag><name>implSpec</name><placement>a</placement><head>Implementation Requirements:</head></tag>
-            <tag><name>implNote</name><placement>a</placement><head>Implementation Note:</head></tag>
-            <tag><name>complexity</name><placement>m</placement><head>Complexity:</head></tag>
+            <tag>
+              <name>apiNote</name>
+              <placement>a</placement>
+              <head>API Note:</head>
+            </tag>
+            <tag>
+              <name>implSpec</name>
+              <placement>a</placement>
+              <head>Implementation Requirements:</head>
+            </tag>
+            <tag>
+              <name>implNote</name>
+              <placement>a</placement>
+              <head>Implementation Note:</head>
+            </tag>
+            <tag>
+              <name>complexity</name>
+              <placement>m</placement>
+              <head>Complexity:</head>
+            </tag>
           </tags>
         </configuration>
       </plugin>
@@ -398,7 +467,9 @@
           <reportSet>
             <id>aggregate</id>
             <inherited>false</inherited>
-            <reports><report>aggregate</report></reports>
+            <reports>
+              <report>aggregate</report>
+            </reports>
           </reportSet>
         </reportSets>
       </plugin>
@@ -409,7 +480,9 @@
         <reportSets>
           <reportSet>
             <id>aggregate-checkstyle-report</id>
-            <reports><report>checkstyle-aggregate</report></reports>
+            <reports>
+              <report>checkstyle-aggregate</report>
+            </reports>
           </reportSet>
         </reportSets>
         <configuration>
@@ -426,7 +499,9 @@
           <reportSet>
             <id>report-aggregate</id>
             <inherited>false</inherited>
-            <reports><report>report-aggregate</report></reports>
+            <reports>
+              <report>report-aggregate</report>
+            </reports>
           </reportSet>
         </reportSets>
       </plugin>
@@ -434,9 +509,15 @@
         <groupId>org.owasp</groupId>
         <artifactId>dependency-check-maven</artifactId>
         <version>${dependency-check.version}</version>
+        <configuration>
+          <nvdApiDelay>1000</nvdApiDelay>
+          <name>Dependency Check</name>
+        </configuration>
         <reportSets>
           <reportSet>
-            <reports><report>aggregate</report></reports>
+            <reports>
+              <report>aggregate</report>
+            </reports>
           </reportSet>
         </reportSets>
       </plugin>
