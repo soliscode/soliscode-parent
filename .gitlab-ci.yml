@@ -89,29 +89,59 @@ variables:
       when: on_success
     - when: never
 
-.release_template: &release_template
+# Comprehensive semantic release template for SolisCode projects
+.semantic_release_template: &semantic_release_template
   <<: *soliscode_defaults
   stage: release
-  script:
-    # Semantic release handles version management and git tagging
-    - npm ci
-    - npm run release
-    # Deploy to Maven Central with release version
-    - mvn $MAVEN_CLI_OPTS deploy -DskipTests -Dgpg.skip=false
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /^chore\(release\):/'
       when: manual
+      allow_failure: false
     - when: never
+  variables:
+    GIT_DEPTH: "0"  # semantic-release needs full history/tags
+  cache: {}
   before_script:
     - !reference [.soliscode_defaults, before_script]
+    # Git identity for release commits
+    - git config --global user.email "${GITLAB_USER_EMAIL:-ci@users.noreply.gitlab.com}"
+    - git config --global user.name  "${GITLAB_USER_NAME:-gitlab-ci}"
+    # Require write repository token
+    - ': "${GL_TOKEN:?missing GL_TOKEN (PAT/Project Access Token with write_repository)}"'
+    # Install Node.js 22.x (required by semantic-release v24+)
+    - apt-get update && apt-get install -y curl ca-certificates gnupg
+    - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+    - apt-get install -y nodejs
+    - node -v && npm -v
+    # Install semantic-release + plugins
+    - |
+      npm i -g semantic-release \
+        semantic-release-maven \
+        @semantic-release/gitlab \
+        @semantic-release/git \
+        @semantic-release/changelog \
+        @semantic-release/exec
     # Set up GPG for signing
     - |
-      if [ -z "$GPG_PRIVATE_KEY" ]; then
-        echo "ERROR: GPG_PRIVATE_KEY environment variable is not set"
-        exit 1
+      if [ -n "$GPG_PRIVATE_KEY_ARMOR" ]; then
+        echo "$GPG_PRIVATE_KEY_ARMOR" | base64 -d > /tmp/private.key
+        gpg --batch --import /tmp/private.key
+        gpg --list-secret-keys --keyid-format LONG
+        mkdir -p ~/.gnupg
+        echo "pinentry-mode loopback" >> ~/.gnupg/gpg.conf
+        echo "allow-loopback-pinentry" >> ~/.gnupg/gpg-agent.conf
+        export GPG_TTY=$(tty) || true
       fi
-    - echo "$GPG_PRIVATE_KEY" | base64 -d | gpg --batch --import
-    - echo "$GPG_PASSPHRASE" | gpg --batch --yes --passphrase-fd 0 --pinentry-mode loopback --sign /dev/null
+  script:
+    # Set up Git authentication
+    - git remote set-url origin "https://oauth2:${GL_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    # Ensure we're on the actual branch
+    - git fetch --prune --tags origin "${CI_DEFAULT_BRANCH}"
+    - git checkout -B "${CI_DEFAULT_BRANCH}" "origin/${CI_DEFAULT_BRANCH}"
+    - git pull --ff-only origin "${CI_DEFAULT_BRANCH}"
+    # Run semantic-release (will handle versioning, tagging, and release notes)
+    - semantic-release
+
 
 .site_template: &site_template
   <<: *soliscode_defaults
@@ -173,7 +203,7 @@ publish_snapshot:
   <<: *snapshot_template
 
 publish_release:
-  <<: *release_template
+  <<: *semantic_release_template
   needs: ["test", "security_scan"]
 
 publish_site:
