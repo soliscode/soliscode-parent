@@ -100,12 +100,17 @@ variables:
     - mvn $MAVEN_CLI_OPTS deploy -DskipTests -Dgpg.skip=false
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /^chore\(release\):/'
-      when: on_success
+      when: manual
     - when: never
   before_script:
     - !reference [.soliscode_defaults, before_script]
     # Set up GPG for signing
-    - echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+    - |
+      if [ -z "$GPG_PRIVATE_KEY" ]; then
+        echo "ERROR: GPG_PRIVATE_KEY environment variable is not set"
+        exit 1
+      fi
+    - echo "$GPG_PRIVATE_KEY" | base64 -d | gpg --batch --import
     - echo "$GPG_PASSPHRASE" | gpg --batch --yes --passphrase-fd 0 --pinentry-mode loopback --sign /dev/null
 
 .site_template: &site_template
