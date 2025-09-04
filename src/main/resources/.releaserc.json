@@ -1,10 +1,10 @@
 {
   "branches": ["main"],
   "tagFormat": "v${version}",
+  "preset": "conventionalcommits",
   "plugins": [
     "@semantic-release/commit-analyzer",
     "@semantic-release/release-notes-generator",
-    ["@semantic-release/github", false],
 
     ["@semantic-release/changelog", { "changelogFile": "CHANGELOG.md" }],
 
