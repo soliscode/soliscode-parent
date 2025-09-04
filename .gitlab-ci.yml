@@ -186,8 +186,10 @@ variables:
     - git fetch --prune --tags origin "${CI_DEFAULT_BRANCH}"
     - git checkout -B "${CI_DEFAULT_BRANCH}" "origin/${CI_DEFAULT_BRANCH}"
     - git pull --ff-only origin "${CI_DEFAULT_BRANCH}"
+    # Copy config file to root where semantic-release expects it
+    - cp src/main/resources/.releaserc.json .releaserc.json
     # Run semantic-release (will handle versioning, tagging, and release notes)
-    - semantic-release --debug --config ./src/main/resources/.releaserc.json
+    - semantic-release --debug
 
 
 .site_template: &site_template
