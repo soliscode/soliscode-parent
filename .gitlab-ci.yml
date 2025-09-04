@@ -139,6 +139,10 @@ variables:
     - when: never
   variables:
     GIT_DEPTH: "0"  # semantic-release needs full history/tags
+    SERVER_USERNAME: "$CENTRAL_USERNAME"
+    SERVER_PASSWORD: "$CENTRAL_PASSWORD"
+    GPG_PRIVATE_KEY: "$GPG_PRIVATE_KEY_ARMOR"
+    GPG_PASSPHRASE: "$GPG_PASSPHRASE"
   cache: {}
   before_script:
     - !reference [.soliscode_defaults, before_script]
