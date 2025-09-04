@@ -1,3 +1,10 @@
+## [1.0.3](https://gitlab.com/soliscode/soliscode-parent/compare/v1.0.2...v1.0.3) (2025-09-04)
+
+
+### Bug Fixes
+
+* add deploy release job and add debugging output to publish snapshot job ([8902543](https://gitlab.com/soliscode/soliscode-parent/commit/8902543ad5dd30a3ef981a86ae6236763e4016f0))
+
 ## [1.0.2](https://gitlab.com/soliscode/soliscode-parent/compare/v1.0.1...v1.0.2) (2025-09-04)
 
 
