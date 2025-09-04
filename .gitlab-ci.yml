@@ -215,6 +215,31 @@ variables:
     expire_in: 1 week
   allow_failure: true
 
+# Shared commit lint template
+.commitlint_template: &commitlint_template
+  <<: *soliscode_defaults
+  stage: test
+  before_script:
+    - !reference [.soliscode_defaults, before_script]
+    # Install Node.js for commitlint
+    - apt-get update && apt-get install -y curl ca-certificates gnupg
+    - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+    - apt-get install -y nodejs
+    - npm install -g @commitlint/cli @commitlint/config-conventional
+  script:
+    # Lint commits in merge requests
+    - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        npx commitlint --config src/main/resources/commitlint.config.js --from $CI_MERGE_REQUEST_TARGET_BRANCH_SHA --to $CI_COMMIT_SHA
+      else
+        echo "Skipping commitlint for non-MR pipeline"
+      fi
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: on_success
+    - when: never
+  allow_failure: true
+
 # Default stages for SolisCode projects
 stages:
   - build
@@ -237,6 +262,9 @@ security_scan:
   <<: *security_scan_template
   extends: .soliscode_workflow_rules
   needs: ["build"]
+
+commitlint:
+  <<: *commitlint_template
 
 publish_snapshot:
   <<: *snapshot_template
