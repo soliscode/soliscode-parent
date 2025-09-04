@@ -115,6 +115,9 @@
 
     <!-- default: don't sign unless CI flips this -->
     <gpg.skip>true</gpg.skip>
+    
+    <!-- Version for checkstyle resources - can be overridden by child projects -->
+    <soliscode.checkstyle.version>${project.version}</soliscode.checkstyle.version>
   </properties>
 
   <!-- Dependency Management -->
@@ -215,7 +218,8 @@
             <dependency>
               <groupId>org.soliscode</groupId>
               <artifactId>soliscode-parent</artifactId>
-              <version>${project.version}</version>
+              <version>${soliscode.checkstyle.version}</version>
+              <classifier>resources</classifier>
             </dependency>
           </dependencies>
           <configuration>
@@ -442,6 +446,30 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
       </plugin>
+      
+      <!-- Create a resources JAR containing checkstyle configuration files -->
+      <!-- Only runs in parent project (not inherited by children) -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-assembly-plugin</artifactId>
+        <version>3.6.0</version>
+        <configuration>
+          <descriptors>
+            <descriptor>src/main/assembly/resources.xml</descriptor>
+          </descriptors>
+        </configuration>
+        <executions>
+          <execution>
+            <id>create-resources-jar</id>
+            <phase>package</phase>
+            <goals>
+              <goal>single</goal>
+            </goals>
+            <inherited>false</inherited>
+          </execution>
+        </executions>
+      </plugin>
+      
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-source-plugin</artifactId>
