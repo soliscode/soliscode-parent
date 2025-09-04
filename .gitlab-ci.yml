@@ -179,7 +179,7 @@ variables:
     - git checkout -B "${CI_DEFAULT_BRANCH}" "origin/${CI_DEFAULT_BRANCH}"
     - git pull --ff-only origin "${CI_DEFAULT_BRANCH}"
     # Run semantic-release (will handle versioning, tagging, and release notes)
-    - semantic-release
+    - semantic-release --config src/main/resources/.releaserc.json
 
 
 .site_template: &site_template

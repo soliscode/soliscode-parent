@@ -56,9 +56,9 @@ mvn javadoc:javadoc      # Generate JavaDoc documentation
 
 ## Configuration Files
 
-- **checkstyle.xml**: Main Checkstyle configuration (in src/main/resources)
-- **checkstyle-suppressions.xml**: Checkstyle suppressions (in src/main/resources)
-- **.releaserc.json**: Semantic release configuration
+- **checkstyle.xml**: Main Checkstyle configuration (shared via resources JAR)
+- **checkstyle-suppressions.xml**: Checkstyle suppressions (shared via resources JAR)
+- **.releaserc.json**: Semantic release configuration (shared via resources JAR)
 - **.gitlab-ci.yml**: Shared CI/CD templates for child projects
 
 ## Child Project Usage
