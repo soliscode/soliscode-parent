@@ -101,11 +101,10 @@ variables:
   script:
     # Ensure we're actually on a -SNAPSHOT version
     - |
-      VER="$(mvn $MAVEN_CLI_OPTS -DskipTests help:evaluate -Dexpression=project.version -DforceStdout)"
-      echo "Debug: Raw version output: '$VER'"
-      echo "Debug: Version length: ${#VER}"
+      VER="$(mvn $MAVEN_CLI_OPTS -DskipTests help:evaluate -Dexpression=project.version -q -DforceStdout)"
+      echo "Debug: Raw version output: ($VER)"
       case "$VER" in
-        *-SNAPSHOT) echo "Publishing snapshot $VER" ;;
+        *-SNAPSHOT) echo "Publishing snapshot ($VER)" ;;
         *) echo "Not a -SNAPSHOT version ($VER); skipping snapshot publish"; exit 0 ;;
       esac
     # Sanity checks for creds
@@ -278,6 +277,22 @@ security_scan:
   <<: *security_scan_template
   extends: .soliscode_workflow_rules
   needs: ["build"]
+  rules:
+    # Skip security scan on release tags (already done on main branch)
+    - if: '$CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+(?:[-+].*)?$/'
+      when: never
+    # Run for merge requests
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: on_success
+    # Suppress branch pipeline on main for release commits
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE =~ /^chore\(release\):/'
+      when: never
+    # Run for main branch pushes (except release commits)
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
+    # Run for feature branches
+    - if: '$CI_COMMIT_BRANCH != "main"'
+      when: manual
 
 commitlint:
   <<: *commitlint_template
