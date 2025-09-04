@@ -1,3 +1,10 @@
+## [1.0.1](https://gitlab.com/soliscode/soliscode-parent/compare/v1.0.0...v1.0.1) (2025-09-04)
+
+
+### Bug Fixes
+
+* fix publish_site dependency and force release ([0336a84](https://gitlab.com/soliscode/soliscode-parent/commit/0336a84146eae514aba918a55bf02ef4606a6b92))
+
 # 1.0.0 (2025-09-04)
 
 
