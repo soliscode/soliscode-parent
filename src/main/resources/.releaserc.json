@@ -1,7 +1,7 @@
 {
   "branches": ["main"],
   "tagFormat": "v${version}",
-  "preset": "conventionalcommits",
+  "repositoryUrl": "https://gitlab.com/soliscode/soliscode-parent.git",
   "plugins": [
     "@semantic-release/commit-analyzer",
     "@semantic-release/release-notes-generator",

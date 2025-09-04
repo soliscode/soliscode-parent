@@ -143,6 +143,9 @@ variables:
     SERVER_PASSWORD: "$CENTRAL_PASSWORD"
     GPG_PRIVATE_KEY: "$GPG_PRIVATE_KEY_ARMOR"
     GPG_PASSPHRASE: "$GPG_PASSPHRASE"
+    # Disable GitHub detection
+    GITHUB_TOKEN: ""
+    GH_TOKEN: ""
   cache: {}
   before_script:
     - !reference [.soliscode_defaults, before_script]
@@ -156,10 +159,11 @@ variables:
     - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
     - apt-get install -y nodejs
     - node -v && npm -v
-    # Install semantic-release + plugins
+    # Install semantic-release + plugins (explicitly exclude github plugin)
     - |
       npm i -g semantic-release \
-        semantic-release-maven \
+        @semantic-release/commit-analyzer \
+        @semantic-release/release-notes-generator \
         @semantic-release/gitlab \
         @semantic-release/git \
         @semantic-release/changelog \
