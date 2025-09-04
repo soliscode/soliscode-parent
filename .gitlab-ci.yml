@@ -285,4 +285,6 @@ publish_release:
 
 publish_site:
   <<: *site_template
-  needs: ["publish_release"]
+  needs:
+    - job: publish_release
+      optional: true
