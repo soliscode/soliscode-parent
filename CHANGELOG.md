@@ -1,3 +1,10 @@
+## [1.0.5](https://gitlab.com/soliscode/soliscode-parent/compare/v1.0.4...v1.0.5) (2025-09-04)
+
+
+### Bug Fixes
+
+* fix variable visibility in deploy release job ([d6ec64a](https://gitlab.com/soliscode/soliscode-parent/commit/d6ec64ab145658bc7417930b16f3c041bbd6bae5))
+
 ## [1.0.4](https://gitlab.com/soliscode/soliscode-parent/compare/v1.0.3...v1.0.4) (2025-09-04)
 
 
