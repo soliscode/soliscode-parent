@@ -8,7 +8,7 @@
   <!-- Project Coordinates -->
   <groupId>org.soliscode</groupId>
   <artifactId>soliscode-parent</artifactId>
-  <version>1.0.3-SNAPSHOT</version>
+  <version>1.0.4-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <!-- Project Information -->
