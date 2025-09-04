@@ -1,3 +1,10 @@
+## [1.0.4](https://gitlab.com/soliscode/soliscode-parent/compare/v1.0.3...v1.0.4) (2025-09-04)
+
+
+### Bug Fixes
+
+* removed security scan from release pipeline ([d665209](https://gitlab.com/soliscode/soliscode-parent/commit/d6652098e9dd3bc00082e9658b6448428a5c4ed0))
+
 ## [1.0.3](https://gitlab.com/soliscode/soliscode-parent/compare/v1.0.2...v1.0.3) (2025-09-04)
 
 
