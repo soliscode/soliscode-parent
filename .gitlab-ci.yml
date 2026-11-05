@@ -308,18 +308,11 @@ publish_release:
 deploy_release:
   <<: *soliscode_defaults
   stage: release
-  variables:
-    SERVER_USERNAME: "$CENTRAL_USERNAME"
-    SERVER_PASSWORD: "$CENTRAL_PASSWORD"
-    GPG_PRIVATE_KEY: "$GPG_PRIVATE_KEY_ARMOR"
-    GPG_PASSPHRASE: "$GPG_PASSPHRASE"
   before_script:
     - !reference [.soliscode_defaults, before_script]
     - set -euo pipefail
     # Import GPG (required for releases)
     - |
-      : "${GPG_PRIVATE_KEY_ARMOR:?missing}"
-      : "${GPG_PASSPHRASE:?missing}"
       echo "$GPG_PRIVATE_KEY_ARMOR" | base64 -d > /tmp/private.key
       gpg --batch --import /tmp/private.key
       gpg --list-secret-keys --keyid-format LONG
