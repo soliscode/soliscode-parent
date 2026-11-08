@@ -32,6 +32,8 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **Test methods have plain camelCase names, in main and test code, and so does every other method in test code (T-0002).** A method annotated `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory` or `@TestTemplate` (by simple or qualified name, in a class or as an interface's default method) must match `^[a-z][a-zA-Z0-9]*$`; Checkstyle reports one that does not as `[TestMethodName]`: `Test method name '<name>' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName).` Checkstyle's `MethodName` is no longer off under `src/test/`, so helpers, lifecycle and factory methods there, and tests under a composed annotation of the child's own, are held to camelCase too (`[MethodName]`). A child renames each method with an underscore in its name (one marked `@Override` is not reported: its name is checked where it is declared), such as `greet_name_returnsGreeting` to `greetReturnsGreeting`, and puts the readable sentence in `@DisplayName` ([build-and-test.md](docs/design/reference/build-and-test.md), "Method names, in test code too").
+
 ## 0.1.1 — 2026-11-07
 
 Commit `a29a244`. Full verify: 7 child projects, all as expected.

@@ -14,7 +14,7 @@ Built (#1): the parent POM, the build-tools jar, the child projects that test th
 | [`RELEASES.md`](RELEASES.md) | The version scheme, and each release's entry; `## Unreleased` collects what tasks change for children |
 | `pom.xml` | The parent POM: every version, the gates, the profiles, the site |
 | `soliscode-build-tools/` | The jar of `soliscode/checkstyle.xml` and `soliscode/javadoc/stylesheet.css` |
-| `soliscode-parent-it/` | The child projects under `src/it/`, built by the invoker: `passing`, and one `*-finding` per gate |
+| `soliscode-parent-it/` | The child projects under `src/it/`, built by the invoker: `passing`, and at least one `*-finding` per gate |
 
 When the docs and the POMs disagree, the POMs say what exists; fix the doc in the task that finds it, or say why not.
 
@@ -69,7 +69,7 @@ All commands run from the repository root. Detail and pitfalls are in [`build-an
 Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older.
 
 ```bash
-scripts/verify.sh                 # the full verify from clean: build-tools, then the seven child projects; recorded for release.sh
+scripts/verify.sh                 # the full verify from clean: build-tools, then the nine child projects; recorded for release.sh
 mvn -B verify                     # the same build, unrecorded
 mvn -B -Dinvoker.test=passing verify   # one child project (the name of its directory under soliscode-parent-it/src/it/)
 mvn -B install                    # install 0.1-SNAPSHOT of the parent and build-tools into ~/.m2, for a child to try
@@ -87,7 +87,7 @@ A child that inherits the parent gets each of these: each is a **gate, not an ad
 
 | Gate | Where it runs | State |
 |------|---------------|-------|
-| Checkstyle 13.4.2, `soliscode/checkstyle.xml` from soliscode-build-tools, severity error, main and test sources, at `validate` | a module with `src/main/java` or `src/test/java` | Built, #1 (`checkstyle-finding`) |
+| Checkstyle 13.4.2, `soliscode/checkstyle.xml` from soliscode-build-tools, severity error, main and test sources, at `validate`; every method camelCase, test methods (`@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, `@TestTemplate`) by their own rule, `TestMethodName`, in main and test code alike | a module with `src/main/java` or `src/test/java` | Built, #1 (`checkstyle-finding`); test method names #2 (`test-method-name-finding`, `test-method-name-main-finding`) |
 | Javadoc, `doclint` all, `failOnWarnings`, classic and Markdown `///` comments, main sources, at `verify` | every module with main sources | Built, #1 (`javadoc-finding`) |
 | ErrorProne 2.52.0 (`failOnWarning`) and NullAway 0.14.3 at ERROR on `com.soliscode` and `org.soliscode`, main sources, at `compile`; `InvalidBlockTag` off by the user's decision on soliscode-quant#5 | a module with an empty `.errorprone` file | Built, #1 (`errorprone-finding`, `nullaway-finding`) |
 | JaCoCo `check`, line coverage at least the module's `jacoco.minimum.coverage`, at `verify` | a module with `src/main/java`, which must set the property | Built, #1 (`coverage-finding`) |

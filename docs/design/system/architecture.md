@@ -50,12 +50,14 @@ The version the parent asks for, in the Checkstyle plugin's dependency and in th
 
 ## 4. The child projects
 
-Built (#1). `soliscode-parent-it/src/it/` holds seven child projects. Each inherits the parent at `@project.version@` (the invoker fills in this build's version) and adds only what a child must add. The invoker installs this build's parent and soliscode-build-tools into `soliscode-parent-it/target/it-repo`, a local repository of its own, so the projects test this build, never an earlier one in `~/.m2`; `src/it/settings.xml` reads `~/.m2` as a remote, so plugins already downloaded are not fetched again.
+Built (#1). `soliscode-parent-it/src/it/` holds nine child projects. Each inherits the parent at `@project.version@` (the invoker fills in this build's version) and adds only what a child must add. The invoker installs this build's parent and soliscode-build-tools into `soliscode-parent-it/target/it-repo`, a local repository of its own, so the projects test this build, never an earlier one in `~/.m2`; `src/it/settings.xml` reads `~/.m2` as a remote, so plugins already downloaded are not fetched again.
 
 | Project | Its finding | Expected |
 |---------|-------------|----------|
 | `passing` | none | Success, with the site: Checkstyle reports 0 violations, the test runs, the coverage check is met, Javadoc is written, the site has a Checkstyle report, and the site's Javadoc uses the build-tools stylesheet |
 | `checkstyle-finding` | a star import, with `checkstyle.skip`, `skipExec`, `failOnViolation` and `maxAllowedViolations` set | Failure, with `[AvoidStarImport]` |
+| `test-method-name-finding` (#2) | two test methods in test code with underscores in their names, under `@Test` and `@org.junit.jupiter.api.Test`, and a helper with an underscore in its name, with Checkstyle's switches set as in `checkstyle-finding` | Failure, with `[TestMethodName]` and its message for each test method, and one `[MethodName]`, for the helper |
+| `test-method-name-main-finding` (#2) | an interface's `@Test` default method in main code with underscores in its name, as soliscode-test's contracts are, with Checkstyle's switches set as in `checkstyle-finding` | Failure, with `[TestMethodName]` and its message, and no `[MethodName]` |
 | `javadoc-finding` | a protected method with no comment, with `maven.javadoc.skip` set and `show` set to `public` | Failure, with `warning: no comment` |
 | `errorprone-finding` | strings compared with `==`, a WARNING-level check, with `maven.compiler.failOnWarning` set to `false` | Failure, with `[ReferenceEquality]` and `warnings found and -Werror specified` |
 | `nullaway-finding` | `null` returned where the result is not `@Nullable`, with `maven.compiler.failOnError` set to `false` and `maven.main.skip` to `true` | Failure, with `[NullAway]` |

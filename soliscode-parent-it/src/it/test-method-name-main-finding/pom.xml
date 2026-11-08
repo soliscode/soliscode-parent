@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A child that inherits the parent and adds only what every child adds: jacoco.minimum.coverage here, and the
+     .errorprone file and .mvn/jvm.config beside this POM. Its main code has an interface of test methods, as
+     soliscode-test's contracts are, and one of them, a default method under @Test, has underscores in its name,
+     so its build fails on Checkstyle's TestMethodName rule in main sources. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>test-method-name-main-finding</artifactId>
+  <version>1</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <!-- Checkstyle's own switches, which the parent fixes: the gate still runs and still fails -->
+    <checkstyle.skip>true</checkstyle.skip>
+    <checkstyle.failOnViolation>false</checkstyle.failOnViolation>
+    <checkstyle.maxAllowedViolations>100</checkstyle.maxAllowedViolations>
+    <checkstyle.skipExec>true</checkstyle.skipExec>
+  </properties>
+
+  <dependencies>
+    <!-- At compile scope: the main code's contract is a test -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+    </dependency>
+  </dependencies>
+</project>

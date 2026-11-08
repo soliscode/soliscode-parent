@@ -3,8 +3,8 @@
 <!--
   The parent's own tests: small child projects under src/it, each inheriting the parent as a SolisCode library
   would, built by the invoker plugin at integration-test (docs/design/reference/build-and-test.md, "The child projects").
-  passing gets every gate and passes them; each *-finding project holds one finding and its build must fail on
-  that gate. verify.groovy in each project checks which gate failed.
+  passing gets every gate and passes them; each *-finding project holds findings of one gate and its build must
+  fail on that gate. verify.groovy in each project checks which gate failed.
 
   The projects build against a repository under target/, into which the invoker installs this build's parent and
   soliscode-build-tools, so they test this build and not an earlier one in ~/.m2. This module is not installed.

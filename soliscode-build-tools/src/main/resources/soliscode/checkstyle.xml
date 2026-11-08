@@ -6,7 +6,8 @@
 <!--
     Checkstyle configuration for every SolisCode Java library, shipped in soliscode-build-tools and read by
     soliscode-parent's Checkstyle gate as the resource soliscode/checkstyle.xml. Moved unchanged from
-    soliscode-quant (config/checkstyle/checkstyle.xml at 4b76c3a). Every rule is an error, on main and test
+    soliscode-quant (config/checkstyle/checkstyle.xml at 4b76c3a); since then, #2 holds test sources to
+    MethodName and gives test methods their own rule, TestMethodName. Every rule is an error, on main and test
     sources, at validate (docs/design/reference/build-and-test.md, "Checkstyle").
 -->
 <module name="Checker">
@@ -62,13 +63,6 @@
         <property name="files" value="[\\/]src[\\/]main[\\/]"/>
     </module>
 
-    <!-- Suppress MethodName check for test source files (BDD-style should_X_when_Y names allowed) -->
-    <module name="SuppressionSingleFilter">
-        <property name="id" value="TestMethodName"/>
-        <property name="files" value="[\\/]src[\\/]test[\\/]"/>
-        <property name="checks" value="MethodName"/>
-    </module>
-
     <!-- =====================================================================
          TREE-WALKER CHECKS (per-token / per-AST-node)
          ===================================================================== -->
@@ -99,12 +93,41 @@
                      value="Type name ''{0}'' must be PascalCase (no I-prefix, no Impl-suffix)."/>
         </module>
 
-        <!-- Method names: camelCase (suppressed for test files via SuppressionSingleFilter above) -->
+        <!-- Method names: camelCase, in main and test sources alike (#2: until then MethodName was off under
+             src/test, so test helpers and test methods could be named anything). Two MethodName modules with
+             the same format: TestMethodName for a method carrying a JUnit test annotation, so that its message
+             names the JUnit convention, and MethodName for every other method. Each is suppressed below where
+             the other applies, so a name is reported once. -->
+        <module name="MethodName">
+            <property name="id" value="MethodName"/>
+            <property name="format" value="^[a-z][a-zA-Z0-9]*$"/>
+            <message key="name.invalidPattern"
+                     value="Method name ''{0}'' must be camelCase."/>
+        </module>
+
+        <!-- Test method names: JUnit's convention, plain camelCase with no underscores, the readable sentence
+             in @DisplayName (the user's decision on soliscode/soliscode-test#3, #2). For @Test,
+             @ParameterizedTest, @RepeatedTest, @TestFactory and @TestTemplate, written by simple or qualified
+             name, on any method: a class's, or an interface's default method (soliscode-test's contracts, in
+             src/main). -->
         <module name="MethodName">
             <property name="id" value="TestMethodName"/>
             <property name="format" value="^[a-z][a-zA-Z0-9]*$"/>
             <message key="name.invalidPattern"
-                     value="Method name ''{0}'' must be camelCase."/>
+                     value="Test method name ''{0}'' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName)."/>
+        </module>
+
+        <!-- MethodName leaves test methods to TestMethodName. The annotation's name is its IDENT, or for a
+             qualified name (@org.junit.jupiter.api.Test) the last IDENT under its DOT. -->
+        <module name="SuppressionXpathSingleFilter">
+            <property name="id" value="MethodName"/>
+            <property name="query" value="//METHOD_DEF[MODIFIERS/ANNOTATION[(IDENT | DOT/IDENT[last()])[@text = 'Test' or @text = 'ParameterizedTest' or @text = 'RepeatedTest' or @text = 'TestFactory' or @text = 'TestTemplate']]]/IDENT"/>
+        </module>
+
+        <!-- TestMethodName checks test methods only: the same query, negated -->
+        <module name="SuppressionXpathSingleFilter">
+            <property name="id" value="TestMethodName"/>
+            <property name="query" value="//METHOD_DEF[not(MODIFIERS/ANNOTATION[(IDENT | DOT/IDENT[last()])[@text = 'Test' or @text = 'ParameterizedTest' or @text = 'RepeatedTest' or @text = 'TestFactory' or @text = 'TestTemplate']])]/IDENT"/>
         </module>
 
         <!-- Parameter names: camelCase -->
