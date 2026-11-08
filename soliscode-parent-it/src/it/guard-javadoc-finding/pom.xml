@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A child that brings its own Javadoc settings (#7): an older plugin, an excluded package at plugin level,
+     skippedModules as a property, and additionalJOption as a JVM property. Each gives the guard one message. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>guard-javadoc-finding</artifactId>
+  <version>1</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <maven.javadoc.skippedModules>guard-javadoc-finding</maven.javadoc.skippedModules>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-javadoc-plugin</artifactId>
+          <version>3.11.2</version>
+          <configuration>
+            <excludePackageNames>com.soliscode.it</excludePackageNames>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</project>

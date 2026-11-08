@@ -263,18 +263,9 @@
           <artifactId>maven-javadoc-plugin</artifactId>
           <version>${maven-javadoc-plugin.version}</version>
           <configuration>
-            <!-- A gate, not an advisory (build-and-test.md, "Javadoc"): any doclint finding, in classic or
-                 Markdown (///) comments, fails the build -->
-            <doclint>all</doclint>
-            <failOnWarnings>true</failOnWarnings>
-            <failOnError>true</failOnError>
+            <!-- Changed in #7: doclint, failOnWarnings, failOnError and the -Xmax options moved into the gate's
+                 execution, where a child's plugin-level configuration cannot replace them -->
             <quiet>true</quiet>
-            <additionalOptions>
-              <additionalOption>-Xmaxwarns</additionalOption>
-              <additionalOption>10000</additionalOption>
-              <additionalOption>-Xmaxerrs</additionalOption>
-              <additionalOption>10000</additionalOption>
-            </additionalOptions>
             <tags>
               <tag>
                 <name>apiNote</name>
@@ -319,15 +310,11 @@
               <version>${revision}</version>
             </dependency>
           </dependencies>
+          <!-- Changed in #7: configLocation, failsOnError, includeTestSourceDirectory and the source directories
+               moved into the gate's execution (the checkstyle-main and checkstyle-test profiles), where a child's
+               plugin-level configuration cannot replace them, as soliscode-market's did -->
           <configuration>
-            <!-- A gate, not an advisory (build-and-test.md, "Checkstyle"): every rule is an error, on main and
-                 test sources -->
-            <configLocation>soliscode/checkstyle.xml</configLocation>
             <consoleOutput>true</consoleOutput>
-            <failsOnError>true</failsOnError>
-            <includeTestSourceDirectory>true</includeTestSourceDirectory>
-            <sourceDirectories>${project.build.sourceDirectory}</sourceDirectories>
-            <testSourceDirectories>${project.build.testSourceDirectory}</testSourceDirectories>
           </configuration>
         </plugin>
         <plugin>
@@ -361,6 +348,11 @@
               <version>${extra-enforcer-rules.version}</version>
             </dependency>
           </dependencies>
+          <!-- Added in #7: plugin-level configuration, so that the gate guard can read this plugin's configuration in
+               every module (an expression over configuration that is absent fails the rule). The default value. -->
+          <configuration>
+            <failIfNoRules>true</failIfNoRules>
+          </configuration>
         </plugin>
         <plugin>
           <groupId>org.codehaus.mojo</groupId>
@@ -407,17 +399,22 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>
         <executions>
+          <!-- Changed in #7: the id was enforce, which a child's own execution often has, and would merge into -->
           <execution>
-            <id>enforce</id>
+            <id>soliscode-enforcer</id>
             <phase>validate</phase>
             <goals>
               <goal>enforce</goal>
             </goals>
             <configuration>
               <!-- literal, so that -Denforcer.skip or enforcer.fail, or a child's property of the same name, cannot
-                   turn the gate off or make its rules only warn -->
+                   turn the gate off or make its rules only warn. Added in #7: the rule lists overridden, so that
+                   -Denforcer.skipRules, -Denforcer.rules or -Drules leaves every rule to run. -->
               <skip>false</skip>
               <fail>true</fail>
+              <rulesToSkip combine.self="override"/>
+              <rulesToExecute combine.self="override"/>
+              <commandLineRules combine.self="override"/>
               <rules>
                 <requireJavaVersion>
                   <version>[25,)</version>
@@ -447,14 +444,94 @@
               </rules>
             </configuration>
           </execution>
+          <!-- Added in #7: the gate guard for the enforcer and Javadoc gates, in every module (architecture.md, section 5). It reads the module's effective model and fails when a child has changed a gate: its plugin version or dependencies, its execution, or a property that narrows it. Versions are compared with literals: the root writes each \Q\E\Q${...}\E into the installed POM as the property's value. -->
+          <execution>
+            <id>soliscode-guard</id>
+            <phase>validate</phase>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                   child turns the guard off (architecture.md, section 5) -->
+              <skip>false</skip>
+              <fail>true</fail>
+              <rulesToSkip combine.self="override"/>
+              <rulesToExecute combine.self="override"/>
+              <commandLineRules combine.self="override"/>
+              <rules>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).version</property>
+                  <regex><![CDATA[\Q\E\Q${maven-enforcer-plugin.version}\E]]></regex>
+                  <regexMessage><![CDATA[The enforcer gate's plugin version was changed: soliscode-parent sets maven-enforcer-plugin \Q\E\Q${maven-enforcer-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).dependencies</property>
+                  <regex><![CDATA[\[Dependency \{groupId=org\.codehaus\.mojo, artifactId=extra-enforcer-rules, version=\Q\E\Q${extra-enforcer-rules.version}\E, type=jar\}\]]]></regex>
+                  <regexMessage><![CDATA[The enforcer gate's plugin dependencies were changed: soliscode-parent gives maven-enforcer-plugin extra-enforcer-rules alone, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).configuration</property>
+                  <regex><![CDATA[(?s)(?!.*<(?:rulesToSkip|rulesToExecute|commandLineRules|skip|fail)[ >/]).*]]></regex>
+                  <regexMessage><![CDATA[The enforcer gate was changed by this project's configuration of maven-enforcer-plugin: soliscode-parent refuses skip, fail, rulesToSkip, rulesToExecute and commandLineRules there. Remove them (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-enforcer).configuration</property>
+                  <regex><![CDATA[(?s)(?=.*<skip>false</skip>)(?=.*<fail>true</fail>)(?=.*<rulesToSkip combine.self="override"\s*/>)(?=.*<rulesToExecute combine.self="override"\s*/>)(?=.*<commandLineRules combine.self="override"\s*/>)(?=.*<rules>\s*<requireJavaVersion>\s*<version>\[25,\)</version>\s*</requireJavaVersion>\s*<requireMavenVersion>\s*<version>\[3\.9,\)</version>\s*</requireMavenVersion>\s*<dependencyConvergence\s*/>\s*<bannedDependencies>\s*<excludes>\s*<exclude>\*:\*:\*:\*:system</exclude>\s*</excludes>\s*<message>[^<]*</message>\s*</bannedDependencies>\s*<banDuplicateClasses>\s*<findAllDuplicates>true</findAllDuplicates>\s*<ignoreClasses>\s*<ignoreClass>module-info</ignoreClass>\s*<ignoreClass>META-INF\.versions\.\*</ignoreClass>\s*</ignoreClasses>\s*</banDuplicateClasses>\s*</rules>).*]]></regex>
+                  <regexMessage><![CDATA[The enforcer gate's execution soliscode-enforcer was changed by this project's configuration of maven-enforcer-plugin: soliscode-parent fixes skip, fail, the rule lists and its five rules there, and refuses a rule of this project's own in that execution or a change to one of the parent's. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).version</property>
+                  <regex><![CDATA[\Q\E\Q${maven-javadoc-plugin.version}\E]]></regex>
+                  <regexMessage><![CDATA[The Javadoc gate's plugin version was changed: soliscode-parent sets maven-javadoc-plugin \Q\E\Q${maven-javadoc-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).dependencies</property>
+                  <regex><![CDATA[\[\]]]></regex>
+                  <regexMessage><![CDATA[The Javadoc gate's plugin dependencies were changed: soliscode-parent gives maven-javadoc-plugin no dependencies, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).executionsAsMap(soliscode-javadoc).configuration</property>
+                  <regex><![CDATA[(?s)(?=.*<doclint>all</doclint>)(?=.*<failOnWarnings>true</failOnWarnings>)(?=.*<failOnError>true</failOnError>)(?=.*<skip>false</skip>)(?=.*<show>protected</show>)(?=.*<useStandardDocletOptions>true</useStandardDocletOptions>)(?=.*<nodeprecated>false</nodeprecated>)(?!.*<(?:excludePackageNames|skippedModules|sourceFileIncludes|sourceFileExcludes|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable)[ >/])(?:(?!-Xmaxwarns|-Xmaxerrs|Xdoclint).)*<additionalOption>-Xmaxwarns</additionalOption>\s*<additionalOption>10000</additionalOption>\s*<additionalOption>-Xmaxerrs</additionalOption>\s*<additionalOption>10000</additionalOption>(?:(?!-Xmaxwarns|-Xmaxerrs|Xdoclint).)*]]></regex>
+                  <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc was changed by this project's configuration of maven-javadoc-plugin: soliscode-parent fixes doclint, failOnWarnings, failOnError, skip, show, useStandardDocletOptions, nodeprecated and the -Xmaxwarns/-Xmaxerrs options there, and refuses excludePackageNames, skippedModules, sourceFileIncludes, sourceFileExcludes, subpackages, sourcepath, the doclet parameters, javadocExecutable, and any other -Xdoclint, -Xmaxwarns or -Xmaxerrs option. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-enforcer).phase</property>
+                  <regex><![CDATA[validate]]></regex>
+                  <regexMessage><![CDATA[The enforcer gate's execution soliscode-enforcer was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).executionsAsMap(soliscode-javadoc).phase</property>
+                  <regex><![CDATA[verify]]></regex>
+                  <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc was moved out of its phase by this project's POM: soliscode-parent binds it to verify. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.properties</property>
+                  <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:enforcer\.skipRules|enforcer\.rules|rules|excludePackageNames|maven\.javadoc\.skippedModules|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable|additionalJOption)=).*]]></regex>
+                  <regexMessage><![CDATA[A property set in this project's POM properties changes the enforcer or Javadoc gate: soliscode-parent refuses enforcer.skipRules, enforcer.rules, rules, excludePackageNames, maven.javadoc.skippedModules, subpackages, sourcepath, doclet, docletArtifact, docletArtifacts, docletPath, javadocExecutable, additionalJOption. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>session.userProperties</property>
+                  <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:enforcer\.skipRules|enforcer\.rules|rules|excludePackageNames|maven\.javadoc\.skippedModules|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable|additionalJOption)=).*]]></regex>
+                  <regexMessage><![CDATA[A property set in the command line (-D) changes the enforcer or Javadoc gate: soliscode-parent refuses enforcer.skipRules, enforcer.rules, rules, excludePackageNames, maven.javadoc.skippedModules, subpackages, sourcepath, doclet, docletArtifact, docletArtifacts, docletPath, javadocExecutable, additionalJOption. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>session.systemProperties</property>
+                  <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:enforcer\.skipRules|enforcer\.rules|rules|excludePackageNames|maven\.javadoc\.skippedModules|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable|additionalJOption)=).*]]></regex>
+                  <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the enforcer or Javadoc gate: soliscode-parent refuses enforcer.skipRules, enforcer.rules, rules, excludePackageNames, maven.javadoc.skippedModules, subpackages, sourcepath, doclet, docletArtifact, docletArtifacts, docletPath, javadocExecutable, additionalJOption. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+              </rules>
+            </configuration>
+          </execution>
         </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-javadoc-plugin</artifactId>
         <executions>
+          <!-- Changed in #7: the id was javadoc -->
           <execution>
-            <id>javadoc</id>
+            <id>soliscode-javadoc</id>
             <phase>verify</phase>
             <goals>
               <goal>javadoc-no-fork</goal>
@@ -464,6 +541,21 @@
                    turn the gate off or narrow it to public members -->
               <skip>false</skip>
               <show>protected</show>
+              <!-- A gate, not an advisory (build-and-test.md, "Javadoc"): any doclint finding, in classic or
+                   Markdown (///) comments, fails the build. Moved here from plugin level in #7, with
+                   useStandardDocletOptions and nodeprecated added, so that neither a child's plugin-level
+                   configuration nor its property of the same name can change them. -->
+              <doclint>all</doclint>
+              <failOnWarnings>true</failOnWarnings>
+              <failOnError>true</failOnError>
+              <useStandardDocletOptions>true</useStandardDocletOptions>
+              <nodeprecated>false</nodeprecated>
+              <additionalOptions>
+                <additionalOption>-Xmaxwarns</additionalOption>
+                <additionalOption>10000</additionalOption>
+                <additionalOption>-Xmaxerrs</additionalOption>
+                <additionalOption>10000</additionalOption>
+              </additionalOptions>
             </configuration>
           </execution>
         </executions>
@@ -520,18 +612,80 @@
           </execution>
         </executions>
       </plugin>
+      <!-- Added in #7: the gate guard's versions, written into the installed POM as literals (architecture.md,
+           section 5). After flatten, at the same phase, so declared after it: copy .flattened-pom.xml through a
+           filter whose one delimiter is the guard's marker, \Q\E\Q${*}\E, then copy it back. The root only: no
+           child, and not soliscode-build-tools, runs it. The delimiters are set in the executions, not here. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <inherited>false</inherited>
+        <executions>
+          <execution>
+            <id>soliscode-literal-pom</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/soliscode-literal-pom</outputDirectory>
+              <useDefaultDelimiters>false</useDefaultDelimiters>
+              <delimiters>
+                <delimiter>\Q\E\Q${*}\E</delimiter>
+              </delimiters>
+              <overwrite>true</overwrite>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}</directory>
+                  <includes>
+                    <include>.flattened-pom.xml</include>
+                  </includes>
+                  <filtering>true</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+          <execution>
+            <id>soliscode-literal-pom-back</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.basedir}</outputDirectory>
+              <overwrite>true</overwrite>
+              <resources>
+                <resource>
+                  <directory>${project.build.directory}/soliscode-literal-pom</directory>
+                  <includes>
+                    <include>.flattened-pom.xml</include>
+                  </includes>
+                  <filtering>false</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
         <executions>
+          <!-- Changed in #7: the id was default-prepare-agent -->
           <execution>
-            <id>default-prepare-agent</id>
+            <id>soliscode-prepare-agent</id>
+            <!-- explicit since #7, so that the gate guard can check a child has not moved it -->
+            <phase>initialize</phase>
             <goals>
               <goal>prepare-agent</goal>
             </goals>
             <configuration>
-              <!-- literal, so that -Djacoco.destFile cannot send the data where the coverage check does not look -->
+              <!-- literal, so that -Djacoco.destFile cannot send the data where the coverage check does not look.
+                   Added in #7: propertyName and output, so that jacoco.propertyName or jacoco.output cannot keep the
+                   agent out of the tests' JVM. -->
               <destFile>${project.build.directory}/jacoco.exec</destFile>
+              <propertyName>argLine</propertyName>
+              <output>file</output>
             </configuration>
           </execution>
         </executions>
@@ -555,10 +709,71 @@
         <plugins>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- Added in #7: the gate guard for Checkstyle, declared before the Checkstyle plugin so that it runs first at validate (architecture.md, section 5) -->
+              <execution>
+                <id>soliscode-guard-checkstyle</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-checkstyle-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${maven-checkstyle-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The Checkstyle gate's plugin version was changed: soliscode-parent sets maven-checkstyle-plugin \Q\E\Q${maven-checkstyle-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.apache.maven.plugins:maven-checkstyle-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-checkstyle-plugin).dependencies</property>
+                      <regex><![CDATA[\[Dependency \{groupId=com\.puppycrawl\.tools, artifactId=checkstyle, version=\Q\E\Q${checkstyle.version}\E, type=jar\}, Dependency \{groupId=com\.soliscode, artifactId=soliscode-build-tools, version=\Q${revision}\E, type=jar\}\]]]></regex>
+                      <regexMessage><![CDATA[The Checkstyle gate's plugin dependencies were changed: soliscode-parent gives maven-checkstyle-plugin Checkstyle \Q\E\Q${checkstyle.version}\E and soliscode-build-tools alone, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-checkstyle-plugin).executionsAsMap(soliscode-checkstyle).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<configLocation>soliscode/checkstyle\.xml</configLocation>)(?=.*<failsOnError>true</failsOnError>)(?=.*<includeTestSourceDirectory>true</includeTestSourceDirectory>)(?=.*<sourceDirectories>\Q${project.build.sourceDirectory}\E</sourceDirectories>)(?=.*<testSourceDirectories>\Q${project.build.testSourceDirectory}\E</testSourceDirectories>)(?=.*<skip>false</skip>)(?=.*<skipExec>false</skipExec>)(?=.*<failOnViolation>true</failOnViolation>)(?=.*<maxAllowedViolations>0</maxAllowedViolations>)(?!.*<(?:includes|excludes|suppressionsLocation|suppressionsFileExpression|violationIgnore|checkstyleRules)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The Checkstyle gate's execution soliscode-checkstyle was changed by this project's configuration of maven-checkstyle-plugin: soliscode-parent fixes configLocation, failsOnError, includeTestSourceDirectory, the source directories, skip, skipExec, failOnViolation and maxAllowedViolations there, and refuses includes, excludes, suppressionsLocation, suppressionsFileExpression, violationIgnore and checkstyleRules. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-checkstyle-plugin).executionsAsMap(soliscode-checkstyle).phase</property>
+                      <regex><![CDATA[validate]]></regex>
+                      <regexMessage><![CDATA[The Checkstyle gate's execution soliscode-checkstyle was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.properties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.userProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.systemProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-checkstyle-plugin</artifactId>
             <executions>
+              <!-- Changed in #7: the id was validate, which soliscode-market's own execution had too -->
               <execution>
-                <id>validate</id>
+                <id>soliscode-checkstyle</id>
                 <phase>validate</phase>
                 <goals>
                   <goal>check</goal>
@@ -570,6 +785,13 @@
                   <skipExec>false</skipExec>
                   <failOnViolation>true</failOnViolation>
                   <maxAllowedViolations>0</maxAllowedViolations>
+                  <!-- A gate, not an advisory (build-and-test.md, "Checkstyle"): every rule is an error, on main and
+                       test sources. Moved here from plugin level in #7. -->
+                  <configLocation>soliscode/checkstyle.xml</configLocation>
+                  <failsOnError>true</failsOnError>
+                  <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                  <sourceDirectories>${project.build.sourceDirectory}</sourceDirectories>
+                  <testSourceDirectories>${project.build.testSourceDirectory}</testSourceDirectories>
                 </configuration>
               </execution>
             </executions>
@@ -591,10 +813,71 @@
         <plugins>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- Added in #7: the gate guard for Checkstyle, declared before the Checkstyle plugin so that it runs first at validate (architecture.md, section 5) -->
+              <execution>
+                <id>soliscode-guard-checkstyle</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-checkstyle-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${maven-checkstyle-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The Checkstyle gate's plugin version was changed: soliscode-parent sets maven-checkstyle-plugin \Q\E\Q${maven-checkstyle-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.apache.maven.plugins:maven-checkstyle-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-checkstyle-plugin).dependencies</property>
+                      <regex><![CDATA[\[Dependency \{groupId=com\.puppycrawl\.tools, artifactId=checkstyle, version=\Q\E\Q${checkstyle.version}\E, type=jar\}, Dependency \{groupId=com\.soliscode, artifactId=soliscode-build-tools, version=\Q${revision}\E, type=jar\}\]]]></regex>
+                      <regexMessage><![CDATA[The Checkstyle gate's plugin dependencies were changed: soliscode-parent gives maven-checkstyle-plugin Checkstyle \Q\E\Q${checkstyle.version}\E and soliscode-build-tools alone, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-checkstyle-plugin).executionsAsMap(soliscode-checkstyle).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<configLocation>soliscode/checkstyle\.xml</configLocation>)(?=.*<failsOnError>true</failsOnError>)(?=.*<includeTestSourceDirectory>true</includeTestSourceDirectory>)(?=.*<sourceDirectories>\Q${project.build.sourceDirectory}\E</sourceDirectories>)(?=.*<testSourceDirectories>\Q${project.build.testSourceDirectory}\E</testSourceDirectories>)(?=.*<skip>false</skip>)(?=.*<skipExec>false</skipExec>)(?=.*<failOnViolation>true</failOnViolation>)(?=.*<maxAllowedViolations>0</maxAllowedViolations>)(?!.*<(?:includes|excludes|suppressionsLocation|suppressionsFileExpression|violationIgnore|checkstyleRules)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The Checkstyle gate's execution soliscode-checkstyle was changed by this project's configuration of maven-checkstyle-plugin: soliscode-parent fixes configLocation, failsOnError, includeTestSourceDirectory, the source directories, skip, skipExec, failOnViolation and maxAllowedViolations there, and refuses includes, excludes, suppressionsLocation, suppressionsFileExpression, violationIgnore and checkstyleRules. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-checkstyle-plugin).executionsAsMap(soliscode-checkstyle).phase</property>
+                      <regex><![CDATA[validate]]></regex>
+                      <regexMessage><![CDATA[The Checkstyle gate's execution soliscode-checkstyle was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.properties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.userProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.systemProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-checkstyle-plugin</artifactId>
             <executions>
+              <!-- Changed in #7: the id was validate, which soliscode-market's own execution had too -->
               <execution>
-                <id>validate</id>
+                <id>soliscode-checkstyle</id>
                 <phase>validate</phase>
                 <goals>
                   <goal>check</goal>
@@ -606,6 +889,13 @@
                   <skipExec>false</skipExec>
                   <failOnViolation>true</failOnViolation>
                   <maxAllowedViolations>0</maxAllowedViolations>
+                  <!-- A gate, not an advisory (build-and-test.md, "Checkstyle"): every rule is an error, on main and
+                       test sources. Moved here from plugin level in #7. -->
+                  <configLocation>soliscode/checkstyle.xml</configLocation>
+                  <failsOnError>true</failsOnError>
+                  <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                  <sourceDirectories>${project.build.sourceDirectory}</sourceDirectories>
+                  <testSourceDirectories>${project.build.testSourceDirectory}</testSourceDirectories>
                 </configuration>
               </execution>
             </executions>
@@ -627,11 +917,72 @@
       <build>
         <plugins>
           <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- Added in #7: the gate guard for the licence gate, declared before the licence plugin so that it runs first at validate (architecture.md, section 5) -->
+              <execution>
+                <id>soliscode-guard-license</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${license-maven-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The licence gate's plugin version was changed: soliscode-parent sets license-maven-plugin \Q\E\Q${license-maven-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).dependencies</property>
+                      <regex><![CDATA[\[Dependency \{groupId=com\.soliscode, artifactId=soliscode-build-tools, version=\Q${revision}\E, type=jar\}\]]]></regex>
+                      <regexMessage><![CDATA[The licence gate's plugin dependencies were changed: soliscode-parent gives license-maven-plugin soliscode-build-tools alone, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*\Q<skipAddThirdParty>false</skipAddThirdParty>\E)(?=.*\Q<failOnBlacklist>true</failOnBlacklist>\E)(?=.*\Q<failOnMissing>true</failOnMissing>\E)(?=.*\Q<force>true</force>\E)(?=.*\Q<includedLicenses>classpath:soliscode/license/allowed-licenses.txt</includedLicenses>\E)(?=.*\Q<licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>\E)(?=.*\Q<overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>\E)(?=.*\Q<useMissingFile>false</useMissingFile>\E)(?=.*\Q<includedScopes>compile,provided,runtime,test,system</includedScopes>\E)(?=.*\Q<excludedScopes>none</excludedScopes>\E)(?=.*\Q<includedGroups>.*</includedGroups>\E)(?=.*\Q<includedArtifacts>.*</includedArtifacts>\E)(?=.*\Q<excludedGroups>(?!)</excludedGroups>\E)(?=.*\Q<excludedArtifacts>(?!)</excludedArtifacts>\E)(?=.*\Q<excludedTypes>none</excludedTypes>\E)(?=.*\Q<artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>\E)(?=.*\Q<includeOptional>true</includeOptional>\E)(?=.*\Q<includeTransitiveDependencies>true</includeTransitiveDependencies>\E)(?=.*\Q<excludeTransitiveDependencies>false</excludeTransitiveDependencies>\E)(?=.*\Q<addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>\E)(?=.*<missingFile>\Q${project.build.directory}/license/THIRD-PARTY.properties\E</missingFile>)(?!.*<(?:includedTypes|missingLicensesFileArtifact)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license was changed by this project's configuration of license-maven-plugin: soliscode-parent fixes the switches, the three lists, the missing file and the filters there, and refuses includedTypes and missingLicensesFileArtifact. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license).phase</property>
+                      <regex><![CDATA[validate]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.properties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:license\.includedTypes|license\.missingLicensesFileArtifact)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the licence gate: soliscode-parent refuses license.includedTypes, license.missingLicensesFileArtifact. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.userProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:license\.includedTypes|license\.missingLicensesFileArtifact)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the licence gate: soliscode-parent refuses license.includedTypes, license.missingLicensesFileArtifact. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.systemProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:license\.includedTypes|license\.missingLicensesFileArtifact)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the licence gate: soliscode-parent refuses license.includedTypes, license.missingLicensesFileArtifact. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
             <groupId>org.codehaus.mojo</groupId>
             <artifactId>license-maven-plugin</artifactId>
             <executions>
+              <!-- Changed in #7: the id was license -->
               <execution>
-                <id>license</id>
+                <id>soliscode-license</id>
                 <phase>validate</phase>
                 <goals>
                   <goal>add-third-party</goal>
@@ -689,11 +1040,72 @@
       <build>
         <plugins>
           <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- Added in #7: the gate guard for the licence gate, declared before the licence plugin so that it runs first at validate (architecture.md, section 5) -->
+              <execution>
+                <id>soliscode-guard-license</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${license-maven-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The licence gate's plugin version was changed: soliscode-parent sets license-maven-plugin \Q\E\Q${license-maven-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).dependencies</property>
+                      <regex><![CDATA[\[Dependency \{groupId=com\.soliscode, artifactId=soliscode-build-tools, version=\Q${revision}\E, type=jar\}\]]]></regex>
+                      <regexMessage><![CDATA[The licence gate's plugin dependencies were changed: soliscode-parent gives license-maven-plugin soliscode-build-tools alone, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*\Q<skipAddThirdParty>false</skipAddThirdParty>\E)(?=.*\Q<failOnBlacklist>true</failOnBlacklist>\E)(?=.*\Q<failOnMissing>true</failOnMissing>\E)(?=.*\Q<force>true</force>\E)(?=.*\Q<includedLicenses>classpath:soliscode/license/allowed-licenses.txt</includedLicenses>\E)(?=.*\Q<licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>\E)(?=.*\Q<overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>\E)(?=.*\Q<useMissingFile>false</useMissingFile>\E)(?=.*\Q<includedScopes>compile,provided,runtime,test,system</includedScopes>\E)(?=.*\Q<excludedScopes>none</excludedScopes>\E)(?=.*\Q<includedGroups>.*</includedGroups>\E)(?=.*\Q<includedArtifacts>.*</includedArtifacts>\E)(?=.*\Q<excludedGroups>(?!)</excludedGroups>\E)(?=.*\Q<excludedArtifacts>(?!)</excludedArtifacts>\E)(?=.*\Q<excludedTypes>none</excludedTypes>\E)(?=.*\Q<artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>\E)(?=.*\Q<includeOptional>true</includeOptional>\E)(?=.*\Q<includeTransitiveDependencies>true</includeTransitiveDependencies>\E)(?=.*\Q<excludeTransitiveDependencies>false</excludeTransitiveDependencies>\E)(?=.*\Q<addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>\E)(?=.*<missingFile>\Q${project.build.directory}/license/THIRD-PARTY.properties\E</missingFile>)(?!.*<(?:includedTypes|missingLicensesFileArtifact)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license was changed by this project's configuration of license-maven-plugin: soliscode-parent fixes the switches, the three lists, the missing file and the filters there, and refuses includedTypes and missingLicensesFileArtifact. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license).phase</property>
+                      <regex><![CDATA[validate]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.properties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:license\.includedTypes|license\.missingLicensesFileArtifact)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the licence gate: soliscode-parent refuses license.includedTypes, license.missingLicensesFileArtifact. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.userProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:license\.includedTypes|license\.missingLicensesFileArtifact)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the licence gate: soliscode-parent refuses license.includedTypes, license.missingLicensesFileArtifact. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.systemProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:license\.includedTypes|license\.missingLicensesFileArtifact)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the licence gate: soliscode-parent refuses license.includedTypes, license.missingLicensesFileArtifact. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
             <groupId>org.codehaus.mojo</groupId>
             <artifactId>license-maven-plugin</artifactId>
             <executions>
+              <!-- Changed in #7: the id was license -->
               <execution>
-                <id>license</id>
+                <id>soliscode-license</id>
                 <phase>validate</phase>
                 <goals>
                   <goal>add-third-party</goal>
@@ -755,8 +1167,9 @@
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-enforcer-plugin</artifactId>
             <executions>
+              <!-- Changed in #7: the id was enforce-coverage-minimum, and the rule lists are overridden -->
               <execution>
-                <id>enforce-coverage-minimum</id>
+                <id>soliscode-coverage-minimum</id>
                 <phase>validate</phase>
                 <goals>
                   <goal>enforce</goal>
@@ -764,6 +1177,9 @@
                 <configuration>
                   <skip>false</skip>
                   <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
                   <rules>
                     <requireProperty>
                       <property>jacoco.minimum.coverage</property>
@@ -775,14 +1191,122 @@
                   </rules>
                 </configuration>
               </execution>
+              <!-- Added in #7: the gate guard for the coverage gate: JaCoCo's version, its executions, the minimum's rule, and Surefire's default-test, whose tests must run with the agent (architecture.md, section 5) -->
+              <execution>
+                <id>soliscode-guard-coverage</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${jacoco-maven-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's plugin version was changed: soliscode-parent sets jacoco-maven-plugin \Q\E\Q${jacoco-maven-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).dependencies</property>
+                      <regex><![CDATA[\[\]]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's plugin dependencies were changed: soliscode-parent gives jacoco-maven-plugin no dependencies, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-prepare-agent).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<destFile>\Q${project.build.directory}/jacoco.exec\E</destFile>)(?=.*<propertyName>argLine</propertyName>)(?=.*<output>file</output>).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-prepare-agent was changed by this project's configuration of jacoco-maven-plugin: soliscode-parent fixes destFile, propertyName and output there, and refuses nothing else. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-coverage-report).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<dataFile>\Q${project.build.directory}/jacoco.exec\E</dataFile>).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-report was changed by this project's configuration of jacoco-maven-plugin: soliscode-parent fixes dataFile there, and refuses nothing else. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-coverage-check).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<dataFile>\Q${project.build.directory}/jacoco.exec\E</dataFile>)(?=.*<haltOnFailure>true</haltOnFailure>)(?=.*<rules>\s*<rule>\s*<element>BUNDLE</element>\s*<limits>\s*<limit>\s*<counter>LINE</counter>\s*<value>COVEREDRATIO</value>\s*<minimum>\Q${jacoco.minimum.coverage}\E</minimum>\s*</limit>\s*</limits>\s*</rule>\s*</rules>)(?!.*<(?:includes|excludes)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-check was changed by this project's configuration of jacoco-maven-plugin: soliscode-parent fixes dataFile, haltOnFailure and its one rule, at jacoco.minimum.coverage there, and refuses includes and excludes. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-coverage-minimum).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<skip>false</skip>)(?=.*<fail>true</fail>)(?=.*<rulesToSkip combine.self="override"\s*/>)(?=.*<rulesToExecute combine.self="override"\s*/>)(?=.*<commandLineRules combine.self="override"\s*/>)(?=.*<rules>\s*<requireProperty>\s*<property>jacoco\.minimum\.coverage</property>\s*<message>[^<]*</message>\s*<regex>[^<]*</regex>\s*<regexMessage>[^<]*</regexMessage>\s*</requireProperty>\s*</rules>).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-minimum was changed by this project's configuration of maven-enforcer-plugin: soliscode-parent fixes skip, fail, the rule lists and its rule there, and refuses any other rule. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-surefire-plugin).executionsAsMap(default-test).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<forkCount>\s*0(?:\.0+)?C?\s*</forkCount>)(?!.*<argLine>(?:(?!@\{argLine\})[^<])*</argLine>).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate was changed by this project's Surefire configuration: an argLine without @{argLine} replaces JaCoCo's agent, and a forkCount of 0 runs the tests without it, so the check would pass on no data. Put extra JVM flags in the argLine property, or write @{argLine} first (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-prepare-agent).phase</property>
+                      <regex><![CDATA[initialize]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-prepare-agent was moved out of its phase by this project's POM: soliscode-parent binds it to initialize. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-coverage-report).phase</property>
+                      <regex><![CDATA[verify]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-report was moved out of its phase by this project's POM: soliscode-parent binds it to verify. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-coverage-check).phase</property>
+                      <regex><![CDATA[verify]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-check was moved out of its phase by this project's POM: soliscode-parent binds it to verify. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-coverage-minimum).phase</property>
+                      <regex><![CDATA[validate]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-minimum was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-surefire-plugin).executionsAsMap(default-test).phase</property>
+                      <regex><![CDATA[test]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution default-test was moved out of its phase by this project's POM: soliscode-parent binds it to test. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.properties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:jacoco\.propertyName|jacoco\.output)=)(?!.*(?:\{|, )forkCount=0(?:\.0+)?C?[,}]).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the coverage gate: soliscode-parent refuses jacoco.propertyName, jacoco.output, forkCount 0. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.userProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:jacoco\.propertyName|jacoco\.output)=)(?!.*(?:\{|, )argLine=)(?!.*(?:\{|, )forkCount=0(?:\.0+)?C?[,}]).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the coverage gate: soliscode-parent refuses jacoco.propertyName, jacoco.output, argLine, forkCount 0. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.systemProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:jacoco\.propertyName|jacoco\.output)=)(?!.*(?:\{|, )argLine=)(?!.*(?:\{|, )forkCount=0(?:\.0+)?C?[,}]).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the coverage gate: soliscode-parent refuses jacoco.propertyName, jacoco.output, argLine, forkCount 0. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- Added in #7: Surefire's default-test, declared so that it is in every module's model for the guard to
+               read; it adds no configuration -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>default-test</id>
+                <!-- explicit, so that the gate guard can check a child has not moved it -->
+                <phase>test</phase>
+              </execution>
             </executions>
           </plugin>
           <plugin>
             <groupId>org.jacoco</groupId>
             <artifactId>jacoco-maven-plugin</artifactId>
             <executions>
+              <!-- Changed in #7: the id was report -->
               <execution>
-                <id>report</id>
+                <id>soliscode-coverage-report</id>
                 <phase>verify</phase>
                 <goals>
                   <goal>report</goal>
@@ -793,8 +1317,9 @@
                   <dataFile>${project.build.directory}/jacoco.exec</dataFile>
                 </configuration>
               </execution>
+              <!-- Changed in #7: the id was check -->
               <execution>
-                <id>check</id>
+                <id>soliscode-coverage-check</id>
                 <phase>verify</phase>
                 <goals>
                   <goal>check</goal>
@@ -871,11 +1396,73 @@
         <plugins>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- Added in #7: the gate guard for ErrorProne and NullAway (architecture.md, section 5) -->
+              <execution>
+                <id>soliscode-guard-error-prone</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-compiler-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${maven-compiler-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The ErrorProne gate's plugin version was changed: soliscode-parent sets maven-compiler-plugin \Q\E\Q${maven-compiler-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.apache.maven.plugins:maven-compiler-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-compiler-plugin).dependencies</property>
+                      <regex><![CDATA[\[\]]]></regex>
+                      <regexMessage><![CDATA[The ErrorProne gate's plugin dependencies were changed: soliscode-parent gives maven-compiler-plugin no dependencies, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-compiler-plugin).executionsAsMap(default-compile).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<failOnWarning>true</failOnWarning>)(?=.*<showWarnings>true</showWarnings>)(?=.*<failOnError>true</failOnError>)(?=.*<skipMain>false</skipMain>)(?=.*<arg>-XDcompilePolicy=simple</arg>)(?=.*<arg>--should-stop=ifError=FLOW</arg>)(?=.*<path>\s*<groupId>com\.google\.errorprone</groupId>\s*<artifactId>error_prone_core</artifactId>\s*<version>\Q\E\Q${error-prone.version}\E</version>\s*</path>)(?=.*<path>\s*<groupId>com\.uber\.nullaway</groupId>\s*<artifactId>nullaway</artifactId>\s*<version>\Q\E\Q${nullaway.version}\E</version>\s*</path>)(?!.*<(?:executable|compilerId)[ >/])(?:(?!-Xep:[^ <]*:(?:OFF|WARN)|-XepAllErrorsAsWarnings|-XepDisable|-XepExcludedPaths|-XepPatch|-XepCompilingTestOnlyCode|NullAway:(?:AnnotatedPackages|UnannotatedSubPackages|UnannotatedClasses|ExcludedClasses|ExcludedClassAnnotations|ExcludedFieldAnnotations|CustomInitializerAnnotations|ExternalInitAnnotations|KnownInitializers|TreatGeneratedAsUnannotated|CustomGeneratedCodeAnnotations)|-Xplugin|-nowarn|-Xmaxwarns).)*<arg>\Q-Xplugin:ErrorProne -XepDisableWarningsInGeneratedCode -XepExcludedPaths:.*/target/generated-sources/.* -Xep:InvalidBlockTag:OFF -Xep:NullAway:ERROR -XepOpt:NullAway:AnnotatedPackages=com.soliscode,org.soliscode\E</arg>(?:(?!-Xep:[^ <]*:(?:OFF|WARN)|-XepAllErrorsAsWarnings|-XepDisable|-XepExcludedPaths|-XepPatch|-XepCompilingTestOnlyCode|NullAway:(?:AnnotatedPackages|UnannotatedSubPackages|UnannotatedClasses|ExcludedClasses|ExcludedClassAnnotations|ExcludedFieldAnnotations|CustomInitializerAnnotations|ExternalInitAnnotations|KnownInitializers|TreatGeneratedAsUnannotated|CustomGeneratedCodeAnnotations)|-Xplugin|-nowarn|-Xmaxwarns).)*]]></regex>
+                      <regexMessage><![CDATA[The ErrorProne gate's execution default-compile was changed by this project's configuration of maven-compiler-plugin: soliscode-parent fixes failOnWarning, showWarnings, failOnError, skipMain, the three compiler arguments and error_prone_core \Q\E\Q${error-prone.version}\E and nullaway \Q\E\Q${nullaway.version}\E in annotationProcessorPaths there, and refuses executable, compilerId, and any option that turns a check off, demotes it or narrows it (-Xep:<Check>:OFF or :WARN, -XepAllErrorsAsWarnings, -XepDisable..., -XepExcludedPaths, -XepPatch..., -XepCompilingTestOnlyCode, NullAway's options that exempt code, a second -Xplugin, -nowarn, -Xmaxwarns). Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-compiler-plugin).executionsAsMap(default-compile).phase</property>
+                      <regex><![CDATA[compile]]></regex>
+                      <regexMessage><![CDATA[The ErrorProne gate's execution default-compile was moved out of its phase by this project's POM: soliscode-parent binds it to compile. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.properties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:maven\.compiler\.executable|maven\.compiler\.compilerId)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the ErrorProne gate: soliscode-parent refuses maven.compiler.executable, maven.compiler.compilerId. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.userProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:maven\.compiler\.executable|maven\.compiler\.compilerId)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the ErrorProne gate: soliscode-parent refuses maven.compiler.executable, maven.compiler.compilerId. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.systemProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:maven\.compiler\.executable|maven\.compiler\.compilerId)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the ErrorProne gate: soliscode-parent refuses maven.compiler.executable, maven.compiler.compilerId. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-compiler-plugin</artifactId>
             <executions>
               <!-- main sources only: default-testCompile is left alone, so test sources are not checked -->
               <execution>
                 <id>default-compile</id>
+                <!-- explicit since #7, so that the gate guard can check a child has not moved it -->
+                <phase>compile</phase>
                 <configuration>
                   <!-- literal values, so that -Dmaven.compiler.failOnWarning, showWarnings, failOnError or
                        maven.main.skip, or a child's property of the same name, cannot override them -->

@@ -22,6 +22,10 @@ One problem a gate reports, such as a star import or a method with no Javadoc co
 
 A check that fails the build when it has a finding, as a compile error does. Your library gets every gate by inheriting the parent and adding the few files [Getting started](02-getting-started.md) lists. The usual skip switches do nothing; the few ways around a gate that remain are against the [ground rules](07-ground-rules.md). See [The gates](03-gates/README.md).
 
+## Gate guard
+
+Checks the parent runs at `validate`, beside the gates, that fail the build when a library changes a gate through its own plugin version, plugin dependencies or plugin settings, or a setting that narrows a gate. From the release after 0.1.3. See [Ground rules](07-ground-rules.md#dont-configure-a-gates-plugin-yourself).
+
 ## Managed version
 
 A version of a library or plugin that the parent sets, so your library names the dependency without a `<version>`. Every SolisCode library then builds with the same one. See [Everyday work](04-everyday-work.md).

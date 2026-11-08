@@ -79,6 +79,11 @@ short=$(git rev-parse --short HEAD)
 # shows them green for this tree, and this run shows the artifacts being installed are the ones tested.
 echo "release.sh: building and installing $version from $short"
 mvn -B -Drevision="$version" clean install
+# The installed POM holds the gate guard's versions as literals (architecture.md, section 5): a marker left before
+# a property name means the literal step did not run, and the guard would follow a child's property.
+if grep -qE '\\Q\\E\\Q\$\{[A-Za-z]' .flattened-pom.xml; then
+    die "the installed POM, .flattened-pom.xml, still holds a gate guard marker (\\Q\\E\\Q\${...}); the literal step did not run"
+fi
 
 # 5. The entry in RELEASES.md. From here, a failure restores RELEASES.md from HEAD.
 restore() {

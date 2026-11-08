@@ -2,7 +2,7 @@
 // writes for each artifact starts with the licence it was given.
 def log = new File(basedir, 'build.log').text
 
-assert log.contains('--- license:2.6.0:add-third-party (license) @ license-spellings ---') : 'the licence gate did not run'
+assert log.contains('--- license:2.6.0:add-third-party (soliscode-license) @ license-spellings ---') : 'the licence gate did not run'
 
 def lines = new File(basedir, 'target/generated-sources/license/THIRD-PARTY.txt').readLines()
 ['com.soliscode.it:license-apache:1': '(Apache-2.0)', 'com.soliscode.it:license-go:1': '(BSD-3-Clause)'].each { artifact, licence ->

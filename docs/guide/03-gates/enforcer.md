@@ -17,6 +17,8 @@ The enforcer runs first, at `validate`, in every module. It checks that the buil
 
 A failure names the rule that failed, as `Rule <n>: <rule> failed with message:`, and then the message.
 
+**From the next release:** the executions are called `soliscode-enforcer` (was `enforce`) and `soliscode-coverage-minimum` (was `enforce-coverage-minimum`), and the enforcer also runs the [gate guard](../09-glossary.md#gate-guard) (`soliscode-guard` and, beside each gate, `soliscode-guard-<gate>`), which fails the build when your library changes a gate ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). `-Denforcer.skipRules` and `-Denforcer.rules` no longer change which rules run, and the build refuses them.
+
 ## The coverage setting is missing
 
 From a module with main code and no `jacoco.minimum.coverage` (the `enforcer-finding` [child project](../09-glossary.md#child-project)):

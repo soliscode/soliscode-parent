@@ -74,6 +74,8 @@ When the check finds no data, it logs `Skipping JaCoCo execution due to missing 
 
 The parent fixes the switch that would make the check only warn (`jacoco.haltOnFailure`) and the data file it reads, so setting them changes nothing: the `coverage-finding` project sets them and still fails. `-Djacoco.check.skip=true` skips the check alone, for a build that runs no tests, such as an install with `-DskipTests`; a full verify never uses it ([Ground rules](../07-ground-rules.md)).
 
+**From the next release:** the [gate guard](../09-glossary.md#gate-guard) fails the build when your library sets its own JaCoCo version, puts an `excludes` anywhere, or a `<minimum>` of its own in the check's execution, sets `jacoco.propertyName` or `jacoco.output`, gives Surefire an `<argLine>` without `@{argLine}`, or runs the tests with `forkCount` 0 ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The executions are then called `soliscode-prepare-agent`, `soliscode-coverage-report` and `soliscode-coverage-check` (were `default-prepare-agent`, `report` and `check`).
+
 ## See also
 
 - [The gates](README.md)

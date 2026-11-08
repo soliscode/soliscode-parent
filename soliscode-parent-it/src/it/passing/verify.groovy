@@ -9,7 +9,7 @@ assert new File(basedir, 'target/site/en/checkstyle.html').exists() : 'the site 
 assert log.contains('BUILD SUCCESS')
 
 // The licence gate ran and allowed every dependency: each managed library, in the list it writes.
-assert log.contains('--- license:2.6.0:add-third-party (license) @ passing ---') : 'the licence gate did not run'
+assert log.contains('--- license:2.6.0:add-third-party (soliscode-license) @ passing ---') : 'the licence gate did not run'
 def thirdParty = new File(basedir, 'target/generated-sources/license/THIRD-PARTY.txt')
 assert thirdParty.exists() : 'the licence gate wrote no THIRD-PARTY.txt'
 ['org.junit.jupiter:junit-jupiter-api:', 'org.apache.commons:commons-lang3:', 'org.apache.commons:commons-math3:',

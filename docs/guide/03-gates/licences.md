@@ -116,6 +116,8 @@ The gate resolves each module's dependencies at `validate`. A module that depend
 
 The parent fixes the plugin's switches, lists and filters in its own configuration, so a property or a configuration of your own that would skip the gate, make it only warn, change the lists or filter out a dependency changes nothing: `license-finding` and `license-missing-finding` set those and still fail. Two settings the parent cannot fix do narrow the gate: `includedTypes`, which can leave out dependencies of some types, and `missingLicensesFileArtifact`, which reads licences for dependencies that name none from another artifact. Both, and deactivating the `license-main` or `license-test` profile, change the gate for your library alone, and are on the list of what never to do ([Ground rules](../07-ground-rules.md)).
 
+**From the next release:** the [gate guard](../09-glossary.md#gate-guard) fails the build on `includedTypes` and `missingLicensesFileArtifact`, and on a version or dependency of the plugin's that your library sets itself, or a setting of the gate's in an execution with its id ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). At plugin level, as `license-finding` shows, the parent's settings win and yours are ignored. The gate's execution is then called `soliscode-license`, not `license`.
+
 ## See also
 
 - [The gates](README.md)

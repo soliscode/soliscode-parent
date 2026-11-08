@@ -114,6 +114,8 @@ The pattern's page at errorprone.info explains each ErrorProne finding, with exa
 
 The parent fixes the compiler's settings for these checks, so `-Dmaven.compiler.failOnWarning=false`, `failOnError=false` or `-Dmaven.main.skip=true` change nothing: `errorprone-finding` and `nullaway-finding` set them and still fail. An ErrorProne option that turns a check off or makes it a warning (`-Xep:<Check>:OFF`), and deactivating the `error-prone` profile, change the gate, and are on the list of what never to do ([Ground rules](../07-ground-rules.md)). Leaving out a module's `.errorprone` file turns both checks off for that module, which is why every module with main code has one. One check is off for every library, `InvalidBlockTag`, since it flags the `@complexity` tag that the Javadoc gate already checks.
 
+**From the next release:** the [gate guard](../09-glossary.md#gate-guard) fails the build on those options, on `-nowarn` (which hides every ErrorProne warning), and on a compiler or ErrorProne version of your library's own ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). ErrorProne reads its options only from the parent's one `-Xplugin:ErrorProne` argument, so a check can't be changed from your library, stricter or looser; ask for the change instead. An annotation processor of your own can still go beside ErrorProne's ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself) shows how).
+
 ## See also
 
 - [The gates](README.md)

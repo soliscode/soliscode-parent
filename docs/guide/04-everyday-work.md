@@ -255,6 +255,8 @@ A plain `<argLine>` replaces the agent. The tests run, but JaCoCo records nothin
 
 With `@{argLine}` in front, the same build ends with `All coverage checks have been met.`
 
+**From the next release:** the build refuses a plain `<argLine>` in Surefire's configuration at `validate`, before the tests run ([Troubleshooting](06-troubleshooting.md#a-gate-was-changed-by-your-pom)).
+
 ## The site
 
 ```bash

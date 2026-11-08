@@ -10,6 +10,7 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 |--------------------------|--------------|---------|
 | `maven-enforcer-plugin … (enforce)` | `validate` | [Wrong JDK or Maven](#the-jdk-or-maven-is-too-old), [convergence](#dependency-convergence-error), [system scope](#a-system-scope-dependency-is-not-allowed); a class in two jars (Rule 4, `BanDuplicateClasses`) is on [The enforcer](03-gates/enforcer.md) |
 | `maven-enforcer-plugin … (enforce-coverage-minimum)` | `validate` | [No coverage minimum](#jacocominimumcoverage-is-not-set) |
+| `maven-enforcer-plugin … (soliscode-guard…)` | `validate` | **From the next release:** [A gate was changed by your POM](#a-gate-was-changed-by-your-pom) |
 | `maven-checkstyle-plugin` | `validate` | [Checkstyle](#a-checkstyle-finding), [test method names](#a-test-method-name-is-refused) |
 | `license-maven-plugin` | `validate` | [Licence refused](#a-licence-is-refused), [no licence](#a-dependency-names-no-licence) |
 | `Could not resolve dependencies` | `validate` | [`mvn validate` in several modules](#mvn-validate-cannot-resolve-a-sibling-module) |
@@ -18,6 +19,8 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 | `maven-javadoc-plugin` | `verify` | [No comment](#javadoc-warning-no-comment) |
 | `jacoco-maven-plugin … (check)` | `verify` | [Coverage below the minimum](#coverage-checks-have-not-been-met) |
 | Anything else | | The gate's page in [The gates](03-gates/README.md) |
+
+**From the next release:** the executions have new names, so the `[ERROR]` line shows `(soliscode-enforcer)` for `(enforce)`, `(soliscode-coverage-minimum)` for `(enforce-coverage-minimum)`, `(soliscode-checkstyle)` for `(validate)`, `(soliscode-license)` for `(license)`, `(soliscode-javadoc)` for `(javadoc)` and `(soliscode-coverage-check)` for `(check)`. The samples below that were built on 0.1.3 show the old names.
 
 The samples are real. Most come from the parent's [child projects](09-glossary.md#child-project), small libraries that exist to show each [gate](09-glossary.md#gate) fail; the rest from a trial library broken on purpose.
 
@@ -123,6 +126,25 @@ See [The enforcer](03-gates/enforcer.md).
 **Cause.** A dependency has `<scope>system</scope>`, and names a jar by its path. That jar has no POM, so the licence gate cannot read its licence. The rule refuses a transitive one too.
 
 **Fix.** Depend on the artifact from a repository instead, at a normal scope. If it is in no repository, ask the parent's maintainer. See [The enforcer](03-gates/enforcer.md) and [Licences](03-gates/licences.md).
+
+## A gate was changed by your POM
+
+**From the next release:** the [gate guard](09-glossary.md#gate-guard) fails the build at `validate` with this error.
+
+**Cause.** Your library sets its own version or dependencies for a gate's plugin, a setting the parent fixes in an execution with the gate's id, or a setting that narrows a gate. Each message names the gate and what to remove. From `guard-checkstyle-finding`, which brings its own Checkstyle as a library moved from an older build might:
+
+```
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-guard-checkstyle) on project guard-checkstyle-finding: 
+[ERROR] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
+[ERROR] The Checkstyle gate's plugin version was changed: soliscode-parent sets maven-checkstyle-plugin 3.6.0, and this build has 3.3.1. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
+[ERROR] Rule 1: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
+[ERROR] The Checkstyle gate's plugin dependencies were changed: soliscode-parent gives maven-checkstyle-plugin Checkstyle 13.4.2 and soliscode-build-tools alone, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
+[ERROR] Rule 2: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
+[ERROR] The Checkstyle gate's execution soliscode-checkstyle was changed by this project's configuration of maven-checkstyle-plugin: soliscode-parent fixes configLocation, failsOnError, includeTestSourceDirectory, the source directories, skip, skipExec, failOnViolation and maxAllowedViolations there, and refuses includes, excludes, suppressionsLocation, suppressionsFileExpression, violationIgnore and checkstyleRules. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
+…
+```
+
+**Fix.** Remove what the message names from your POM: the plugin's `<version>` (or the property, such as `maven-checkstyle-plugin.version`), its `<dependencies>`, the setting at plugin level or in an execution with the gate's id, or the property. To run extra checks of your own, add an execution with an id of your own, with everything it needs inside it ([Ground rules](07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). If you need the gate itself changed, ask for it ([Ground rules](07-ground-rules.md#asking-for-a-change)).
 
 ## A Checkstyle finding
 

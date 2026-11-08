@@ -46,6 +46,12 @@ if ! mvn -B clean verify > "$log" 2>&1; then
     die "the build failed; nothing recorded. Log: $log"
 fi
 
+# The installed POM holds the gate guard's versions as literals (architecture.md, section 5): a marker left before
+# a property name means the literal step did not run, and the guard would follow a child's property.
+if grep -qE '\\Q\\E\\Q\$\{[A-Za-z]' .flattened-pom.xml; then
+    die "the installed POM, .flattened-pom.xml, still holds a gate guard marker (\\Q\\E\\Q\${...}); the literal step did not run"
+fi
+
 # Every child project under src/it ran, and behaved as its invoker.properties and verify.groovy
 # require: the invoker writes BUILD-<project>.xml with result="success" for each that did.
 totals=$(python3 -I - "$root/soliscode-parent-it" <<'EOF'
