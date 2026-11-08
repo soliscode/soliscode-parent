@@ -1,7 +1,5 @@
 # SolisCode Parent releases
 
-No release has been made yet.
-
 ## The version scheme
 
 - `main` is `0.1-SNAPSHOT`.
@@ -33,6 +31,12 @@ Install coordinates: `com.soliscode:soliscode-parent:0.1.N` (pom) and `com.solis
 As a task merges, it adds what a child will see differently under `## Unreleased`, below: a changed version, a gate added or made stricter, a new requirement on children, a removed property or profile. At a release, the `release` skill writes the release's changes to a file, as bullets without a heading, starting from those under `## Unreleased`, and `release.sh --changes <file>` puts the release's entry, made from that file, in place of `## Unreleased`'s contents, leaving an empty `## Unreleased` above it for the next tasks.
 
 ## Unreleased
+
+## 0.1.1 — 2026-11-07
+
+Commit `a29a244`. Full verify: 7 child projects, all as expected.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.1` (pom) and `com.soliscode:soliscode-build-tools:0.1.1`.
 
 ### Changes
 - **A new parent: `com.soliscode:soliscode-parent`, with `com.soliscode:soliscode-build-tools` (T-0001).** It replaces `org.soliscode:soliscode-parent` 1.0.x. A child changes its `<parent>` to `com.soliscode:soliscode-parent` at `0.1.N`, with an empty `<relativePath/>`. It takes over the build of soliscode-quant's root POM at `4b76c3a`: every plugin and third-party version, the gates and the site. The old resources jar (`soliscode-parent-*-resources.jar`, with `checkstyle.xml`, `checkstyle-suppressions.xml`, `.releaserc.json` and `commitlint.config.js`) is gone; the Checkstyle rules and the Javadoc stylesheet are in `soliscode-build-tools`, which the parent reads itself, so a child names neither.
