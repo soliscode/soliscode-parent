@@ -1,0 +1,2 @@
+# No filters: every dependency is checked. The parent's licence gate names this file as its artifactFiltersUrl,
+# so that a child's own artifactFiltersUrl, which would add include and exclude filters, has no effect.

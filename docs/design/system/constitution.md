@@ -19,8 +19,8 @@ Built (#1). The shared build of the SolisCode Java libraries, in two artifacts:
 
 | Artifact | What |
 |----------|------|
-| `com.soliscode:soliscode-parent` (pom) | The parent POM: every plugin and third-party version, Java 25, the enforcer, Checkstyle, Javadoc, ErrorProne and NullAway, the coverage check, OWASP dependency-check, flatten and the `${revision}` version, Surefire's configuration, and the site |
-| `com.soliscode:soliscode-build-tools` (jar) | The files the parent's gates read: the Checkstyle rules and the Javadoc stylesheet |
+| `com.soliscode:soliscode-parent` (pom) | The parent POM: every plugin and third-party version, Java 25, the enforcer, Checkstyle, Javadoc, ErrorProne and NullAway, the coverage check, the licence gate (#3), OWASP dependency-check, flatten and the `${revision}` version, Surefire's configuration, and the site |
+| `com.soliscode:soliscode-build-tools` (jar) | The files the parent's gates read: the Checkstyle rules, the Javadoc stylesheet, and the licence gate's lists (#3) |
 
 Its children are `soliscode-test`, `soliscode-common` and `soliscode-quant`, each in a repository of its own, each with `soliscode-parent` as its parent (the user's decision of 2026-11-05, soliscode/soliscode-quant#6: a shared parent POM and a build-tools jar, not a copy of the root POM in each repository). The project has no Java code of its own. It is not released yet; [RELEASES.md](../../../RELEASES.md) has the version scheme.
 
@@ -61,7 +61,7 @@ The two artifacts in section 2; the child projects that test them (`soliscode-pa
 
 ## 7. Gates
 
-`CLAUDE.md`, "The gates a child gets", lists the gates a child inherits, with their state and the flags never to use. In short, all Built (#1): Checkstyle, Javadoc, ErrorProne and NullAway, the JaCoCo coverage check, and the Maven enforcer, with OWASP dependency-check as an advisory on request. This project's own gate is the full verify, which builds the nine child projects.
+`CLAUDE.md`, "The gates a child gets", lists the gates a child inherits, with their state and the flags never to use. In short, all Built: Checkstyle, Javadoc, ErrorProne and NullAway, the JaCoCo coverage check and the Maven enforcer (#1), and the licence gate (#3), with OWASP dependency-check as an advisory on request. This project's own gate is the full verify, which builds the fourteen child projects.
 
 ## 8. Anti-patterns
 

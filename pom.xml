@@ -114,6 +114,8 @@
     <maven-surefire-junit5-tree-reporter.version>2.2.0</maven-surefire-junit5-tree-reporter.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <dependency-check.version>13.0.0</dependency-check.version>
+    <!-- the licence gate (#3) -->
+    <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
     <!-- runs this project's test child projects (soliscode-parent-it) -->
     <maven-invoker-plugin.version>3.10.1</maven-invoker-plugin.version>
     <!-- javac plugins, run by the error-prone profile -->
@@ -380,6 +382,23 @@
           <artifactId>maven-invoker-plugin</artifactId>
           <version>${maven-invoker-plugin.version}</version>
         </plugin>
+        <!-- Added in #3: the licence gate (build-and-test.md, "Licenses"). Its lists are read from
+             soliscode-build-tools, on the plugin's class path, as Checkstyle's rules are: the jar's version is the
+             reactor's revision, written in place. The lists, filters and switches are literals in the gate's
+             execution (the license-main and license-test profiles), so that neither a child's property nor its
+             own plugin configuration can change them. -->
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>license-maven-plugin</artifactId>
+          <version>${license-maven-plugin.version}</version>
+          <dependencies>
+            <dependency>
+              <groupId>com.soliscode</groupId>
+              <artifactId>soliscode-build-tools</artifactId>
+              <version>${revision}</version>
+            </dependency>
+          </dependencies>
+        </plugin>
       </plugins>
     </pluginManagement>
 
@@ -407,6 +426,17 @@
                   <version>[3.9,)</version>
                 </requireMavenVersion>
                 <dependencyConvergence/>
+                <!-- Added in #3: no system-scope dependency, by the user's decision. The licence gate skips
+                     that scope (the plugin does not read it), so a jar named by a systemPath would go
+                     unchecked. -->
+                <bannedDependencies>
+                  <excludes>
+                    <exclude>*:*:*:*:system</exclude>
+                  </excludes>
+                  <message>A system-scope dependency is not allowed: the licence gate cannot check it
+                    (docs/design/reference/build-and-test.md in soliscode-parent, "Licenses"). Depend on an artifact
+                    from a repository instead.</message>
+                </bannedDependencies>
                 <banDuplicateClasses>
                   <findAllDuplicates>true</findAllDuplicates>
                   <ignoreClasses>
@@ -576,6 +606,131 @@
                   <skipExec>false</skipExec>
                   <failOnViolation>true</failOnViolation>
                   <maxAllowedViolations>0</maxAllowedViolations>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- Added in #3: the licence gate at validate, in a module with main sources (build-and-test.md, "Licenses").
+         Every dependency, in every scope, must name an OSI-approved licence. In a profile, as Checkstyle is, so
+         that this project's own modules, which have no Java, never resolve soliscode-build-tools for it. -->
+    <profile>
+      <id>license-main</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/main/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>license-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>license</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>add-third-party</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, so that license.skipAddThirdParty, failOnBlacklist or failOnMissing, or a child's
+                       property of the same name, cannot turn the gate off or let a finding pass. force too:
+                       without it the plugin skips the check once THIRD-PARTY.txt is newer than pom.xml. -->
+                  <skipAddThirdParty>false</skipAddThirdParty>
+                  <failOnBlacklist>true</failOnBlacklist>
+                  <failOnMissing>true</failOnMissing>
+                  <force>true</force>
+                  <!-- The allowed licences, the spellings mapped to them, and the exceptions. A child that sets
+                       licenseMergesFile or overrideFile as well fails: the plugin refuses each beside its URL. -->
+                  <includedLicenses>classpath:soliscode/license/allowed-licenses.txt</includedLicenses>
+                  <licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>
+                  <overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>
+                  <!-- No licences from a file of the child's: the plugin reads missingFile whenever a dependency names
+                       no licence, and its default is src/license/THIRD-PARTY.properties. Nothing writes this one. -->
+                  <useMissingFile>false</useMissingFile>
+                  <missingFile>${project.build.directory}/license/THIRD-PARTY.properties</missingFile>
+                  <!-- Every dependency, in every scope (the user's decision on #3), transitive and optional ones too.
+                       Each filter is a literal that keeps nothing out, so that a child's value has no effect: there is
+                       no scope or type named none, and (?!) matches no name. -->
+                  <includedScopes>compile,provided,runtime,test,system</includedScopes>
+                  <excludedScopes>none</excludedScopes>
+                  <includedGroups>.*</includedGroups>
+                  <includedArtifacts>.*</includedArtifacts>
+                  <excludedGroups>(?!)</excludedGroups>
+                  <excludedArtifacts>(?!)</excludedArtifacts>
+                  <excludedTypes>none</excludedTypes>
+                  <artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>
+                  <includeOptional>true</includeOptional>
+                  <includeTransitiveDependencies>true</includeTransitiveDependencies>
+                  <excludeTransitiveDependencies>false</excludeTransitiveDependencies>
+                  <!-- THIRD-PARTY.txt stays in target/generated-sources/license, out of the child's jar -->
+                  <addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- The same, in a module with test sources and no main sources. With both, the two profiles bind the same
+         execution, which Maven merges into one. -->
+    <profile>
+      <id>license-test</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/test/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>license-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>license</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>add-third-party</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, so that license.skipAddThirdParty, failOnBlacklist or failOnMissing, or a child's
+                       property of the same name, cannot turn the gate off or let a finding pass. force too:
+                       without it the plugin skips the check once THIRD-PARTY.txt is newer than pom.xml. -->
+                  <skipAddThirdParty>false</skipAddThirdParty>
+                  <failOnBlacklist>true</failOnBlacklist>
+                  <failOnMissing>true</failOnMissing>
+                  <force>true</force>
+                  <!-- The allowed licences, the spellings mapped to them, and the exceptions. A child that sets
+                       licenseMergesFile or overrideFile as well fails: the plugin refuses each beside its URL. -->
+                  <includedLicenses>classpath:soliscode/license/allowed-licenses.txt</includedLicenses>
+                  <licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>
+                  <overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>
+                  <!-- No licences from a file of the child's: the plugin reads missingFile whenever a dependency names
+                       no licence, and its default is src/license/THIRD-PARTY.properties. Nothing writes this one. -->
+                  <useMissingFile>false</useMissingFile>
+                  <missingFile>${project.build.directory}/license/THIRD-PARTY.properties</missingFile>
+                  <!-- Every dependency, in every scope (the user's decision on #3), transitive and optional ones too.
+                       Each filter is a literal that keeps nothing out, so that a child's value has no effect: there is
+                       no scope or type named none, and (?!) matches no name. -->
+                  <includedScopes>compile,provided,runtime,test,system</includedScopes>
+                  <excludedScopes>none</excludedScopes>
+                  <includedGroups>.*</includedGroups>
+                  <includedArtifacts>.*</includedArtifacts>
+                  <excludedGroups>(?!)</excludedGroups>
+                  <excludedArtifacts>(?!)</excludedArtifacts>
+                  <excludedTypes>none</excludedTypes>
+                  <artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>
+                  <includeOptional>true</includeOptional>
+                  <includeTransitiveDependencies>true</includeTransitiveDependencies>
+                  <excludeTransitiveDependencies>false</excludeTransitiveDependencies>
+                  <!-- THIRD-PARTY.txt stays in target/generated-sources/license, out of the child's jar -->
+                  <addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>
                 </configuration>
               </execution>
             </executions>

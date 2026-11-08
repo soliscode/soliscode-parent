@@ -64,7 +64,14 @@
           <cloneProjectsTo>${project.build.directory}/it</cloneProjectsTo>
           <localRepositoryPath>${project.build.directory}/it-repo</localRepositoryPath>
           <settingsFile>src/it/settings.xml</settingsFile>
+          <!-- Added in #3: a project may prepare its directory before its build (license-finding and system-scope-finding do) -->
+          <preBuildHookScript>prebuild</preBuildHookScript>
           <postBuildHookScript>verify</postBuildHookScript>
+          <!-- Added in #3: the artifacts the licence gate's child projects depend on, installed into the test
+               repository before the child projects run, so that nothing comes from outside this repository -->
+          <setupIncludes>
+            <setupInclude>setup-*/pom.xml</setupInclude>
+          </setupIncludes>
           <streamLogsOnFailures>true</streamLogsOnFailures>
           <goals>
             <goal>verify</goal>

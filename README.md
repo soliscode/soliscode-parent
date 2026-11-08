@@ -1,6 +1,6 @@
 # SolisCode Parent
 
-The shared build of the SolisCode Java libraries: a parent POM, `com.soliscode:soliscode-parent`, and the jar of files its gates read, `com.soliscode:soliscode-build-tools`. A library that inherits the parent builds with Java 25, the same plugin and library versions as the others, and every gate: Checkstyle, Javadoc, ErrorProne and NullAway, and a coverage check.
+The shared build of the SolisCode Java libraries: a parent POM, `com.soliscode:soliscode-parent`, and the jar of files its gates read, `com.soliscode:soliscode-build-tools`. A library that inherits the parent builds with Java 25, the same plugin and library versions as the others, and every gate: Checkstyle, Javadoc, ErrorProne and NullAway, a coverage check, the Maven enforcer, and a licence check.
 
 Releases are local: `0.1.N`, installed into `~/.m2` ([RELEASES.md](RELEASES.md)).
 
@@ -24,7 +24,7 @@ Then add what every library adds: a `.mvn/jvm.config` for ErrorProne, an empty `
 Java 25 and Maven 3.9 or later.
 
 ```bash
-scripts/verify.sh          # the full verify: builds nine child projects that show each gate pass or fail
+scripts/verify.sh          # the full verify: builds fourteen child projects that show each gate pass or fail
 mvn -B install             # install 0.1-SNAPSHOT into ~/.m2
 ```
 

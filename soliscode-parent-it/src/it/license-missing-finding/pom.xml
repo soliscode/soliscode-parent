@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A child that inherits the parent and adds only what every child adds: jacoco.minimum.coverage here, and the
+     .errorprone file and .mvn/jvm.config beside this POM. One test dependency, license-none (installed by
+     setup-license-none), names no licence in its POM, so its build fails on the licence gate. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>license-missing-finding</artifactId>
+  <version>1</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <!-- The plugin's own switches, which the parent fixes: the gate still runs and still fails -->
+    <license.skipAddThirdParty>true</license.skipAddThirdParty>
+    <license.failOnBlacklist>false</license.failOnBlacklist>
+    <license.failOnMissing>false</license.failOnMissing>
+    <license.force>false</license.force>
+    <!-- and the lists and filters, which it fixes too: none lets the dependency through -->
+    <license.useMissingFile>true</license.useMissingFile>
+    <license.missingFile>src/license/THIRD-PARTY.properties</license.missingFile>
+    <license.overrideUrl>file:${project.basedir}/src/license/overrides.properties</license.overrideUrl>
+    <license.licenseMergesUrl>file:${project.basedir}/src/license/merges.txt</license.licenseMergesUrl>
+    <license.includedGroups>nomatch</license.includedGroups>
+    <license.includedArtifacts>nomatch</license.includedArtifacts>
+    <license.missingFileUrl>file:${project.basedir}/src/license/THIRD-PARTY.properties</license.missingFileUrl>
+    <license.includedScopes>compile</license.includedScopes>
+    <license.excludedScopes>test</license.excludedScopes>
+    <license.excludedGroups>com\.soliscode\.it</license.excludedGroups>
+    <license.excludedArtifacts>license-none</license.excludedArtifacts>
+    <license.excludedTypes>pom</license.excludedTypes>
+    <license.includeTransitiveDependencies>false</license.includeTransitiveDependencies>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>license-none</artifactId>
+      <version>1</version>
+      <type>pom</type>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

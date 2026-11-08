@@ -8,6 +8,16 @@ assert new File(basedir, 'target/reports/apidocs/index.html').exists() : 'Javado
 assert new File(basedir, 'target/site/en/checkstyle.html').exists() : 'the site has no Checkstyle report'
 assert log.contains('BUILD SUCCESS')
 
+// The licence gate ran and allowed every dependency: each managed library, in the list it writes.
+assert log.contains('--- license:2.6.0:add-third-party (license) @ passing ---') : 'the licence gate did not run'
+def thirdParty = new File(basedir, 'target/generated-sources/license/THIRD-PARTY.txt')
+assert thirdParty.exists() : 'the licence gate wrote no THIRD-PARTY.txt'
+['org.junit.jupiter:junit-jupiter-api:', 'org.apache.commons:commons-lang3:', 'org.apache.commons:commons-math3:',
+ 'one.util:streamex:', 'org.jspecify:jspecify:', 'org.assertj:assertj-core:', 'org.opentest4j:opentest4j:'].each {
+  assert thirdParty.text.contains(it) : "the licence gate did not check $it"
+}
+assert !new File(basedir, 'target/classes/THIRD-PARTY.txt').exists() : 'THIRD-PARTY.txt went into the jar'
+
 // The site's Javadoc uses the stylesheet unpacked from soliscode-build-tools, not javadoc's own.
 def unpacked = new File(basedir, 'target/soliscode-build-tools/soliscode/javadoc/stylesheet.css')
 def used = new File(basedir, 'target/site/en/apidocs/resource-files/stylesheet.css')

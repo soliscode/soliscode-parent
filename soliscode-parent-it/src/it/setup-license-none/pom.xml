@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A setup project, which the invoker builds before the child projects and installs into the test
+     repository: a dependency for license-missing-finding whose POM names no licence. It has no parent, since
+     it would inherit the parent's Apache 2.0. Its one plugin, install, is at the parent's version, which the
+     invoker fills in from this build. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>license-none</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+
+  <name>License None</name>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-install-plugin</artifactId>
+          <version>@maven-install-plugin.version@</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</project>

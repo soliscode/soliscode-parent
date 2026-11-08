@@ -1,0 +1,41 @@
+# The names POMs give licences, mapped to one SPDX identifier each, for the parent's licence gate
+# (license-maven-plugin, licenseMergesUrl). Each line is an identifier from allowed-licenses.txt, then the
+# spellings that mean exactly that licence, separated by bars. Names are matched exactly, case included.
+#
+# Only a spelling that names one licence is mapped. "BSD License" or "GPL" alone does not say which, so it
+# is not mapped: a dependency that uses one fails the gate until license-overrides.properties names its
+# licence, with the reason. A spelling may appear on one line only (the plugin refuses a second).
+# Comment lines must not hold a bar: the plugin reads every line as a merge.
+#
+# The deprecated SPDX identifiers are mapped to the current ones (GPL-2.0 is GPL-2.0-only, GPL-2.0+ is
+# GPL-2.0-or-later).
+Apache-2.0|Apache 2|Apache 2.0|Apache License 2.0|Apache License Version 2.0|Apache License, Version 2.0|Apache License, version 2.0|Apache Software License - Version 2.0|Apache Software License 2.0|Apache Software License, Version 2.0|Apache-2.0 License|Apache License v2.0|ASF 2.0|ASL 2.0|The Apache License, Version 2.0|The Apache Software License, Version 2.0|The Apache Software License, version 2.0|http://www.apache.org/licenses/LICENSE-2.0|https://www.apache.org/licenses/LICENSE-2.0|http://www.apache.org/licenses/LICENSE-2.0.txt|https://www.apache.org/licenses/LICENSE-2.0.txt
+MIT|MIT License|MIT license|The MIT License|The MIT License (MIT)|MIT-License|Expat License
+MIT-0|MIT No Attribution|MIT-0 License
+BSD-2-Clause|BSD 2-Clause|BSD 2-Clause License|BSD-2-Clause License|The BSD 2-Clause License|2-Clause BSD License|Simplified BSD License|The 2-Clause BSD License
+BSD-3-Clause|BSD 3-Clause|BSD 3-Clause License|BSD-3-Clause License|The BSD 3-Clause License|3-Clause BSD License|The 3-Clause BSD License|New BSD License|The New BSD License|Revised BSD License|Modified BSD License|BSD 3-clause New License|Eclipse Distribution License - v 1.0|Eclipse Distribution License v. 1.0|EDL 1.0
+EPL-1.0|Eclipse Public License - v 1.0|Eclipse Public License 1.0|Eclipse Public License v1.0|Eclipse Public License, Version 1.0|EPL 1.0
+EPL-2.0|Eclipse Public License - v 2.0|Eclipse Public License 2.0|Eclipse Public License v2.0|Eclipse Public License v. 2.0|Eclipse Public License, Version 2.0|EPL 2.0
+MPL-2.0|Mozilla Public License 2.0|Mozilla Public License, Version 2.0|Mozilla Public License Version 2.0|MPL 2.0
+MPL-1.1|Mozilla Public License 1.1|Mozilla Public License, Version 1.1|MPL 1.1
+CDDL-1.0|CDDL 1.0|Common Development and Distribution License 1.0|COMMON DEVELOPMENT AND DISTRIBUTION LICENSE (CDDL) Version 1.0
+CDDL-1.1|CDDL 1.1|Common Development and Distribution License 1.1|COMMON DEVELOPMENT AND DISTRIBUTION LICENSE (CDDL) Version 1.1
+UPL-1.0|Universal Permissive License 1.0|Universal Permissive License, Version 1.0|The Universal Permissive License (UPL), Version 1.0
+BSL-1.0|Boost Software License 1.0|Boost Software License - Version 1.0|Boost Software License, Version 1.0
+ISC|ISC License|The ISC License
+0BSD|BSD Zero Clause License|Zero-Clause BSD
+Unlicense|The Unlicense|Unlicense License
+Zlib|zlib License|The zlib License|zlib/libpng License
+PostgreSQL|PostgreSQL License|The PostgreSQL License
+EUPL-1.2|European Union Public License 1.2|European Union Public Licence 1.2|EUPL 1.2
+LGPL-2.1-only|LGPL-2.1|GNU Lesser General Public License v2.1 only|GNU Lesser General Public License, version 2.1
+LGPL-2.1-or-later|LGPL-2.1+|GNU Lesser General Public License v2.1 or later
+LGPL-3.0-only|LGPL-3.0|GNU Lesser General Public License v3.0 only|GNU Lesser General Public License, version 3
+LGPL-3.0-or-later|LGPL-3.0+|GNU Lesser General Public License v3.0 or later
+LGPL-2.0-only|LGPL-2.0
+LGPL-2.0-or-later|LGPL-2.0+
+GPL-2.0-only|GPL-2.0|GNU General Public License v2.0 only|GNU General Public License, version 2
+GPL-2.0-or-later|GPL-2.0+|GNU General Public License v2.0 or later
+GPL-3.0-only|GPL-3.0|GNU General Public License v3.0 only|GNU General Public License, version 3
+GPL-3.0-or-later|GPL-3.0+|GNU General Public License v3.0 or later
+AGPL-3.0-only|AGPL-3.0|GNU Affero General Public License v3.0 only|GNU Affero General Public License, version 3
