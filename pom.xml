@@ -492,8 +492,8 @@
                 </requireProperty>
                 <requireProperty>
                   <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).executionsAsMap(soliscode-javadoc).configuration</property>
-                  <regex><![CDATA[(?s)(?=.*<doclint>all</doclint>)(?=.*<failOnWarnings>true</failOnWarnings>)(?=.*<failOnError>true</failOnError>)(?=.*<skip>false</skip>)(?=.*<show>protected</show>)(?=.*<useStandardDocletOptions>true</useStandardDocletOptions>)(?=.*<nodeprecated>false</nodeprecated>)(?!.*<(?:excludePackageNames|skippedModules|sourceFileIncludes|sourceFileExcludes|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable)[ >/])(?:(?!-Xmaxwarns|-Xmaxerrs|Xdoclint).)*<additionalOption>-Xmaxwarns</additionalOption>\s*<additionalOption>10000</additionalOption>\s*<additionalOption>-Xmaxerrs</additionalOption>\s*<additionalOption>10000</additionalOption>(?:(?!-Xmaxwarns|-Xmaxerrs|Xdoclint).)*]]></regex>
-                  <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc was changed by this project's configuration of maven-javadoc-plugin: soliscode-parent fixes doclint, failOnWarnings, failOnError, skip, show, useStandardDocletOptions, nodeprecated and the -Xmaxwarns/-Xmaxerrs options there, and refuses excludePackageNames, skippedModules, sourceFileIncludes, sourceFileExcludes, subpackages, sourcepath, the doclet parameters, javadocExecutable, and any other -Xdoclint, -Xmaxwarns or -Xmaxerrs option. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                  <regex><![CDATA[(?s)(?=.*<doclint>all</doclint>)(?=.*<failOnWarnings>true</failOnWarnings>)(?=.*<failOnError>true</failOnError>)(?=.*<skip>false</skip>)(?=.*<show>protected</show>)(?=.*<useStandardDocletOptions>true</useStandardDocletOptions>)(?=.*<nodeprecated>false</nodeprecated>)(?=.*<sourceFileExcludes>\s*<sourceFileExclude>\*\*/jmh_generated/\*\*</sourceFileExclude>\s*</sourceFileExcludes>)(?!.*<sourceFileExclude>(?!\*\*/jmh_generated/\*\*</sourceFileExclude>))(?!.*<sourceFileExcludes[ >/].*<sourceFileExcludes[ >/])(?!.*<(?:excludePackageNames|skippedModules|sourceFileIncludes|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable)[ >/])(?:(?!-Xmaxwarns|-Xmaxerrs|Xdoclint).)*<additionalOption>-Xmaxwarns</additionalOption>\s*<additionalOption>10000</additionalOption>\s*<additionalOption>-Xmaxerrs</additionalOption>\s*<additionalOption>10000</additionalOption>(?:(?!-Xmaxwarns|-Xmaxerrs|Xdoclint).)*]]></regex>
+                  <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc was changed by this project's configuration of maven-javadoc-plugin: soliscode-parent fixes doclint, failOnWarnings, failOnError, skip, show, useStandardDocletOptions, nodeprecated, sourceFileExcludes (JMH's jmh_generated classes only, in one list) and the -Xmaxwarns/-Xmaxerrs options there, and refuses excludePackageNames, skippedModules, sourceFileIncludes, any other sourceFileExcludes, subpackages, sourcepath, the doclet parameters, javadocExecutable, and any other -Xdoclint, -Xmaxwarns or -Xmaxerrs option. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                 </requireProperty>
                 <requireProperty>
                   <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-enforcer).phase</property>
@@ -550,6 +550,16 @@
               <failOnError>true</failOnError>
               <useStandardDocletOptions>true</useStandardDocletOptions>
               <nodeprecated>false</nodeprecated>
+              <!-- Added in #9: JMH's annotation processor writes its classes, with no doc comments, into a
+                   jmh_generated package beside each benchmark, under target/generated-sources/annotations,
+                   which the compiler adds to the source roots. They are left out of what the gate documents
+                   and checks. Every source root stays on javadoc's source path, so hand-written code that uses
+                   a generated class still resolves; setting sourcepath to src/main/java broke that (#9). The
+                   gate guard refuses any other sourceFileExcludes, and a second list, which the plugin would
+                   read instead of this one. -->
+              <sourceFileExcludes>
+                <sourceFileExclude>**/jmh_generated/**</sourceFileExclude>
+              </sourceFileExcludes>
               <additionalOptions>
                 <additionalOption>-Xmaxwarns</additionalOption>
                 <additionalOption>10000</additionalOption>

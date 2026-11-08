@@ -77,6 +77,41 @@ A class needs a comment of its own, as a member does. A package comment is optio
 
 The SolisCode libraries each have a `package-info.java`, with a comment.
 
+## JMH benchmarks
+
+**From the next release:** the gate leaves out the classes JMH generates. A library on 0.1.4 or earlier with JMH benchmarks in its main code fails the gate on them.
+
+If a module has [JMH](https://github.com/openjdk/jmh) benchmarks in `src/main/java`, JMH's annotation processor writes classes for each benchmark into a `jmh_generated` subpackage of the benchmark's package, under `target/generated-sources/annotations`. The compiler adds that directory to the module's sources, so the gate reads those classes, and they have no documentation comments. On 0.1.4, from a library with one benchmark (the `javadoc-generated` [child project](../09-glossary.md#child-project), built before the change):
+
+```
+[INFO] --- javadoc:3.12.0:javadoc-no-fork (soliscode-javadoc) @ javadoc-generated ---
+[WARNING] Javadoc Warnings
+[WARNING] …/target/generated-sources/annotations/com/soliscode/it/jmh_generated/GreetingBenchmark_greet_jmhTest.java:36: warning: no comment
+[WARNING] public final class GreetingBenchmark_greet_jmhTest {
+[WARNING] ^
+[WARNING] …/target/generated-sources/annotations/com/soliscode/it/jmh_generated/GreetingBenchmark_greet_jmhTest.java:36: warning: use of default constructor, which does not provide a comment
+[WARNING] public final class GreetingBenchmark_greet_jmhTest {
+[WARNING] ^
+…
+```
+
+From the next release, the gate neither documents nor checks any file in a `jmh_generated` directory. Your benchmark classes, and the rest of your code, are checked as before. Don't name a package of your own `jmh_generated`: the gate would skip it too. A benchmark with an undocumented method still fails (the `javadoc-generated-finding` project):
+
+```
+[INFO] --- javadoc:3.12.0:javadoc-no-fork (soliscode-javadoc) @ javadoc-generated-finding ---
+[WARNING] Javadoc Warnings
+[WARNING] …/src/main/java/com/soliscode/it/GreetingBenchmark.java:28: warning: no comment
+[WARNING] public String farewell() {
+[WARNING] ^
+[WARNING] 1 warning
+```
+
+JMH's processor goes in `default-compile`, appended to ErrorProne's, as [Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself) shows for any annotation processor. For the Javadoc gate you add nothing else: your code can still use a generated class, and Javadoc resolves it. If your library turned doclint off for JMH's classes itself, for example with `-Xdoclint/package:-com.example.bench.jmh_generated` in `additionalOptions`, remove that setting: in the gate's execution the gate guard refuses it, and at plugin level the parent's own options replace it.
+
+JMH's generated classes are compiled into the module, so they still count towards [coverage](coverage.md), and no test runs them. Set the module's `jacoco.minimum.coverage` with that in mind.
+
+Other generated code, such as message codecs that a plugin like build-helper adds as a source root, is still checked. If a generator writes classes with no comments, ask for a change in the parent ([Ground rules](../07-ground-rules.md#asking-for-a-change)).
+
 ## What you cannot switch off
 
 The parent fixes the gate's skip switch and the level of members it reads (`public` and `protected`), so `-Dmaven.javadoc.skip=true`, or `show` set to `public`, changes nothing: the `javadoc-finding` project sets both and still fails. Excluding packages from it is on the list of what never to do, and the build refuses it (below); on 0.1.3 and earlier it narrowed the gate ([Ground rules](../07-ground-rules.md)).

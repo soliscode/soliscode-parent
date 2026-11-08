@@ -66,7 +66,7 @@ The parent has nothing of its own to test, so its tests are small Maven projects
 
 | Kind | Projects | Passing means |
 |------|----------|---------------|
-| The ones that pass | `passing`, `license-spellings` | Each builds, and every gate ran on it and found nothing. Each adds only what a library adds ([Getting started](02-getting-started.md)). `passing` builds its site too; `license-spellings` shows the licence gate recognising three licence names (`Apache 2.0 License`, `Go License`, and JMH's `GNU General Public License (GPL), version 2, with the Classpath exception`) |
+| The ones that pass | `passing`, `license-spellings`, `javadoc-generated` | Each builds, and every gate ran on it and found nothing. Each adds only what a library adds ([Getting started](02-getting-started.md)). `passing` builds its site too; `license-spellings` shows the licence gate recognising three licence names (`Apache 2.0 License`, `Go License`, and JMH's `GNU General Public License (GPL), version 2, with the Classpath exception`); `javadoc-generated` shows the Javadoc gate leaving out the classes JMH generates for a benchmark |
 | [Findings](09-glossary.md#finding) | `checkstyle-finding`, `javadoc-finding`, `license-finding` and the other `*-finding` projects | Its build **failed**, on its own gate, with the message that gate prints |
 | [Setup projects](09-glossary.md#setup-project) | `setup-license-non-osi`, `setup-license-none`, `setup-license-apache`, `setup-license-go`, `setup-license-jmh` | They built first and were installed into the invoker's test repository, so the licence projects can depend on them |
 

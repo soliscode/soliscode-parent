@@ -50,7 +50,7 @@ The version the parent asks for, in the Checkstyle plugin's dependency and in th
 
 ## 4. The child projects
 
-Built (#1). `soliscode-parent-it/src/it/` holds thirty-one child projects: twenty-six that inherit the parent as a library would, and five setup projects that the invoker builds and installs first (`setup-*`, #3, #5, #8). Each but `setup-license-none` (which must not inherit the parent's licence) inherits the parent at `@project.version@` (the invoker fills in this build's version) and adds only what a child must add. The invoker installs this build's parent and soliscode-build-tools into `soliscode-parent-it/target/it-repo`, a local repository of its own, so the projects test this build, never an earlier one in `~/.m2`; `src/it/settings.xml` reads `~/.m2` as a remote, so plugins already downloaded are not fetched again.
+Built (#1). `soliscode-parent-it/src/it/` holds thirty-five child projects: thirty that inherit the parent as a library would, and five setup projects that the invoker builds and installs first (`setup-*`, #3, #5, #8). Each but `setup-license-none` (which must not inherit the parent's licence) inherits the parent at `@project.version@` (the invoker fills in this build's version) and adds only what a child must add. The invoker installs this build's parent and soliscode-build-tools into `soliscode-parent-it/target/it-repo`, a local repository of its own, so the projects test this build, never an earlier one in `~/.m2`; `src/it/settings.xml` reads `~/.m2` as a remote, so plugins already downloaded are not fetched again.
 
 | Project | Its finding | Expected |
 |---------|-------------|----------|
@@ -61,6 +61,8 @@ Built (#1). `soliscode-parent-it/src/it/` holds thirty-one child projects: twent
 | `test-method-name-finding` (#2) | two test methods in test code with underscores in their names, under `@Test` and `@org.junit.jupiter.api.Test`, and a helper with an underscore in its name, with Checkstyle's switches set as in `checkstyle-finding` | Failure, with `[TestMethodName]` and its message for each test method, and one `[MethodName]`, for the helper |
 | `test-method-name-main-finding` (#2) | an interface's `@Test` default method in main code with underscores in its name, as soliscode-test's contracts are, with Checkstyle's switches set as in `checkstyle-finding` | Failure, with `[TestMethodName]` and its message, and no `[MethodName]` |
 | `javadoc-finding` | a protected method with no comment, with `maven.javadoc.skip` set and `show` set to `public` | Failure, with `warning: no comment` |
+| `javadoc-generated` (#9) | none: a JMH benchmark in main code, JMH's annotation processor beside ErrorProne's, and a hand-written class that names a class JMH generates | Success, with the generated classes compiled, the benchmark documented and nothing under `jmh_generated` documented or reported |
+| `javadoc-generated-finding` (#9) | `javadoc-generated` with a public method with no comment in the benchmark | Failure, with `warning: no comment` on the benchmark and no finding under `jmh_generated` |
 | `errorprone-finding` | strings compared with `==`, a WARNING-level check, with `maven.compiler.failOnWarning` set to `false` | Failure, with `[ReferenceEquality]` and `warnings found and -Werror specified` |
 | `nullaway-finding` | `null` returned where the result is not `@Nullable`, with `maven.compiler.failOnError` set to `false` and `maven.main.skip` to `true` | Failure, with `[NullAway]` |
 | `coverage-finding` | a method no test calls, at a 0.90 minimum, with `jacoco.haltOnFailure` set to `false` and the data file moved | Failure, with `Coverage checks have not been met.` |
@@ -72,6 +74,8 @@ Built (#1). `soliscode-parent-it/src/it/` holds thirty-one child projects: twent
 | `guard-version-property-finding` (#7) | `maven-checkstyle-plugin.version` set as a property, which only the installed literals catch | Failure on the guard, naming 3.6.0 and 3.3.1 |
 | `guard-javadoc-finding` (#7) | maven-javadoc-plugin 3.11.2, `excludePackageNames` at plugin level, `maven.javadoc.skippedModules` as a property, `additionalJOption` as a JVM property (`invoker.mavenOpts`) | Failure on the guard, with one message for each |
 | `guard-javadoc-option-finding` (#7) | `-Xdoclint:none` appended to `additionalOptions` in an execution of the gate's id | Failure on the guard |
+| `guard-javadoc-excludes-finding` (#9) | `**/internal/**` appended to `sourceFileExcludes` in an execution of the gate's id | Failure on the guard |
+| `guard-javadoc-excludes-twice-finding` (#9) | a second `sourceFileExcludes` list, excluding `**/*.java`, in an execution of the gate's id | Failure on the guard, before Javadoc |
 | `guard-error-prone-finding` (#7) | `-nowarn` appended to `default-compile`'s `compilerArgs`, `maven.compiler.compilerId` as a property | Failure on the guard, with one message for each, before compiling |
 | `guard-error-prone-version-finding` (#7) | `error-prone.version` as a property | Failure on the guard, naming 2.52.0 |
 | `guard-coverage-finding` (#7) | jacoco-maven-plugin 0.8.14, a zero minimum in an execution of the check's id, a plain Surefire `argLine`, `jacoco.propertyName` | Failure on the guard, with one message for each, before the tests |

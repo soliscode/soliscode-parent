@@ -71,7 +71,7 @@ All commands run from the repository root. Detail and pitfalls are in [`build-an
 Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older.
 
 ```bash
-scripts/verify.sh                 # the full verify from clean: build-tools, then the thirty-one child projects; recorded for release.sh
+scripts/verify.sh                 # the full verify from clean: build-tools, then the thirty-five child projects; recorded for release.sh
 mvn -B verify                     # the same build, unrecorded
 mvn -B -Dinvoker.test=passing verify   # one child project (the name of its directory under soliscode-parent-it/src/it/)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that depends on a setup artifact: license-finding, license-missing-finding, license-spellings
@@ -91,7 +91,7 @@ A child that inherits the parent gets each of these: each is a **gate, not an ad
 | Gate | Where it runs | State |
 |------|---------------|-------|
 | Checkstyle 13.4.2, `soliscode/checkstyle.xml` from soliscode-build-tools, severity error, main and test sources, at `validate`; every method camelCase, test methods (`@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, `@TestTemplate`) by their own rule, `TestMethodName`, in main and test code alike | a module with `src/main/java` or `src/test/java` | Built, #1 (`checkstyle-finding`); test method names #2 (`test-method-name-finding`, `test-method-name-main-finding`) |
-| Javadoc, `doclint` all, `failOnWarnings`, classic and Markdown `///` comments, main sources, at `verify` | every module with main sources | Built, #1 (`javadoc-finding`) |
+| Javadoc, `doclint` all, `failOnWarnings`, classic and Markdown `///` comments, main sources, JMH's generated `jmh_generated` classes left out (#9), at `verify` | every module with main sources | Built, #1 (`javadoc-finding`); JMH's classes #9 (`javadoc-generated`, `javadoc-generated-finding`, `guard-javadoc-excludes-finding`, `guard-javadoc-excludes-twice-finding`) |
 | ErrorProne 2.52.0 (`failOnWarning`) and NullAway 0.14.3 at ERROR on `com.soliscode` and `org.soliscode`, main sources, at `compile`; `InvalidBlockTag` off by the user's decision on soliscode-quant#5 | a module with an empty `.errorprone` file | Built, #1 (`errorprone-finding`, `nullaway-finding`) |
 | JaCoCo `check`, line coverage at least the module's `jacoco.minimum.coverage`, at `verify` | a module with `src/main/java`, which must set the property | Built, #1 (`coverage-finding`) |
 | Maven enforcer: Java 25, Maven 3.9, dependency convergence, no duplicate classes, no `system`-scope dependency (#3, since the licence gate cannot check one), and `jacoco.minimum.coverage` set where there is main code, at `validate` | every module | Built, #1 (`enforcer-finding`); the scope ban #3 (`system-scope-finding`) |
@@ -114,6 +114,7 @@ Never use the following without the user's approval in the current session (appr
 - `-Dmaven.test.failure.ignore=true` in a gate
 - `-Djacoco.haltOnFailure=false`
 - a `<SuppressionSingleFilter>` for one file in `checkstyle.xml`
+- hand-written code in a package named `jmh_generated`, which the Javadoc gate leaves out as JMH's (#9)
 
 The parent has no property that turns a gate off or lowers it; don't add one. Its `jacoco.check.skip` skips the coverage check alone, for a build that runs no tests; a full verify never passes it.
 
