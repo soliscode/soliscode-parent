@@ -16,7 +16,7 @@ The Open Source Initiative approves the licences that meet its Open Source Defin
 
 A dependency's POM seldom writes the SPDX identifier. It writes `The Apache License, Version 2.0` or `Apache License, Version 2.0`, so the gate maps each common spelling to its identifier first. A dependency whose POM lists several licences passes if one of them is allowed.
 
-**From the next release:** two more spellings are recognised: `Apache 2.0 License` (scala-logging uses it) as `Apache-2.0`, and `Go License` (RE2/J, which gRPC brings) as `BSD-3-Clause`, since the Go project's licence is the three-clause BSD licence. Until then, a library on 0.1.2 that depends on either fails the gate on these names: move it to the next release when it is made, rather than asking for an exception.
+**Since 0.1.3:** two more spellings are recognised: `Apache 2.0 License` (scala-logging uses it) as `Apache-2.0`, and `Go License` (RE2/J, which gRPC brings) as `BSD-3-Clause`, since the Go project's licence is the three-clause BSD licence. A library on 0.1.2 that depends on either fails the gate on these names: move it to 0.1.3, rather than asking for an exception.
 
 ## The lists
 
