@@ -787,6 +787,11 @@
                 <goals>
                   <goal>report</goal>
                 </goals>
+                <configuration>
+                  <!-- literal, the file the coverage check reads, so that -Djacoco.dataFile cannot make the report
+                       show other data than the gate checked (#6) -->
+                  <dataFile>${project.build.directory}/jacoco.exec</dataFile>
+                </configuration>
               </execution>
               <execution>
                 <id>check</id>
@@ -910,7 +915,7 @@
   </profiles>
 
   <!-- The site. Changed in the move: the aggregate reports are inherited (soliscode-quant had inherited=false),
-       so that a child's root gets them. -->
+       so that a child's root gets them. Changed in #6: coverage is reported per module, not aggregated. -->
   <reporting>
     <plugins>
       <plugin>
@@ -1029,14 +1034,24 @@
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
         <version>${jacoco-maven-plugin.version}</version>
+        <!-- Changed in #6: report, per module, in place of report-aggregate, which reports only the modules a
+             project depends on, never the project's own classes (includeCurrentProject is false), so the site
+             showed no coverage. A module's report has its own classes and its own data, as the coverage check
+             does; a root, which has no tests or classes, gets none (build-and-test.md, "Site and reports"). The
+             site's Surefire report forks to test, so mvn site runs the tests that write the data. -->
         <reportSets>
           <reportSet>
-            <id>report-aggregate</id>
+            <id>report</id>
             <reports>
-              <report>report-aggregate</report>
-          </reports>
+              <report>report</report>
+            </reports>
           </reportSet>
         </reportSets>
+        <configuration>
+          <!-- literal, the file prepare-agent writes and the coverage check reads, so that -Djacoco.dataFile
+               cannot make the site show other data than the gate checked -->
+          <dataFile>${project.build.directory}/jacoco.exec</dataFile>
+        </configuration>
       </plugin>
     </plugins>
   </reporting>

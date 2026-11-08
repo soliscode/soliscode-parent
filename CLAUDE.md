@@ -71,7 +71,7 @@ All commands run from the repository root. Detail and pitfalls are in [`build-an
 Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older.
 
 ```bash
-scripts/verify.sh                 # the full verify from clean: build-tools, then the seventeen child projects; recorded for release.sh
+scripts/verify.sh                 # the full verify from clean: build-tools, then the eighteen child projects; recorded for release.sh
 mvn -B verify                     # the same build, unrecorded
 mvn -B -Dinvoker.test=passing verify   # one child project (the name of its directory under soliscode-parent-it/src/it/)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that depends on a setup artifact: license-finding, license-missing-finding, license-spellings

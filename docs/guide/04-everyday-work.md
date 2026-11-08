@@ -282,12 +282,24 @@ The site is in `target/site/en/`; open `target/site/en/index.html`. Its reports:
 | Surefire | Each test and its result |
 | Source Xref | The source, as linked HTML |
 | Checkstyle | Every Checkstyle finding, by file |
-| JaCoCo Aggregate | Empty in this release: see below |
+| JaCoCo Aggregate | Empty in this release: see below. **From the next release:** replaced by "JaCoCo", the module's coverage |
 | Dependencies, Licenses and the other project reports | What Maven knows about the project |
 
 `mvn -B site` compiles and runs the tests itself, so it needs no build first.
 
-**Coverage is not in the site.** The site's "JaCoCo Aggregate" report lists no classes, in the trial library and in the parent's own `passing` library alike; in a module that depends on another of your modules, it shows only that other module's classes, with both modules' tests counted, which is neither module's coverage. The coverage report to read is the one `mvn -B verify` writes, `target/site/jacoco/index.html`, beside the site rather than in it. `mvn -B clean site` does not write it.
+**Coverage is not in the site, in this release.** The site's "JaCoCo Aggregate" report lists no classes, in the trial library and in the parent's own `passing` library alike; in a module that depends on another of your modules, it shows only that other module's classes, with both modules' tests counted, which is neither module's coverage. The coverage report to read is the one `mvn -B verify` writes, `target/site/jacoco/index.html`, beside the site rather than in it. `mvn -B clean site` does not write it.
+
+**From the next release:** the site has a "JaCoCo" report in place of "JaCoCo Aggregate", in `target/site/en/jacoco/index.html`. It shows the module's own classes, with the same line counts as the report `mvn -B verify` writes and the [coverage gate](03-gates/coverage.md) checks. Since `mvn -B site` runs the tests, the report has data after `mvn -B clean site` too. The parent's `passing` [child project](09-glossary.md#child-project), a library with one module, built with `mvn -B verify site` before the next release:
+
+```
+[INFO] Generating "Checkstyle" report           --- maven-checkstyle-plugin:3.6.0:checkstyle
+…
+[INFO] Generating "JaCoCo" report               --- jacoco-maven-plugin:0.8.16:report
+[INFO] Loading execution data file …/target/jacoco.exec
+[INFO] Analyzed bundle 'passing' with 1 classes
+```
+
+You add nothing for it.
 
 **In a library with several modules**, run `mvn -B site` from the root. It works from clean; unlike `mvn -B validate`, it does not trip over one module needing another's jar ([Troubleshooting](06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module)). Each module gets a site of its own, in `<module>/target/site/en/`. The root's site, in `target/site/en/`, has the Javadoc, the Surefire report, the source cross-reference and the Checkstyle report of every module together, and a list of the modules:
 
@@ -302,6 +314,21 @@ The site is in `target/site/en/`; open `target/site/en/index.html`. Its reports:
 [INFO] soliscode-greetings ................................ SUCCESS [ 11.181 s]
 [INFO] greetings-core ..................................... SUCCESS [  6.025 s]
 [INFO] greetings-app ...................................... SUCCESS [  6.822 s]
+```
+
+**From the next release:** each module with main code and tests has a "JaCoCo" report in its site, with that module's coverage alone: the classes in the module, counted by the module's own tests. A test in another module that runs them does not count, just as in the coverage gate. The root's site has no coverage report: the root has no code, and the parent makes no report of the whole library, since coverage per module is what the gate checks. The parent's `multi-module-site` [child project](09-glossary.md#child-project), a library with two modules, built with `mvn -B clean site` before the next release, at its root and in its module `core`:
+
+```
+[INFO] Skipping JaCoCo execution due to missing execution data file.
+[INFO] Skipping org.jacoco:jacoco-maven-plugin:0.8.16:report report
+…
+[INFO] Building multi-module-site-core 1                                  [2/3]
+…
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+…
+[INFO] Generating "JaCoCo" report               --- jacoco-maven-plugin:0.8.16:report
+[INFO] Loading execution data file …/core/target/jacoco.exec
+[INFO] Analyzed bundle 'multi-module-site-core' with 1 classes
 ```
 
 The site is not a gate: the gates run in `mvn -B verify`. One known fault: the breadcrumb at the top of each page links to the parent's site at a path that does not exist.

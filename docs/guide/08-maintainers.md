@@ -39,23 +39,23 @@ A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git
 
 ```
 [INFO] Build Summary:
-[INFO]   Passed: 17, Failed: 0, Errors: 0, Skipped: 0
+[INFO]   Passed: 18, Failed: 0, Errors: 0, Skipped: 0
 [INFO] -------------------------------------------------
 …
 [INFO] Reactor Summary for SolisCode Parent 0.1-SNAPSHOT:
 [INFO] 
-[INFO] SolisCode Parent ................................... SUCCESS [  1.544 s]
-[INFO] SolisCode Build Tools .............................. SUCCESS [  0.883 s]
-[INFO] SolisCode Parent Tests ............................. SUCCESS [02:51 min]
+[INFO] SolisCode Parent ................................... SUCCESS [  1.588 s]
+[INFO] SolisCode Build Tools .............................. SUCCESS [  0.912 s]
+[INFO] SolisCode Parent Tests ............................. SUCCESS [03:03 min]
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 …
 ```
 
-and `verify.sh` then prints this line to the terminal (it is not in the log). The tree it names is the one in its record for that build, `.git/soliscode/verified/ac510b7a4c85285261836b4b768afe9806a8fe35`:
+and `verify.sh` then prints this line to the terminal (it is not in the log). The tree it names is the one in its record for that build, `.git/soliscode/verified/97f33bb08e706c6c531768c6092f1a94e612dbc6`:
 
 ```
-verify.sh: green. Child projects: 17, all as expected. Recorded for tree ac510b7a4c85285261836b4b768afe9806a8fe35.
+verify.sh: green. Child projects: 18, all as expected. Recorded for tree 97f33bb08e706c6c531768c6092f1a94e612dbc6.
 ```
 
 `verify.sh` takes no arguments, and refuses to run if `MAVEN_ARGS` is set or `MAVEN_OPTS` (or a JVM options variable) sets a property: anything added to the build would make the record stand for a different build.

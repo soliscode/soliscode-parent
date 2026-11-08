@@ -18,6 +18,8 @@ Code that no test runs can break without anyone noticing. The minimum keeps a mo
 
 It runs at `verify`, after the tests, in each module with `src/main/java`. Each such module also gets a report at `target/site/jacoco/index.html`, which shows line by line what the tests ran.
 
+**From the next release:** the module's site has the same report, as "JaCoCo" in `target/site/en/jacoco/index.html` ([The site](../04-everyday-work.md#the-site)).
+
 ## What a failure looks like
 
 From a library whose `farewell` method no test calls, with a minimum of 0.90 (the `coverage-finding` [child project](../09-glossary.md#child-project)):

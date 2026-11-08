@@ -32,6 +32,8 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **The site shows each module's coverage (T-0006).** The site's "JaCoCo Aggregate" page (`jacoco-aggregate/`), which listed no classes in a single-module library and only a sibling's classes in a module that depends on one, is replaced by "JaCoCo" (`jacoco/`): the module's own classes, with the same counts as the report `verify` writes (`target/site/jacoco/`) and the coverage gate checks. `mvn site` runs the tests itself, so the page has data after `mvn clean site` too. A multi-module library's root has no coverage page: it has no classes, and a whole-library report would need a module of its own. Both reports now read `target/jacoco.exec` whatever `jacoco.dataFile` says. A child adds nothing.
+
 ## 0.1.3 — 2026-11-08
 
 Commit `16c0c08`. Full verify: 17 child projects, all as expected.

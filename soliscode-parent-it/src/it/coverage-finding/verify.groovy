@@ -3,3 +3,6 @@ def log = new File(basedir, 'build.log').text
 
 assert log.contains('Coverage checks have not been met.') : 'the build did not fail on the coverage check'
 assert log.contains('BUILD FAILURE')
+
+// The report at verify read the data the gate checked, though this project sets jacoco.dataFile elsewhere (#6)
+assert new File(basedir, 'target/site/jacoco/jacoco.csv').exists() : 'the verify report did not read target/jacoco.exec'

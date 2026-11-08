@@ -24,3 +24,14 @@ def used = new File(basedir, 'target/site/en/apidocs/resource-files/stylesheet.c
 assert unpacked.exists() : 'soliscode-build-tools was not unpacked at pre-site'
 assert used.exists() : 'the site has no Javadoc'
 assert used.text == unpacked.text : 'the site Javadoc does not use the soliscode-build-tools stylesheet'
+
+// The site's JaCoCo report is the module's own coverage, the same as the report verify wrote (#6).
+def siteCsv = new File(basedir, 'target/site/en/jacoco/jacoco.csv')
+def verifyCsv = new File(basedir, 'target/site/jacoco/jacoco.csv')
+assert siteCsv.exists() : 'the site has no JaCoCo report'
+assert verifyCsv.exists() : 'verify wrote no JaCoCo report'
+def greeter = siteCsv.readLines().find { it.startsWith('passing,com.soliscode.it,Greeter,') }
+assert greeter : 'the site JaCoCo report does not list Greeter'
+assert (greeter.split(',')[8] as int) > 0 : 'the site JaCoCo report shows no lines of Greeter covered'
+assert siteCsv.text == verifyCsv.text : 'the site JaCoCo report differs from the verify report'
+assert !new File(basedir, 'target/site/en/jacoco-aggregate').exists() : 'the site still has a JaCoCo Aggregate report'
