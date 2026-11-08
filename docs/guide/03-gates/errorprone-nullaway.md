@@ -1,0 +1,122 @@
+# ErrorProne and NullAway
+
+This page helps you fix a build that failed to compile on an ErrorProne or NullAway finding: a likely bug, or a `null` where none is allowed.
+
+## What they check
+
+Both run inside the Java compiler, on your main sources:
+
+- **ErrorProne** 2.52.0 looks for common bug patterns: comparing strings with `==`, ignoring a return value that matters, a format string that does not match its arguments, and several hundred more. Each pattern has a name and a page at [errorprone.info](https://errorprone.info/bugpatterns).
+- **NullAway** 0.14.3 checks that `null` goes only where the code says it may. In the `com.soliscode` and `org.soliscode` packages, every field, parameter and return value is taken as non-null unless it is annotated `@Nullable`.
+
+Every finding fails the build, ErrorProne's warnings included. In fact any compiler warning in main code fails the build of a module with `.errorprone`, javac's own included, such as a `[removal]` warning for a call to an API marked for removal: the compiler runs with warnings as errors. A use of an API that is only `@Deprecated` gives a `Note:`, not a warning, and does not fail the build. A bug pattern that only warns is soon ignored; one that fails the build gets fixed.
+
+## When they run, and where
+
+At `compile`, in each module that has an empty file named `.errorprone` in its root. The file turns them on: every module with main code should have one ([Getting started](../02-getting-started.md)). Test code is not checked.
+
+They need your library's `.mvn/jvm.config`, which opens parts of the compiler to them. Without it, compiling a module with `.errorprone` fails, since ErrorProne cannot reach the compiler's internal classes: the log shows `java.lang.IllegalAccessError: class com.google.errorprone.BaseErrorProneJavaCompiler … does not export com.sun.tools.javac.api …`, and the build fails with `An unknown compilation problem occurred`. [Getting started](../02-getting-started.md) gives the file, and [Troubleshooting](../06-troubleshooting.md) shows the failure in full.
+
+## What an ErrorProne failure looks like
+
+From a library that compares a string with `==` (the `errorprone-finding` [child project](../09-glossary.md#child-project)):
+
+```java
+        if (name == "") {
+            return "Hello";
+        }
+```
+
+```
+[INFO] --- compiler:3.16.0:compile (default-compile) @ errorprone-finding ---
+…
+[WARNING] COMPILATION WARNING : 
+[INFO] -------------------------------------------------------------
+[WARNING] …/src/main/java/com/soliscode/it/Greeter.java:[16,18] [ReferenceEquality] Comparison using reference equality instead of value equality
+    (see https://errorprone.info/bugpattern/ReferenceEquality)
+  Did you mean 'if ("".equals(name)) {'?
+[INFO] 1 warning
+[INFO] -------------------------------------------------------------
+[INFO] -------------------------------------------------------------
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] warnings found and -Werror specified
+[INFO] 1 error
+```
+
+The finding is a warning, and the build fails on `warnings found and -Werror specified`. The line names the pattern in brackets, links its page, and often suggests a fix. Here, compare by value:
+
+```java
+        if (name.isEmpty()) {
+            return "Hello";
+        }
+```
+
+## What a NullAway failure looks like
+
+From a library whose method returns `null` but does not say it may (`nullaway-finding`):
+
+```java
+    public String greet(final String name) {
+        if (name.isEmpty()) {
+            return null;
+        }
+        return "Hello, " + name;
+    }
+```
+
+```
+[INFO] --- compiler:3.16.0:compile (default-compile) @ nullaway-finding ---
+…
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:[17,13] [NullAway] returning @Nullable expression from method with @NonNull return type
+    (see http://t.uber.com/nullaway )
+[INFO] 1 error
+```
+
+There are two fixes. Return something that is not `null`, or say that the method may return `null`, with JSpecify's annotation. Add the dependency, with no `<version>`, since the parent manages it:
+
+```xml
+<dependency>
+  <groupId>org.jspecify</groupId>
+  <artifactId>jspecify</artifactId>
+</dependency>
+```
+
+and mark the return type:
+
+```java
+import org.jspecify.annotations.Nullable;
+…
+    public @Nullable String greet(final String name) {
+```
+
+Then NullAway checks every caller instead: each must handle the `null` before it uses the result.
+
+## How to fix the usual cases
+
+| ErrorProne check | Fix |
+|------------------|-----|
+| `[ReferenceEquality]` | Compare with `equals`, or `isEmpty()` for an empty string |
+| `[ReturnValueIgnored]`, `[CheckReturnValue]` | Use the result; a method such as `String.trim()` changes nothing in place |
+
+NullAway's findings all carry `[NullAway]`; only the one above was captured here. The usual cases:
+
+- **A method returns `null`, or a value that may be `null`, but its return type is not `@Nullable`.** Return a value, or mark the return type `@Nullable`.
+- **A value that may be `null` is used, by calling a method on it or reading a field.** Check for `null` first, or make the value non-null where it is set.
+- **A value that may be `null` is passed for a parameter that is not `@Nullable`.** Pass a value, or mark the parameter `@Nullable`.
+- **A field is not `@Nullable`, but a constructor does not set it on every path.** NullAway reports that the initializer does not guarantee the field is set. Set it in every constructor, or mark it `@Nullable`.
+
+The pattern's page at errorprone.info explains each ErrorProne finding, with examples.
+
+## What you cannot switch off
+
+The parent fixes the compiler's settings for these checks, so `-Dmaven.compiler.failOnWarning=false`, `failOnError=false` or `-Dmaven.main.skip=true` change nothing: `errorprone-finding` and `nullaway-finding` set them and still fail. An ErrorProne option that turns a check off or makes it a warning (`-Xep:<Check>:OFF`), and deactivating the `error-prone` profile, change the gate, and are on the list of what never to do ([Ground rules](../07-ground-rules.md)). Leaving out a module's `.errorprone` file turns both checks off for that module, which is why every module with main code has one. One check is off for every library, `InvalidBlockTag`, since it flags the `@complexity` tag that the Javadoc gate already checks.
+
+## See also
+
+- [The gates](README.md)
+- [Getting started](../02-getting-started.md): `.errorprone` and `.mvn/jvm.config`.
+- [Troubleshooting](../06-troubleshooting.md)
+- [build-and-test.md, "ErrorProne and NullAway"](../../design/reference/build-and-test.md#errorprone-and-nullaway)

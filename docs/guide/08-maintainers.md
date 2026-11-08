@@ -1,0 +1,184 @@
+# For maintainers of the parent
+
+This page helps you build, test and release the parent itself, and find the full detail when you change it.
+
+It is a short tour. The design documents under [`docs/design/`](../design/) are the reference, and [`CLAUDE.md`](../../CLAUDE.md) holds the working rules; each section below links to them.
+
+## What is in the repository
+
+The repository is one Maven build of three modules. It has no Java code of its own.
+
+| Path | What |
+|------|------|
+| `pom.xml` | The [parent](09-glossary.md#parent) POM, `com.soliscode:soliscode-parent`: every version, the [gates](09-glossary.md#gate), the profiles, the site |
+| `soliscode-build-tools/` | The [build-tools](09-glossary.md#build-tools) jar: the Checkstyle rules, the Javadoc stylesheet and the licence gate's lists, under `src/main/resources/soliscode/` |
+| `soliscode-parent-it/` | The [child projects](09-glossary.md#child-project) under `src/it/`, which test the parent. This module is never installed into your local repository; the setup projects go only into the invoker's test repository under `soliscode-parent-it/target/` |
+| `scripts/` | `verify.sh`, `release/release.sh`, the git hooks and their installer |
+| `RELEASES.md` | The version scheme, and an entry for each release |
+| `docs/design/` | The design documents: the full reference |
+| `docs/guide/` | This guide |
+
+## Building it
+
+Run every command from the repository root. You need JDK 25 on the `PATH` and Maven 3.9 or later; the build refuses anything older.
+
+```bash
+scripts/verify.sh                       # the full verify from clean, recorded for release.sh
+mvn -B verify                           # the same build, not recorded
+mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/
+mvn -B install                          # install 0.1-SNAPSHOT of the parent and build-tools into ~/.m2
+mvn -B install && mvn -B site           # this project's site, which needs build-tools installed first
+```
+
+**Never run two Maven builds at once.** They share `target/` and the local repository, and each spoils the other.
+
+**`mvn -B install` changes other projects.** Every library on your machine that names the [snapshot](09-glossary.md#snapshot), `0.1-SNAPSHOT`, as its parent builds with what you just installed. A library on a [release](09-glossary.md#release) (`0.1.N`) is not affected. Install only when you mean a library to try your working copy.
+
+A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git/soliscode/verify.log`; it took about four minutes on the machine it ran on):
+
+```
+[INFO] Build Summary:
+[INFO]   Passed: 14, Failed: 0, Errors: 0, Skipped: 0
+[INFO] -------------------------------------------------
+…
+[INFO] Reactor Summary for SolisCode Parent 0.1-SNAPSHOT:
+[INFO] 
+[INFO] SolisCode Parent ................................... SUCCESS [  6.138 s]
+[INFO] SolisCode Build Tools .............................. SUCCESS [  2.630 s]
+[INFO] SolisCode Parent Tests ............................. SUCCESS [04:08 min]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+…
+```
+
+and `verify.sh` then prints this line to the terminal (it is not in the log). The tree it names is the one in its record for that build, `.git/soliscode/verified/974fd46057eb658b86bff244f6a3740615cf60e5`:
+
+```
+verify.sh: green. Child projects: 14, all as expected. Recorded for tree 974fd46057eb658b86bff244f6a3740615cf60e5.
+```
+
+`verify.sh` takes no arguments, and refuses to run if `MAVEN_ARGS` is set or `MAVEN_OPTS` (or a JVM options variable) sets a property: anything added to the build would make the record stand for a different build.
+
+## The child projects
+
+The parent has nothing of its own to test, so its tests are small Maven projects that inherit it as a library would. The invoker plugin builds each one during the verify, against this build's parent and build-tools, in a local repository of its own (`soliscode-parent-it/target/it-repo`), so an earlier install never leaks in.
+
+| Kind | Projects | Passing means |
+|------|----------|---------------|
+| The one that passes | `passing` | It builds, with its site, and every gate ran on it and found nothing. It adds only what a library adds ([Getting started](02-getting-started.md)) |
+| [Findings](09-glossary.md#finding) | `checkstyle-finding`, `javadoc-finding`, `license-finding` and the other `*-finding` projects | Its build **failed**, on its own gate, with the message that gate prints |
+| [Setup projects](09-glossary.md#setup-project) | `setup-license-non-osi`, `setup-license-none` | They built first and were installed into the invoker's test repository, so the licence projects can depend on them |
+
+So the invoker's `SUCCESS` next to a `*-finding` project means that project's build failed as it should. Each one says so in its `invoker.properties`, and its `verify.groovy` checks that the failure came from the right gate. From `checkstyle-finding`:
+
+```
+# The build fails on the one finding this project holds (verify.groovy checks the gate)
+invoker.buildResult = failure
+```
+
+```groovy
+// The build failed, and on Checkstyle: the one finding this project holds.
+def log = new File(basedir, 'build.log').text
+
+assert log.contains('[AvoidStarImport]') : 'the build did not fail on Checkstyle'
+assert log.contains('BUILD FAILURE')
+```
+
+Each `*-finding` project also sets, in its own POM, the switches that would turn its gate off. That it still fails shows the parent fixes them.
+
+Each project's own log is `soliscode-parent-it/target/it/<project>/build.log`. Read it when a project fails. Don't pass `-Dinvoker.skip=true` to a verify: `soliscode-parent-it` fixes the invoker's skip settings, so it skips nothing, but it is on the list of flags never to use, as the gates' skip switches are ([build-and-test.md, "Flags never to use"](../design/reference/build-and-test.md#flags-never-to-use)).
+
+## The git hooks
+
+Install them once per clone:
+
+```bash
+scripts/install-git-hooks.sh
+```
+
+- **pre-commit** builds the parent and build-tools (in seconds, without the child projects) when a commit changes a build file: a POM, `.mvn/`, `soliscode-build-tools/` or `soliscode-parent-it/`. It refuses a commit that leaves a build file unstaged.
+- **pre-push** refuses a push to `main` of any commit that skipped the pre-commit hook (`git commit --no-verify`). Commit it again with the hook, then push.
+
+The hooks start Maven, so don't commit while another build is running.
+
+## Making a release
+
+A release is made only when the [project owner](09-glossary.md#owner) asks for one, or a task's acceptance list does; never just because a task merged. It is local: installed into `~/.m2`, recorded in `RELEASES.md` and tagged, with nothing deployed or pushed.
+
+1. Be on `main`, with a clean working copy (`git status --porcelain` prints nothing), and no other build running.
+2. Run `scripts/verify.sh` on that tree, if it has no green record yet. `release.sh` refuses to release a tree without one.
+3. Write the release's changes, as Markdown bullets without a heading, to a file outside the repository: a file inside it leaves the working copy unclean, and `release.sh` refuses that. Start from the bullets under `## Unreleased` in `RELEASES.md`.
+4. Run:
+
+   ```bash
+   scripts/release/release.sh --changes <file> --trailer "Co-Authored-By: …"
+   ```
+
+   `--trailer` is optional, and may be given more than once; each adds a trailer line to the release commit. The project gives every commit its `Co-Authored-By:` line this way.
+
+The script picks the version (`0.1.N`, one past the highest `v0.1.*` tag), builds and installs it from clean with every child project run again, writes its entry in `RELEASES.md`, commits `Release 0.1.N` and tags `v0.1.N`. The entry it wrote for 0.1.2 begins:
+
+```markdown
+## 0.1.2 — 2026-11-08
+
+Commit `7735ead`. Full verify: 14 child projects, all as expected.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.2` (pom) and `com.soliscode:soliscode-build-tools:0.1.2`.
+```
+
+The release commit goes to `origin` with the next push of `main`; the tag stays local unless the owner asks for it to be pushed. A library moves to the release by changing the version in its `<parent>` ([Moving to a new release](05-new-release.md)).
+
+## Installing a release on another machine
+
+A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed, and the tag is not pushed unless the owner asks. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit 7735ead` for 0.1.2):
+
+```bash
+git clone git@gitlab.com:soliscode/soliscode-parent.git
+cd soliscode-parent
+git checkout 7735ead
+mvn -B -Drevision=0.1.2 clean install
+```
+
+You need read access to the repository on GitLab for the clone. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent` and `soliscode-build-tools` at `0.1.2`. Don't run `release.sh` for it: that makes a new release, `0.1.3`.
+
+## Changing a version
+
+1. Change the version's property in `pom.xml`, and nowhere else. No library and no module names a [managed version](09-glossary.md#managed-version).
+2. Read the library's or plugin's release notes for changes in behaviour, and note them in the task.
+3. Run the full verify. The child projects show whether every gate still runs, and still fails where it should.
+4. Add a bullet under `## Unreleased` in `RELEASES.md`: a managed version reaches every library.
+
+A new managed library is the owner's decision, proposed with its reason, its licence and the alternatives.
+
+## Adding or changing a gate
+
+A gate's rules change only by the owner's decision. Once it is agreed:
+
+- **Every gate has a child project that shows it fail.** A new gate, or a change to one, comes with a `*-finding` project whose build fails on it, with `invoker.buildResult = failure` and a `verify.groovy` that checks the gate's own message, not just `BUILD FAILURE`. The project also sets the gate's switches, to show they have no effect.
+- **`passing` still passes**, with nothing added but what a library adds.
+- **No switch turns the gate off.** The plugin's skip and fail settings are literals in the gate's execution, not properties, so a library can't set them.
+- **Record what a library sees**: a bullet under `## Unreleased` in `RELEASES.md`, the gate's page in this guide ([The gates](03-gates/README.md)), and the gate tables in `CLAUDE.md` and `build-and-test.md`.
+
+## How the work is done
+
+- **Tasks are GitLab issues** in [soliscode/soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues). Issue #7 is task `T-0007`; its branch is `T-0007-<short-name>`, made from `main`, and it lands on `main` as one squash commit.
+- **The work is done with Claude Code**, following [`CLAUDE.md`](../../CLAUDE.md) and the skills under `.claude/skills/`, and **reviewed by Codex**: every task's design before it is built, and every branch before it merges, first by a reviewer agent and then by Codex.
+- A commit is made only when the owner asks for it.
+
+## Where the detail is
+
+| For | Read |
+|-----|------|
+| What the project is for, and the rules every change keeps | [constitution.md](../design/system/constitution.md), [section 6](../design/system/constitution.md#6-rules-every-change-keeps) |
+| The modules, and how build-tools is built without itself | [architecture.md](../design/system/architecture.md) |
+| Every child project, and what it must show | [architecture.md, section 4](../design/system/architecture.md#4-the-child-projects) |
+| The commands, each gate in full, the hooks | [build-and-test.md](../design/reference/build-and-test.md): [Commands](../design/reference/build-and-test.md#commands), [The child projects](../design/reference/build-and-test.md#the-child-projects), [Git hooks](../design/reference/build-and-test.md#git-hooks) |
+| Releases, step by step, and what happens when a step fails | [build-and-test.md, "Releases"](../design/reference/build-and-test.md#releases), [The record of a green build](../design/reference/build-and-test.md#the-record-of-a-green-build), [`release.sh`](../design/reference/build-and-test.md#releasesh) |
+| Every managed version, and changing one | [dependency-management.md](../design/reference/dependency-management.md), [Changing a version](../design/reference/dependency-management.md#changing-a-version) |
+| The gates, the flags never to use, the task rules | [CLAUDE.md](../../CLAUDE.md), [The gates a child gets](../../CLAUDE.md#the-gates-a-child-gets) |
+| The version scheme, and each release | [RELEASES.md](../../RELEASES.md) |
+
+## See also
+
+- [Ground rules and asking for changes](07-ground-rules.md)
+- [Glossary](09-glossary.md)

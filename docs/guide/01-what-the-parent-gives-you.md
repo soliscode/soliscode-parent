@@ -1,0 +1,45 @@
+# What the parent gives you
+
+This page helps you understand what your library gets when it inherits the parent, before you set one up.
+
+## One build for every library
+
+The [parent](09-glossary.md#parent), `com.soliscode:soliscode-parent`, is a POM that every SolisCode library names in its `<parent>`. Every library then builds the same way, with settings kept in one place:
+
+- **Java 25.** The parent sets `maven.compiler.release` to 25. You need JDK 25 and Maven 3.9 or later; the build refuses anything older.
+- **Every plugin's version and configuration.** Compiler, Surefire, Javadoc, JaCoCo, the site and the rest. Your POM names none of them.
+- **The versions of the common libraries**, such as JUnit, AssertJ and Apache Commons. Your POM names these without a `<version>`; the parent's is a [managed version](09-glossary.md#managed-version). [Everyday work](04-everyday-work.md#what-the-parent-manages) lists them, with their versions and scopes. The SolisCode libraries themselves are not managed: you give their versions.
+- **Tests.** Surefire runs the classes whose names end in `Test`, and no others.
+- **Reports.** `mvn site` builds Javadoc, test, Checkstyle and coverage reports, with the SolisCode Javadoc style.
+
+When a version changes, it changes in the parent once, and every library gets it when it moves to the next release of the parent. Without this, each library would drift to its own versions, and a fix made in one would have to be copied to the others.
+
+## The gates
+
+A [gate](09-glossary.md#gate) is a check that fails your build when it has a [finding](09-glossary.md#finding), as a compile error does. Your library gets every gate by inheriting the parent and adding the few files [Getting started](02-getting-started.md) lists.
+
+| Gate | What it protects you from | When it runs |
+|------|---------------------------|--------------|
+| [Checkstyle](03-gates/checkstyle.md) | Code that drifts from the shared style: long lines, star imports, missing `final` on parameters, method names with underscores, `System.out` | `validate`, main and test code |
+| [Javadoc](03-gates/javadoc.md) | A public or protected member with no documentation comment, or a comment with a mistake in it | `verify`, main code |
+| [ErrorProne and NullAway](03-gates/errorprone-nullaway.md) | Common bugs, such as comparing objects with `==`, and a `null` where none is allowed. NullAway checks only `com.soliscode.*` and `org.soliscode.*` packages | `compile`, main code |
+| [Coverage](03-gates/coverage.md) | Tests that run too little of your code: below the share of lines you set | `verify`, main code |
+| [The enforcer](03-gates/enforcer.md) | An old JDK or Maven, dependencies that ask for different versions of one library, the same class in two jars, a `system`-scope dependency | `validate`, every module |
+| [Licences](03-gates/licences.md) | A dependency, in any scope, that is not under an open-source licence, or whose POM names no licence | `validate`, each module with main or test code |
+| [Dependency check](03-gates/dependency-check.md) | Dependencies with known vulnerabilities. Advisory: it reports and never fails the build | Only when you ask for it |
+
+The usual skip switches, such as `-Dcheckstyle.skip=true`, do nothing: the parent fixes them. A few ways around a gate are still open, and are rules instead: see [Ground rules](07-ground-rules.md). If a gate stops you for a good reason, ask for a change in the parent.
+
+## Releases
+
+The parent is released as `0.1.N` (0.1.1, 0.1.2, …), together with [build-tools](09-glossary.md#build-tools), the jar of files the gates read. A [release](09-glossary.md#release) is installed into your local Maven repository, `~/.m2/repository/com/soliscode/`. It is not deployed anywhere else.
+
+Your library names a release in its `<parent>` and builds the same way until you change it. Each release's changes, and what a library must do to move to it, are in [`RELEASES.md`](../../RELEASES.md). Don't use `0.1-SNAPSHOT`, the [snapshot](09-glossary.md#snapshot): it is whatever was last installed from a working copy of the parent, and can change under you.
+
+## See also
+
+- [Getting started](02-getting-started.md): put a library on the parent.
+- [The gates](03-gates/README.md): each check in detail.
+- [Moving to a new release](05-new-release.md)
+- [constitution.md](../design/system/constitution.md): what the parent is for, and the rules it keeps.
+- [dependency-management.md, "What the parent manages"](../design/reference/dependency-management.md#what-the-parent-manages): every managed version, plugins included.

@@ -45,7 +45,7 @@ Every plugin and dependency comes from Maven Central (constitution section 5).
 1. Change the version's property in the parent POM only.
 2. Read the library's or plugin's release notes for changes in behaviour, and say what they are in the task.
 3. Run the full verify (the `gates` skill): the child projects show whether every gate still runs and fails as it should.
-4. Record it under `## Unreleased` in `RELEASES.md`: every managed version reaches every child.
+4. Record it under `## Unreleased` in `RELEASES.md`: every managed version reaches every child. Update the user guide where its prose or tables name the version (`grep -rn '<old version>' docs/guide`; the `guide` skill); an output sample that shows it stays until it is captured again.
 
 ## Adding a managed dependency
 

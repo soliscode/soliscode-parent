@@ -1,0 +1,328 @@
+# Troubleshooting
+
+This page helps you fix a build that failed: find the message, then its cause and its fix.
+
+## Find the message
+
+Look for the first `[ERROR] Failed to execute goal` line near the end of the output. It names the plugin and the step that failed. Then find the entry below.
+
+| The `[ERROR]` line names | When it runs | Entries |
+|--------------------------|--------------|---------|
+| `maven-enforcer-plugin … (enforce)` | `validate` | [Wrong JDK or Maven](#the-jdk-or-maven-is-too-old), [convergence](#dependency-convergence-error), [system scope](#a-system-scope-dependency-is-not-allowed); a class in two jars (Rule 4, `BanDuplicateClasses`) is on [The enforcer](03-gates/enforcer.md) |
+| `maven-enforcer-plugin … (enforce-coverage-minimum)` | `validate` | [No coverage minimum](#jacocominimumcoverage-is-not-set) |
+| `maven-checkstyle-plugin` | `validate` | [Checkstyle](#a-checkstyle-finding), [test method names](#a-test-method-name-is-refused) |
+| `license-maven-plugin` | `validate` | [Licence refused](#a-licence-is-refused), [no licence](#a-dependency-names-no-licence) |
+| `Could not resolve dependencies` | `validate` | [`mvn validate` in several modules](#mvn-validate-cannot-resolve-a-sibling-module) |
+| `maven-compiler-plugin … (default-compile)` | `compile` | [IllegalAccessError](#illegalaccesserror-while-compiling), [ErrorProne](#warnings-found-and-werror-specified), [NullAway](#a-nullaway-error) |
+| `maven-surefire-plugin … (default-test)` | `test` | [A test fails](#there-are-test-failures) |
+| `maven-javadoc-plugin` | `verify` | [No comment](#javadoc-warning-no-comment) |
+| `jacoco-maven-plugin … (check)` | `verify` | [Coverage below the minimum](#coverage-checks-have-not-been-met) |
+| Anything else | | The gate's page in [The gates](03-gates/README.md) |
+
+The samples are real. Most come from the parent's [child projects](09-glossary.md#child-project), small libraries that exist to show each [gate](09-glossary.md#gate) fail; the rest from a trial library broken on purpose.
+
+## The JDK or Maven is too old
+
+```
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (enforce) on project soliscode-greeter: 
+[ERROR] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion failed with message:
+[ERROR] Detected JDK …/openjdk-24.0.1/Contents/Home is version 24.0.1 which is not in the allowed range [25,).
+```
+
+**Cause.** Maven ran on a JDK older than 25: here `JAVA_HOME` pointed at JDK 24. Rule 1, `RequireMavenVersion`, refuses a Maven older than 3.9 the same way.
+
+**Fix.** Set `JAVA_HOME` to a JDK 25, or put one first on your `PATH`, and use Maven 3.9 or later. `mvn -v` shows the Java and Maven the build uses. See [The enforcer](03-gates/enforcer.md).
+
+## `jacoco.minimum.coverage` is not set
+
+```
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (enforce-coverage-minimum) on project enforcer-finding: 
+[ERROR] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
+[ERROR] A module with main code sets jacoco.minimum.coverage, the line coverage its tests
+[ERROR]                         must keep (docs/design/reference/build-and-test.md in soliscode-parent, "What a child adds").
+```
+
+**Cause.** A module with `src/main/java` has no `jacoco.minimum.coverage`. The parent sets no default.
+
+**Fix.** Set it in that module's POM, as a ratio from 0 to 1:
+
+```xml
+<properties>
+  <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+</properties>
+```
+
+See [The enforcer](03-gates/enforcer.md) and [Coverage](03-gates/coverage.md).
+
+## Dependency convergence error
+
+```
+[ERROR] Rule 2: org.apache.maven.enforcer.rules.dependency.DependencyConvergence failed with message:
+[ERROR] Failed while enforcing releasability.
+[ERROR] 
+[ERROR] Dependency convergence error for com.google.errorprone:error_prone_annotations:jar:2.41.0. Paths to dependency are:
+[ERROR] +-com.soliscode:soliscode-greeter:jar:1.0-SNAPSHOT
+[ERROR]   +-com.google.guava:guava:jar:33.5.0-jre:compile
+[ERROR]     +-com.google.errorprone:error_prone_annotations:jar:2.41.0:compile
+[ERROR] and
+[ERROR] +-com.soliscode:soliscode-greeter:jar:1.0-SNAPSHOT
+[ERROR]   +-com.github.ben-manes.caffeine:caffeine:jar:3.3.1:compile
+[ERROR]     +-com.google.errorprone:error_prone_annotations:jar:2.50.0:compile
+```
+
+**Cause.** Two of your dependencies bring different versions of a third. Maven would pick one without telling you, and the other dependency may break on it. Here Guava and Caffeine each bring `error_prone_annotations`, at 2.41.0 and 2.50.0. A library the parent manages always resolves to the parent's version, so the conflict is in one it does not manage.
+
+The trial library names Guava and Caffeine with versions of its own only to show the message; a library should not ([Everyday work](04-everyday-work.md)). A real library meets this through what its dependencies bring: a SolisCode library, or a managed library, that depends on something the parent does not manage.
+
+**Fix.**
+
+- If the conflict is between SolisCode libraries, name versions of them that agree: the versions each library you use was built with.
+- If it is in third-party libraries, exclude the older version from the dependency that brings it, so that one version is left, and ask for the libraries to be managed in the parent ([Everyday work](04-everyday-work.md) says how). Don't set a version of your own. Here, with this exclusion on Guava, `mvn -B validate` passes:
+
+  ```xml
+  <exclusions>
+    <exclusion>
+      <groupId>com.google.errorprone</groupId>
+      <artifactId>error_prone_annotations</artifactId>
+    </exclusion>
+  </exclusions>
+  ```
+
+  Remove the exclusion when you move to the release that manages the library.
+
+To see every path, and which version Maven left out:
+
+```bash
+mvn -B dependency:tree -Dverbose
+```
+
+```
+[INFO] +- com.google.guava:guava:jar:33.5.0-jre:compile
+…
+[INFO] |  +- com.google.errorprone:error_prone_annotations:jar:2.41.0:compile
+…
+[INFO] +- com.github.ben-manes.caffeine:caffeine:jar:3.3.1:compile
+…
+[INFO] |  \- (com.google.errorprone:error_prone_annotations:jar:2.50.0:compile - omitted for conflict with 2.41.0)
+```
+
+See [The enforcer](03-gates/enforcer.md).
+
+## A system-scope dependency is not allowed
+
+```
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (enforce) on project system-scope-finding: 
+[ERROR] Rule 3: org.apache.maven.enforcer.rules.dependency.BannedDependencies failed with message:
+[ERROR] A system-scope dependency is not allowed: the licence gate cannot check it
+[ERROR]                     (docs/design/reference/build-and-test.md in soliscode-parent, "Licenses"). Depend on an artifact
+[ERROR]                     from a repository instead.
+[ERROR] com.soliscode.it:system-scope-finding:jar:1
+[ERROR]    com.soliscode.it:system-scoped:jar:1 <--- banned via the exclude/include list
+```
+
+**Cause.** A dependency has `<scope>system</scope>`, and names a jar by its path. That jar has no POM, so the licence gate cannot read its licence. The rule refuses a transitive one too.
+
+**Fix.** Depend on the artifact from a repository instead, at a normal scope. If it is in no repository, ask the parent's maintainer. See [The enforcer](03-gates/enforcer.md) and [Licences](03-gates/licences.md).
+
+## A Checkstyle finding
+
+```
+[INFO] --- checkstyle:3.6.0:check (validate) @ checkstyle-finding ---
+[INFO] Starting audit...
+[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:3:17: Using the '.*' form of import should be avoided - java.util.*. [AvoidStarImport]
+Audit done.
+…
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check (validate) on project checkstyle-finding: Failed during checkstyle execution: There is 1 error reported by Checkstyle 13.4.2 with soliscode/checkstyle.xml ruleset. -> [Help 1]
+```
+
+**Cause.** The code breaks one of the style rules. Each `[ERROR]` line gives the file, line and column, the message, and the rule in brackets: here a star import, at line 3.
+
+**Fix.** Change the code at that place, then run the check again: `mvn -B validate` takes a few seconds in a library with one module. In a library with several modules, where one depends on another, run `mvn -B compile` instead ([below](#mvn-validate-cannot-resolve-a-sibling-module)). [Checkstyle](03-gates/checkstyle.md) has the fix for each common rule.
+
+## A test method name is refused
+
+```
+[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:10:10: Test method name 'greet_name_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
+[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:15:10: Test method name 'greet_otherName_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
+[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:20:27: Method name 'greet_helper' must be camelCase. [MethodName]
+```
+
+**Cause.** A method's name has an underscore. `[TestMethodName]` is a test method (`@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory` or `@TestTemplate`); `[MethodName]` is any other method, a helper in test code included.
+
+**Fix.** Rename it in camelCase, and put the readable sentence of a test in `@DisplayName`:
+
+```java
+@Test
+@DisplayName("greet puts the name after Hello")
+void greetReturnsGreeting() {
+```
+
+See [Checkstyle](03-gates/checkstyle.md).
+
+## A licence is refused
+
+```
+[WARNING] There are 1 forbidden licenses used:
+[WARNING] License: 'SolisCode Test Licence, not OSI-approved' used by 1 dependencies:
+ -License Non-OSI (com.soliscode.it:license-non-osi:1 - https://soliscode.com/license-non-osi)
+…
+[ERROR] Failed to execute goal org.codehaus.mojo:license-maven-plugin:2.6.0:add-third-party (license) on project license-finding: There are some forbidden licenses used, please check your dependencies. -> [Help 1]
+```
+
+**Cause.** A dependency's POM names a licence that is not on the allowed list: one that is not OSI-approved, or a spelling of an open-source licence that the gate does not recognise. The `License:` line names the licence, and the line under it the dependency.
+
+**Fix.** Use another dependency under an open-source licence, or ask for an exception in the parent. Never add a licence list or file of your own. [Licences](03-gates/licences.md) has the steps.
+
+## A dependency names no licence
+
+```
+[WARNING] There is 1 dependency with no license :
+[WARNING]  - com.soliscode.it--license-none--1
+…
+[WARNING] There are 1 forbidden licenses used:
+[WARNING] License: 'Unknown license' used by 1 dependencies:
+ -License None (com.soliscode.it:license-none:1 - no url defined)
+…
+[ERROR] Failed to execute goal org.codehaus.mojo:license-maven-plugin:2.6.0:add-third-party (license) on project license-missing-finding: There are some forbidden licenses used, please check your dependencies. -> [Help 1]
+```
+
+**Cause.** The dependency's POM has no `<licenses>`. The gate calls its licence `Unknown license`, which is not on the list.
+
+**Fix.** Find the licence the dependency is really under, from its source repository, and ask for an exception in the parent, with where you found it. [Licences](03-gates/licences.md) has the steps.
+
+## `mvn validate` cannot resolve a sibling module
+
+In a library with several modules, where `greetings-app` depends on `greetings-core`:
+
+```bash
+mvn -B validate
+```
+
+```
+[INFO] soliscode-greetings ................................ SUCCESS [  0.431 s]
+[INFO] greetings-core ..................................... SUCCESS [  3.168 s]
+[INFO] greetings-app ...................................... FAILURE [  0.011 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+…
+[ERROR] Failed to execute goal on project greetings-app: Could not resolve dependencies for project com.soliscode:greetings-app:jar:1.0-SNAPSHOT
+[ERROR] dependency: com.soliscode:greetings-core:jar:1.0-SNAPSHOT (compile)
+[ERROR] 	Could not find artifact com.soliscode:greetings-core:jar:1.0-SNAPSHOT
+```
+
+**Cause.** The licence gate runs at `validate`, and needs each module's dependencies. `greetings-core` has no jar until it compiles, and `mvn validate` stops before that. Your code is fine.
+
+**Fix.** Run `mvn -B compile`, or anything later, such as `mvn -B verify`; in the same library, `mvn -B compile` passes. A module that depends on a sibling's `test-jar` needs `test-compile`. Don't install the sibling just to make `validate` pass: the build would then check against an old copy. See [Licences](03-gates/licences.md).
+
+## IllegalAccessError while compiling
+
+```
+[INFO] --- compiler:3.16.0:compile (default-compile) @ soliscode-greeter ---
+…
+java.lang.IllegalAccessError: class com.google.errorprone.BaseErrorProneJavaCompiler (in unnamed module @0xce24a98) cannot access class com.sun.tools.javac.api.BasicJavacTask (in module jdk.compiler) because module jdk.compiler does not export com.sun.tools.javac.api to unnamed module @0xce24a98
+…
+[ERROR] COMPILATION ERROR : 
+…
+[ERROR] An unknown compilation problem occurred
+…
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.16.0:compile (default-compile) on project soliscode-greeter: Compilation failure
+[ERROR] An unknown compilation problem occurred
+```
+
+**Cause.** Your library has no `.mvn/jvm.config` at its root, or the file is missing lines. ErrorProne runs inside the compiler, in Maven's own JVM, and needs packages of the JDK's compiler that the JDK does not open by default.
+
+**Fix.** Create `.mvn/jvm.config` at the library's root, with exactly the lines in [Getting started](02-getting-started.md). In a library with several modules it goes in the root, not in each module.
+
+The error shows only when a module is compiled. A build with nothing to recompile can pass without the file, so check from clean: `mvn -B clean verify`. See [ErrorProne and NullAway](03-gates/errorprone-nullaway.md).
+
+## warnings found and -Werror specified
+
+```
+[WARNING] COMPILATION WARNING : 
+[INFO] -------------------------------------------------------------
+[WARNING] …/src/main/java/com/soliscode/it/Greeter.java:[16,18] [ReferenceEquality] Comparison using reference equality instead of value equality
+    (see https://errorprone.info/bugpattern/ReferenceEquality)
+  Did you mean 'if ("".equals(name)) {'?
+…
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] warnings found and -Werror specified
+```
+
+**Cause.** ErrorProne found a bug pattern. The parent makes every ErrorProne warning fail the build. The real finding is the `[WARNING]` above the error, with its pattern in brackets.
+
+**Fix.** Fix the code at the line given; ErrorProne often suggests how (`Did you mean`). The link explains the pattern. See [ErrorProne and NullAway](03-gates/errorprone-nullaway.md).
+
+## A NullAway error
+
+```
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:[17,13] [NullAway] returning @Nullable expression from method with @NonNull return type
+    (see http://t.uber.com/nullaway )
+```
+
+**Cause.** Code in a `com.soliscode` or `org.soliscode` package may pass `null` where nothing says it can be `null`: here a method returns a value that can be `null`, and its return type is not marked `@Nullable`.
+
+**Fix.** Return a value that is never `null`, or mark the return type with JSpecify's `@Nullable` so that callers must check. [ErrorProne and NullAway](03-gates/errorprone-nullaway.md) has the fix for each common message.
+
+## There are test failures
+
+```
+[INFO] ---com.soliscode.greeter.GreeterTest - 0.215 s
+[INFO]    '-- [XX] greet puts the name after Hello - 0.186 s
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   GreeterTest.greetReturnsGreeting:13 
+expected: "Hi, Ada"
+ but was: "Hello, Ada"
+[INFO] 
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+…
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.6.1:test (default-test) on project soliscode-greeter: There are test failures.
+[ERROR] 
+[ERROR] See …/target/surefire-reports for the individual test results.
+```
+
+**Cause.** A test failed. `[XX]` marks it in the tree, by its `@DisplayName`; the `Failures:` list gives its class, method and line, and what it expected.
+
+**Fix.** Fix the code or the test, then run that test alone ([Everyday work](04-everyday-work.md) shows how). `target/surefire-reports/` has each test's full output. If the message is `No tests matching pattern … were executed!`, you gave `-Dtest` in a library with several modules; [Everyday work](04-everyday-work.md) has the fix.
+
+## Javadoc warning: no comment
+
+```
+[INFO] --- javadoc:3.12.0:javadoc-no-fork (javadoc) @ javadoc-finding ---
+[WARNING] Javadoc Warnings
+[WARNING] …/src/main/java/com/soliscode/it/Greeter.java:11: warning: no comment
+[WARNING] protected String greet(final String name) {
+[WARNING] ^
+[WARNING] 1 warning
+…
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-javadoc-plugin:3.12.0:javadoc-no-fork (javadoc) on project javadoc-finding: An error has occurred in Javadoc report generation: Project contains Javadoc Warnings -> [Help 1]
+```
+
+**Cause.** A public or protected member or class has no Javadoc comment, or a `package-info.java` has none (`package-info.java:1: warning: no comment`). A package with no `package-info.java` at all passes. Every Javadoc warning fails the build.
+
+**Fix.** Write the comment, in classic `/** … */` or Markdown `///` style. If the member is not part of the API, make it package-private or private instead. See [Javadoc](03-gates/javadoc.md).
+
+## Coverage checks have not been met
+
+```
+[INFO] --- jacoco:0.8.16:check (check) @ coverage-finding ---
+…
+[WARNING] Rule violated for bundle coverage-finding: lines covered ratio is 0.60, but expected minimum is 0.90
+…
+[ERROR] Failed to execute goal org.jacoco:jacoco-maven-plugin:0.8.16:check (check) on project coverage-finding: Coverage checks have not been met. See log for details. -> [Help 1]
+```
+
+**Cause.** The module's tests ran fewer of its lines than its `jacoco.minimum.coverage` asks: here 60%, against 90%.
+
+**Fix.** Open `target/site/jacoco/index.html`, find the lines the tests do not run, and write tests that run them. Lowering the minimum is a decision about the module, not a way to get one build through. See [Coverage](03-gates/coverage.md).
+
+## See also
+
+- [The gates](03-gates/README.md)
+- [Ground rules and asking for changes](07-ground-rules.md): what never to do to make a build pass
+- [build-and-test.md, The gates a child gets](../design/reference/build-and-test.md#the-gates-a-child-gets)

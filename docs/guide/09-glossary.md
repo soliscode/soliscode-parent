@@ -1,0 +1,55 @@
+# Glossary
+
+This page helps you look up the words this guide uses.
+
+## Build-tools
+
+The jar `com.soliscode:soliscode-build-tools`, released with the parent at the same version. It holds the files the gates read (the Checkstyle rules, the Javadoc stylesheet and the licence lists); the parent puts it where the gates find it, so your library never names it. See [What the parent gives you](01-what-the-parent-gives-you.md).
+
+## Child
+
+A Maven project whose `<parent>` is `com.soliscode:soliscode-parent`: your library, and each of the SolisCode libraries. See [Getting started](02-getting-started.md).
+
+## Child project
+
+One of the small test projects under `soliscode-parent-it/src/it/` in the parent's repository. Each inherits the parent as a library would, to show that every gate runs (`passing`) and that each gate fails the build on a finding (the `*-finding` projects). See [For maintainers of the parent](08-maintainers.md).
+
+## Finding
+
+One problem a gate reports, such as a star import or a method with no Javadoc comment. A single finding fails the build. See [The gates](03-gates/README.md).
+
+## Gate
+
+A check that fails the build when it has a finding, as a compile error does. Your library gets every gate by inheriting the parent and adding the few files [Getting started](02-getting-started.md) lists. The usual skip switches do nothing; the few ways around a gate that remain are against the [ground rules](07-ground-rules.md). See [The gates](03-gates/README.md).
+
+## Managed version
+
+A version of a library or plugin that the parent sets, so your library names the dependency without a `<version>`. Every SolisCode library then builds with the same one. See [Everyday work](04-everyday-work.md).
+
+## Owner
+
+The person who owns the soliscode-parent project. The owner decides on the changes that reach every library (a new managed library, a gate or rule added, changed or removed, a new requirement on libraries) and on when a release is made, on the change's GitLab issue. See [Ground rules and asking for changes](07-ground-rules.md).
+
+## Parent
+
+The parent POM, `com.soliscode:soliscode-parent`: the shared build every SolisCode library inherits, with its versions, plugins and gates. See [What the parent gives you](01-what-the-parent-gives-you.md).
+
+## Release
+
+A numbered version of the parent and build-tools, `0.1.N`, installed into your local Maven repository, recorded in `RELEASES.md` and tagged. A release never changes once made, so a library that names one always builds the same way. See [Moving to a new release](05-new-release.md).
+
+## Revision
+
+The `revision` property, which holds a project's version when its POM gives `<version>${revision}</version>`. The parent's is `0.1-SNAPSHOT`, and a library inherits it unless it sets its own. See [Getting started](02-getting-started.md).
+
+## Setup project
+
+A child project that the parent's build installs before the others, so that they can depend on it. The parent's two setup projects provide dependencies with a licence that isn't allowed and with no licence at all, for the licence gate's tests. See [For maintainers of the parent](08-maintainers.md).
+
+## Snapshot
+
+`0.1-SNAPSHOT`, the parent's version on its `main` branch. It is whatever was last installed from a working copy of the parent on your machine, so it can change under you; a library names a release instead. See [Moving to a new release](05-new-release.md).
+
+## Verify
+
+Maven's `verify` phase, the one that runs every gate but the dependency check: `mvn -B verify`. In your own library, a full verify is `mvn -B verify` from clean (after `mvn -B clean`, or as `mvn -B clean verify`), with none of the flags in [Ground rules](07-ground-rules.md). In the parent's own repository, the full verify is `scripts/verify.sh`, which builds everything from clean, runs every child project, and records the result for a release. See [Everyday work](04-everyday-work.md) and [For maintainers of the parent](08-maintainers.md).

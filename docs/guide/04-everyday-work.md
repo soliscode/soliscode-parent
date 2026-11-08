@@ -1,0 +1,315 @@
+# Everyday work
+
+This page helps you with the commands you run every day, your dependencies, your tests and your library's site.
+
+The samples come from a small trial library, `com.soliscode:soliscode-greeter`, built on release 0.1.2 of the [parent](09-glossary.md#parent). It sets a plain `<version>1.0-SNAPSHOT</version>`, where [Getting started](02-getting-started.md) uses `${revision}`; the commands work the same with either. Where a sample needs several modules, it comes from a second trial library with two modules, `greetings-core` and `greetings-app`, which depends on it; [Getting started](02-getting-started.md#a-library-with-several-modules) builds one like it.
+
+## The commands
+
+Run each from your library's root.
+
+| Command | What it does |
+|---------|--------------|
+| `mvn -B verify` | The whole build, with every [gate](09-glossary.md#gate). Run it before you commit. |
+| `mvn -B -Dtest='GreeterTest#greetReturnsGreeting' test` | One test class, or one test method, and nothing after the tests |
+| `mvn -B site` | The site: Javadoc and the reports |
+| `mvn -B -P dependency-check -DskipTests verify` | The vulnerability check, on request |
+| `mvn -B install` | Puts your library into your local Maven repository, for another library to use |
+
+### The whole build
+
+```bash
+mvn -B verify
+```
+
+```
+…
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+…
+[INFO] --- javadoc:3.12.0:javadoc-no-fork (javadoc) @ soliscode-greeter ---
+…
+[INFO] --- jacoco:0.8.16:check (check) @ soliscode-greeter ---
+[INFO] Loading execution data file …/target/jacoco.exec
+[INFO] Analyzed bundle 'soliscode-greeter' with 1 classes
+[INFO] All coverage checks have been met.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+```
+
+This is the [verify](09-glossary.md#verify) that counts. A build that stops earlier, at `test` or `compile`, skips the Javadoc gate and the coverage check, the last two above. [Getting started](02-getting-started.md#the-first-build) shows the whole output, and what each gate's line means.
+
+### One test
+
+`-Dtest` takes a class name, or a class and a method joined by `#`. Stop at `test`: at `verify` the coverage check would measure only the tests you ran.
+
+```bash
+mvn -B -Dtest='GreeterTest#greetReturnsGreeting' test
+```
+
+```
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] ---com.soliscode.greeter.GreeterTest - 0.353 s
+[INFO]    '-- [OK] greet puts the name after Hello - 0.309 s
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+…
+[INFO] BUILD SUCCESS
+```
+
+The test report prints each test's `@DisplayName` ([Tests](#tests), below).
+
+In the library with two modules, `-Dtest` fails in each module that has no test of that name, here `greetings-app`:
+
+```bash
+mvn -B -Dtest=GreeterTest test
+```
+
+```
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.6.1:test (default-test) on project greetings-app: No tests matching pattern "GreeterTest" were executed! (Set -Dsurefire.failIfNoSpecifiedTests=false to ignore this error.) -> [Help 1]
+```
+
+Build only the module that has the test, if it depends on no other module of yours:
+
+```bash
+mvn -B -pl greetings-core -Dtest=GreeterTest test
+```
+
+Otherwise, tell Surefire to let the other modules run no tests:
+
+```bash
+mvn -B -Dtest=WorldGreeterTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+### The licence check
+
+The [licence gate](03-gates/licences.md) runs at `validate` in every module with `src/main/java` or `src/test/java`; you don't ask for it. It writes the list of your dependencies and their licences to `target/generated-sources/license/THIRD-PARTY.txt`:
+
+```bash
+cat target/generated-sources/license/THIRD-PARTY.txt
+```
+
+```
+Lists of 11 third-party dependencies.
+     (Apache-2.0) Byte Buddy (without dependencies) (net.bytebuddy:byte-buddy:1.18.3 - https://bytebuddy.net/byte-buddy)
+     (Apache-2.0) org.apiguardian:apiguardian-api (org.apiguardian:apiguardian-api:1.1.2 - https://github.com/apiguardian-team/apiguardian)
+     (Apache-2.0) AssertJ Core (org.assertj:assertj-core:3.27.7 - https://assertj.github.io/doc/#assertj-core)
+     (Apache-2.0) JSpecify annotations (org.jspecify:jspecify:1.0.1 - https://jspecify.dev/)
+     (EPL-2.0) JUnit Jupiter (Aggregator) (org.junit.jupiter:junit-jupiter:6.1.3 - https://junit.org/)
+…
+```
+
+In a library with one module, `mvn -B validate` is the quickest way to run it. In a library with several modules, run `mvn -B compile` instead ([Troubleshooting](06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module) says why).
+
+### The vulnerability check
+
+The [dependency check](03-gates/dependency-check.md) looks up your dependencies in the NVD, the US list of known vulnerabilities. It needs an NVD API key in the environment variable `NVD_API_KEY`, never in a file. It reports and never fails the build.
+
+```bash
+mvn -B -P dependency-check -DskipTests verify
+```
+
+```
+[INFO] --- dependency-check:13.0.0:aggregate (dependency-check) @ soliscode-greeter ---
+[INFO] Checking for updates
+[INFO] NVD API has 61,592 records in this update
+…
+[INFO] Check for updates complete (36381 ms)
+…
+[INFO] Analysis Complete (2 seconds)
+[INFO] Writing HTML report to: …/target/dependency-check-report.html
+…
+[INFO] BUILD SUCCESS
+```
+
+Open `target/dependency-check-report.html` for the findings. The first run on a machine downloads the whole NVD database, which takes much longer.
+
+`-DskipTests` is fine here, since this run is for the report only. It is never part of the build you rely on: without tests, the coverage check passes without checking.
+
+### Installing for another library
+
+When one of your libraries needs another that you have changed but not released, install it into your local Maven repository:
+
+```bash
+mvn -B install
+```
+
+```
+…
+[INFO] --- install:3.2.0:install (default-install) @ soliscode-greeter ---
+[INFO] Installing …/.flattened-pom.xml to …/soliscode-greeter-1.0-SNAPSHOT.pom
+[INFO] Installing …/soliscode-greeter-1.0-SNAPSHOT.jar to …/soliscode-greeter-1.0-SNAPSHOT.jar
+…
+[INFO] BUILD SUCCESS
+```
+
+This runs the whole build first, then copies the jar to `~/.m2/repository`. The other library then names it with the version you installed:
+
+```xml
+<dependency>
+  <groupId>com.soliscode</groupId>
+  <artifactId>soliscode-greeter</artifactId>
+  <version>1.0-SNAPSHOT</version>
+</dependency>
+```
+
+A `-SNAPSHOT` version is whatever you installed last, so install again after each change.
+
+## Dependencies
+
+### What the parent manages
+
+The parent sets the version of each library below. Name them without a `<version>`:
+
+```xml
+<dependency>
+  <groupId>org.assertj</groupId>
+  <artifactId>assertj-core</artifactId>
+  <scope>test</scope>
+</dependency>
+```
+
+| Library | Version | Scope you use |
+|---------|---------|---------------|
+| Apache Commons Lang (`org.apache.commons:commons-lang3`) | 3.21.0 | compile |
+| Apache Commons Math (`org.apache.commons:commons-math3`) | 3.6.1 | compile |
+| StreamEx (`one.util:streamex`) | 0.9.0 | compile |
+| JSpecify (`org.jspecify:jspecify`) | 1.0.1 | compile |
+| JUnit (`org.junit.jupiter:junit-jupiter` and the rest of JUnit's BOM) | 6.1.3 | test, or compile in a test library |
+| OpenTest4J (`org.opentest4j:opentest4j`) | 1.3.0 | test, or compile in a test library |
+| AssertJ (`org.assertj:assertj-core`) | 3.27.7 | test |
+
+A test library, such as soliscode-test, ships test code to its users, so it uses JUnit and OpenTest4J at compile scope.
+
+Each of these is a [managed version](09-glossary.md#managed-version): one version for every SolisCode library, changed in one place. A version of your own would split them apart.
+
+### The SolisCode libraries
+
+The parent does not manage the SolisCode libraries, since each is released on its own. Name each one you use with its version, as in the `soliscode-greeter` example above.
+
+In a library with several modules, the root POM manages its own modules at `${project.version}`, in its `<dependencyManagement>`, and the modules name each other without versions.
+
+### A library the parent does not manage
+
+You can't use a third-party library until a release of the parent manages it. Don't add one with a version of your own. Ask for it to be managed instead: open an issue in [soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues) with the coordinates, the version, its licence, what you need it for and the alternatives. [Ground rules](07-ground-rules.md) lists what to put in it. The library reaches you in the parent's next [release](09-glossary.md#release).
+
+## Tests
+
+- **Test classes end in `Test`.** Surefire runs only the classes named `*Test`, and no others. A class named `GreeterTests` or `GreeterSpec` never runs.
+- **A helper class does not end in `Test`.** Surefire would try to run it.
+- **An abstract base class of tests starts with `Abstract`**, as in `AbstractGreeterTest`. JUnit runs no abstract class; the prefix tells a reader it is a base.
+- **Test method names are plain camelCase**, with no underscores. Put the readable sentence in `@DisplayName`. [Checkstyle](03-gates/checkstyle.md) fails a name such as `greet_name_returnsGreeting`.
+
+```java
+@Test
+@DisplayName("greet puts the name after Hello")
+void greetReturnsGreeting() {
+    assertThat(new Greeter().greet("Ada")).isEqualTo("Hello, Ada");
+}
+```
+
+### Extra JVM flags for your tests
+
+Put them in the `argLine` property:
+
+```xml
+<properties>
+  <argLine>--add-opens java.base/java.lang=ALL-UNNAMED</argLine>
+</properties>
+```
+
+or, in Surefire's own configuration, after `@{argLine}`:
+
+```xml
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-surefire-plugin</artifactId>
+  <configuration>
+    <argLine>@{argLine} --add-opens java.base/java.lang=ALL-UNNAMED</argLine>
+  </configuration>
+</plugin>
+```
+
+Never as a plain `<argLine>` in Surefire's configuration. JaCoCo measures coverage with an agent that it adds to `argLine`:
+
+```
+[INFO] --- jacoco:0.8.16:prepare-agent (default-prepare-agent) @ soliscode-greeter ---
+[INFO] argLine set to -javaagent:…/org.jacoco.agent-0.8.16-runtime.jar=destfile=…/target/jacoco.exec
+```
+
+A plain `<argLine>` replaces the agent. The tests run, but JaCoCo records nothing, and the coverage check passes without checking. The trial library, with `<argLine>--add-opens java.base/java.lang=ALL-UNNAMED</argLine>` in Surefire's configuration:
+
+```
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+…
+[INFO] --- jacoco:0.8.16:report (report) @ soliscode-greeter ---
+[INFO] Skipping JaCoCo execution due to missing execution data file.
+[INFO] 
+[INFO] --- jacoco:0.8.16:check (check) @ soliscode-greeter ---
+[INFO] Skipping JaCoCo execution due to missing execution data file:…/target/jacoco.exec
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+```
+
+With `@{argLine}` in front, the same build ends with `All coverage checks have been met.`
+
+## The site
+
+```bash
+mvn -B site
+```
+
+```
+[INFO] Generating "Documentation" report        --- maven-javadoc-plugin:3.12.0:javadoc
+[INFO] Generating "Surefire" report             --- maven-surefire-report-plugin:3.6.1:report
+[INFO] Generating "Source Xref" report          --- maven-jxr-plugin:3.6.0:aggregate
+[INFO] Generating "Checkstyle" report           --- maven-checkstyle-plugin:3.6.0:checkstyle
+…
+[INFO] Generating "JaCoCo Aggregate" report     --- jacoco-maven-plugin:0.8.16:report-aggregate
+…
+[INFO] Generating "Dependencies" report         --- maven-project-info-reports-plugin:3.9.0:dependencies
+…
+[INFO] BUILD SUCCESS
+```
+
+The site is in `target/site/en/`; open `target/site/en/index.html`. Its reports:
+
+| Report | What it shows |
+|--------|---------------|
+| Documentation | The Javadoc, with the SolisCode stylesheet |
+| Surefire | Each test and its result |
+| Source Xref | The source, as linked HTML |
+| Checkstyle | Every Checkstyle finding, by file |
+| JaCoCo Aggregate | Empty in this release: see below |
+| Dependencies, Licenses and the other project reports | What Maven knows about the project |
+
+`mvn -B site` compiles and runs the tests itself, so it needs no build first.
+
+**Coverage is not in the site.** The site's "JaCoCo Aggregate" report lists no classes, in the trial library and in the parent's own `passing` library alike; in a module that depends on another of your modules, it shows only that other module's classes, with both modules' tests counted, which is neither module's coverage. The coverage report to read is the one `mvn -B verify` writes, `target/site/jacoco/index.html`, beside the site rather than in it. `mvn -B clean site` does not write it.
+
+**In a library with several modules**, run `mvn -B site` from the root. It works from clean; unlike `mvn -B validate`, it does not trip over one module needing another's jar ([Troubleshooting](06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module)). Each module gets a site of its own, in `<module>/target/site/en/`. The root's site, in `target/site/en/`, has the Javadoc, the Surefire report, the source cross-reference and the Checkstyle report of every module together, and a list of the modules:
+
+```
+[INFO] Generating "Documentation" report        --- maven-javadoc-plugin:3.12.0:aggregate
+[INFO] Generating "Surefire" report             --- maven-surefire-report-plugin:3.6.1:report
+[INFO] Generating "Source Xref" report          --- maven-jxr-plugin:3.6.0:aggregate
+[INFO] Generating "Checkstyle" report           --- maven-checkstyle-plugin:3.6.0:checkstyle-aggregate
+…
+[INFO] Generating "Project Modules" report      --- maven-project-info-reports-plugin:3.9.0:modules
+…
+[INFO] soliscode-greetings ................................ SUCCESS [ 11.181 s]
+[INFO] greetings-core ..................................... SUCCESS [  6.025 s]
+[INFO] greetings-app ...................................... SUCCESS [  6.822 s]
+```
+
+The site is not a gate: the gates run in `mvn -B verify`. One known fault: the breadcrumb at the top of each page links to the parent's site at a path that does not exist.
+
+## See also
+
+- [The gates](03-gates/README.md)
+- [Troubleshooting](06-troubleshooting.md)
+- [Ground rules and asking for changes](07-ground-rules.md)
+- [build-and-test.md, Tests in a child](../design/reference/build-and-test.md#tests-in-a-child)
+- [dependency-management.md, What the parent manages](../design/reference/dependency-management.md#what-the-parent-manages)

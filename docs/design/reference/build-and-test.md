@@ -21,7 +21,7 @@ mvn -B site                             # this project's site, once soliscode-bu
 scripts/install-git-hooks.sh            # once per clone
 ```
 
-`mvn -B install` changes what every child on this machine builds with when it uses `0.1-SNAPSHOT`. A child on a release (`0.1.N`) is not affected. The full verify takes about two minutes; the first run on a machine downloads the plugins the child projects use.
+`mvn -B install` changes what every child on this machine builds with when it uses `0.1-SNAPSHOT`. A child on a release (`0.1.N`) is not affected. The full verify takes about four minutes; the first run on a machine downloads the plugins the child projects use.
 
 **Never run two Maven builds at once.** They share `target/` and `~/.m2`.
 
@@ -154,7 +154,7 @@ Built (#1). A child that inherits the parent gets every gate. In its own reposit
    <parent>
      <groupId>com.soliscode</groupId>
      <artifactId>soliscode-parent</artifactId>
-     <version>0.1.1</version>
+     <version>0.1.2</version>
      <relativePath/>
    </parent>
    ```
@@ -225,7 +225,7 @@ Built (#1). `scripts/install-git-hooks.sh` points the clone at `scripts/git-hook
 
 ## Site and reports
 
-Built (#1). `mvn site` in a child produces the project reports, Javadoc (with the build-tools stylesheet), the Surefire report, the source cross-reference, the Checkstyle report (from `soliscode/checkstyle.xml`: per module, and the aggregate in an aggregator) and the JaCoCo report. The aggregate reports (Javadoc, JXR, Checkstyle, JaCoCo) are inherited, so a child's root produces them. Every full verify builds the site of the child project `passing` and checks two of these: that its Javadoc uses the build-tools stylesheet, and that it has a Checkstyle report. Known: each page's breadcrumb links to the parent's site at a path that does not exist (the site plugin resolves the parent's uninterpolated `${project.baseUri}` against the child's URL); the site is not a gate, and no task is filed for it. This project's own site has only the project reports, and needs soliscode-build-tools installed first, since the root unpacks it at `pre-site` ([architecture.md](../system/architecture.md), section 3).
+Built (#1). `mvn site` in a child produces the project reports, Javadoc (with the build-tools stylesheet), the Surefire report, the source cross-reference, the Checkstyle report (from `soliscode/checkstyle.xml`: per module, and the aggregate in an aggregator) and a JaCoCo report. The aggregate reports (Javadoc, JXR, Checkstyle, JaCoCo) are inherited, so a child's root produces them. Known (found on #4): the site's JaCoCo report is `report-aggregate`, which lists no classes in a single-module child, at a multi-module child's root and in a module that depends on no sibling; in a module that depends on a sibling it lists only the sibling's classes, with the sibling's and the module's tests' coverage combined. A module's own classes never appear (likely `report-aggregate`'s `includeCurrentProject`, false by default). No task is filed for it yet; the module's coverage report with data is `target/site/jacoco/index.html`, which the coverage profile's `report` writes at `verify`, outside the site. Every full verify builds the site of the child project `passing` and checks two of these: that its Javadoc uses the build-tools stylesheet, and that it has a Checkstyle report. Known: each page's breadcrumb links to the parent's site at a path that does not exist (the site plugin resolves the parent's uninterpolated `${project.baseUri}` against the child's URL); the site is not a gate, and no task is filed for it. This project's own site has only the project reports, and needs soliscode-build-tools installed first, since the root unpacks it at `pre-site` ([architecture.md](../system/architecture.md), section 3).
 
 ## What the build does not have
 

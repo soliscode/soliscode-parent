@@ -1,0 +1,98 @@
+# Moving to a new release
+
+This page helps you move your library to a new [release](09-glossary.md#release) of the [parent](09-glossary.md#parent): change the version, read what changed, and fix what the new release finds.
+
+## The steps
+
+1. Read the new release's entry in [`RELEASES.md`](../../RELEASES.md), and the entry of every release between yours and it.
+2. Change the version in your `<parent>`. In a library with several modules, that is the root POM only.
+
+   ```xml
+   <parent>
+     <groupId>com.soliscode</groupId>
+     <artifactId>soliscode-parent</artifactId>
+     <version>0.1.2</version>
+     <relativePath/>
+   </parent>
+   ```
+
+3. Build from clean, so that every gate sees all of your code:
+
+   ```bash
+   mvn -B clean verify
+   ```
+
+4. Fix what fails. The entry says what each change asks of you, and [Troubleshooting](06-troubleshooting.md) has each message.
+
+## Reading RELEASES.md
+
+Releases are listed newest first. Each entry has the version, its date, and a list of changes. Each change starts with a sentence in bold that says what you will see, followed by what to do about it. A change you must act on says so: a method to rename, a dependency to replace, a property to add.
+
+The entries are written for the parent's maintainers, and are dense. The tag in brackets at the end of each bold sentence, such as `(T-0002)`, names the task that made the change: issue #2 in [soliscode-parent's issues](https://gitlab.com/soliscode/soliscode-parent/-/issues), where you can read why. The example below explains the 0.1.2 entry in plain words.
+
+`## Unreleased`, at the top, collects changes made since the last release. They reach you only with the next release.
+
+## Example: from 0.1.1 to 0.1.2
+
+0.1.2 made three changes, and the licence gate has a side effect in libraries with several modules. A library that built on 0.1.1 may need to act on each.
+
+### Test method names with underscores
+
+0.1.2 holds test methods to plain camelCase names, in main code and in test code. It also holds every other method in test code to camelCase: helpers, `@BeforeEach` methods and `@MethodSource` factories. On 0.1.1, `MethodName` was not checked in test code.
+
+The trial library built on 0.1.1 with a test named `greet_name_returnsGreeting`. On 0.1.2 the same code fails at `validate`, before anything compiles:
+
+```
+[INFO] --- checkstyle:3.6.0:check (validate) @ soliscode-greeter ---
+[INFO] Starting audit...
+[ERROR] …/src/test/java/com/soliscode/greeter/GreeterTest.java:12:10: Test method name 'greet_name_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
+Audit done.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+…
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check (validate) on project soliscode-greeter: Failed during checkstyle execution: There is 1 error reported by Checkstyle 13.4.2 with soliscode/checkstyle.xml ruleset. -> [Help 1]
+```
+
+What to do: rename each method that has an underscore, and put the sentence in `@DisplayName`.
+
+```java
+@Test
+@DisplayName("greet puts the name after Hello")
+void greetReturnsGreeting() {
+```
+
+A method marked `@Override` is not reported: its name is checked where it is declared. See [Checkstyle](03-gates/checkstyle.md).
+
+### The licence gate
+
+0.1.2 adds the [licence gate](03-gates/licences.md). Every dependency, in every scope, test included, must name an OSI-approved licence in its POM. You add nothing for it.
+
+What to do: build, and read the gate's findings, if any. If it refuses a dependency, look for another under an open-source licence, or ask for an exception in the parent; [Licences](03-gates/licences.md) says how. Never add a licence file or list of your own.
+
+#### Its side effect: `mvn validate` in a library with several modules
+
+The licence gate resolves each module's dependencies at `validate`. A module that depends on a sibling module needs the sibling's jar, which only a build that compiles makes. So `mvn -B validate` alone now fails in such a library, unless the sibling is installed in your local Maven repository. A build that reaches `compile` is not affected; one that depends on a sibling's `test-jar` needs `test-compile`.
+
+What to do: use `mvn -B compile`, or `mvn -B verify`, where you used `mvn -B validate`, in scripts too. [Troubleshooting](06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module) shows the message.
+
+### No system-scope dependency
+
+0.1.2 refuses any dependency at `system` scope, a transitive one too, since the licence gate cannot check a jar that has no POM.
+
+What to do: depend on an artifact from a repository instead. [The enforcer](03-gates/enforcer.md) and [Troubleshooting](06-troubleshooting.md), under "A system-scope dependency is not allowed", show the message.
+
+## A release, not 0.1-SNAPSHOT
+
+Use a release, such as `0.1.2`, in your `<parent>`.
+
+`0.1-SNAPSHOT` is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
+
+A release never changes. It was built from the parent's `main` after a green full build, it has an entry in `RELEASES.md`, and every library on it builds with the same versions and gates.
+
+Use `0.1-SNAPSHOT` only for a short trial of a change to the parent that is not yet released, with the parent's maintainer, and move back to a release afterwards.
+
+## See also
+
+- [`RELEASES.md`](../../RELEASES.md): each release's changes, and [the version scheme](../../RELEASES.md#the-version-scheme)
+- [Getting started](02-getting-started.md)
+- [Troubleshooting](06-troubleshooting.md)

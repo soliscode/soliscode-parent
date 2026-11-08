@@ -1,0 +1,81 @@
+# The gates
+
+This chapter helps you understand the checks your library's build runs, and fix one that fails.
+
+## What a gate is
+
+A [gate](../09-glossary.md#gate) is a check that the [parent](../09-glossary.md#parent) adds to your build. A [finding](../09-glossary.md#finding) from a gate fails the build, as a compile error does. The one exception is the dependency check, which you run on request: it only reports.
+
+Your library gets every gate by inheriting the parent. You add no configuration for them, beyond the few files listed in [Getting started](../02-getting-started.md).
+
+## When each one runs
+
+Maven runs the gates at three points of the build. It stops at the first gate that fails, so a build can fail on a later gate once you fix an earlier one.
+
+| Phase | Gates, in the order they run | In which modules |
+|-------|------------------------------|------------------|
+| `validate`, before anything compiles | [The enforcer](enforcer.md), then the check that `jacoco.minimum.coverage` is set | Every module; the coverage setting only in a module with `src/main/java` |
+| | [Checkstyle](checkstyle.md) | A module with `src/main/java` or `src/test/java` |
+| | [Licences](licences.md) | A module with `src/main/java` or `src/test/java` |
+| `compile` | [ErrorProne and NullAway](errorprone-nullaway.md) | A module with an empty `.errorprone` file in its root; main sources only |
+| `verify`, after the tests and the jar | [Javadoc](javadoc.md) | A module with main sources |
+| | [Coverage](coverage.md) | A module with `src/main/java` |
+| `verify`, on request | [Dependency check](dependency-check.md) | When you ask for it with `-P dependency-check` |
+
+So `mvn -B validate` is a quick way to run the enforcer, Checkstyle and the licence gate alone. In a library with several modules, where one module depends on another, `validate` alone can fail to resolve the sibling's jar; use `mvn -B compile` there ([Troubleshooting](../06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module) says why).
+
+A full build, `mvn -B verify`, runs every gate but the dependency check. Here is how each gate looks when it passes, from a library that passes them all (the `passing` [child project](../09-glossary.md#child-project)):
+
+```
+[INFO] --- enforcer:3.7.0:enforce (enforce) @ passing ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+[INFO] Rule 2: org.apache.maven.enforcer.rules.dependency.DependencyConvergence passed
+[INFO] Rule 3: org.apache.maven.enforcer.rules.dependency.BannedDependencies passed
+[INFO] Rule 4: org.codehaus.mojo.extraenforcer.dependencies.BanDuplicateClasses passed
+[INFO] 
+[INFO] --- enforcer:3.7.0:enforce (enforce-coverage-minimum) @ passing ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty passed
+[INFO] 
+[INFO] --- checkstyle:3.6.0:check (validate) @ passing ---
+[INFO] Starting audit...
+Audit done.
+[INFO] You have 0 Checkstyle violations.
+[INFO] 
+[INFO] --- license:2.6.0:add-third-party (license) @ passing ---
+…
+[INFO] --- compiler:3.16.0:compile (default-compile) @ passing ---
+…
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+…
+[INFO] --- javadoc:3.12.0:javadoc-no-fork (javadoc) @ passing ---
+…
+[INFO] --- jacoco:0.8.16:check (check) @ passing ---
+…
+[INFO] All coverage checks have been met.
+```
+
+## The gates
+
+| Gate | What it checks | A finding prints as |
+|------|----------------|---------------------|
+| [Checkstyle](checkstyle.md) | Code style and naming, in main and test code | `[ERROR] <file>:<line>:<col>: <message> [<Rule>]` |
+| [Javadoc](javadoc.md) | A documentation comment on every public and protected member, and that each comment is well formed | `<file>:<line>: warning:` or `error:` |
+| [ErrorProne and NullAway](errorprone-nullaway.md) | Common bug patterns, and `null` where it is not allowed | `<file>:[<line>,<col>] [<Check>] <message>` |
+| [Coverage](coverage.md) | That the tests run enough of the main code's lines | `Rule violated for bundle <module>: lines covered ratio is …` |
+| [The enforcer](enforcer.md) | Java 25, Maven 3.9, dependency versions that agree, no class twice, no `system`-scope dependency, and the coverage setting | `Rule <n>: <rule> failed with message:` |
+| [Licences](licences.md) | Every dependency under an open-source licence, named in its POM | `License: '<name>' used by <n> dependencies:`, then `There are some forbidden licenses used` |
+| [Dependency check](dependency-check.md) | Known vulnerabilities in your dependencies; advisory, on request | A report; a finding never fails the build |
+
+## Why you cannot turn a gate off
+
+The parent fixes, in its own configuration, the switches that would skip a gate or make it only warn. Setting `-Dcheckstyle.skip=true`, or a property of the same name in your POM, has no effect. Each gate's page says briefly what stays open and why you still must not use it. [Ground rules](../07-ground-rules.md) has the list of what never to do, and how to ask for a change.
+
+The gates keep every SolisCode library to one standard. A switch that one library could turn off would make that standard optional.
+
+## See also
+
+- [Troubleshooting](../06-troubleshooting.md): find a failure by its message.
+- [Ground rules and asking for changes](../07-ground-rules.md)
+- [build-and-test.md, "The gates a child gets"](../../design/reference/build-and-test.md#the-gates-a-child-gets): every switch the parent fixes, and what stays open.
+- [architecture.md, "The child projects"](../../design/system/architecture.md#4-the-child-projects): the child project that shows each gate fail.

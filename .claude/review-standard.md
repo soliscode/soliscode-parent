@@ -21,6 +21,7 @@ This project is the parent POM and build-tools jar of the SolisCode Java librari
 - **Versions.** A version set in two places, a plugin without a managed version, a dependency version that diverges from one a BOM brings, a version that is not a current release.
 - **Scripts.** `verify.sh`, `release.sh` and the git hooks: a failure path that leaves a record it should not, a check that passes when the build ran nothing, quoting and `set -euo pipefail` gaps, a step that writes outside the repository or `~/.m2` without saying so.
 - **Documents** that describe something as existing that does not, or the reverse, and the list of what a child must add, which must match what the child projects add.
+- **The user guide** (`docs/guide/`), which is for people: a page a newcomer could not follow, a claim the POMs contradict, a command or output sample that is not what a build does, a broken link; and a change to what a child sees that leaves the guide page for it stale. The `guide` skill holds its rules, and the `guide-reviewer` agent reviews its pages.
 
 ## How to report
 

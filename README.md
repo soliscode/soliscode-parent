@@ -4,6 +4,8 @@ The shared build of the SolisCode Java libraries: a parent POM, `com.soliscode:s
 
 Releases are local: `0.1.N`, installed into `~/.m2` ([RELEASES.md](RELEASES.md)).
 
+**New here? Read the [user guide](docs/guide/README.md)**: how to put a library on the parent, what each check does, and how to fix a build that fails.
+
 ## Using it
 
 In the library's root POM:
@@ -12,12 +14,12 @@ In the library's root POM:
 <parent>
   <groupId>com.soliscode</groupId>
   <artifactId>soliscode-parent</artifactId>
-  <version>0.1.1</version>
+  <version>0.1.2</version>
   <relativePath/>
 </parent>
 ```
 
-Then add what every library adds: a `.mvn/jvm.config` for ErrorProne, an empty `.errorprone` file and a `jacoco.minimum.coverage` in each module with main code, and its own `revision`. [build-and-test.md](docs/design/reference/build-and-test.md), "What a child adds", has each, with the exact `jvm.config`.
+Then add what every library adds: a `.mvn/jvm.config` for ErrorProne, an empty `.errorprone` file and a `jacoco.minimum.coverage` in each module with main code, its own `revision`, and `.flattened-pom.xml` in its `.gitignore`. The guide's [Getting started](docs/guide/02-getting-started.md) walks through each; [build-and-test.md](docs/design/reference/build-and-test.md), "What a child adds", is the reference.
 
 ## Building it
 

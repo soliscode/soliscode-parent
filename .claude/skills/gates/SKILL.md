@@ -19,7 +19,7 @@ Never pass `-Dinvoker.skip`, `-DskipTests`, `-Djacoco.skip`, `-Dcheckstyle.skip`
 
    | Changed | Run |
    |---|---|
-   | Markdown, `.claude/**` only | Nothing from Maven; check links, and that the commands `CLAUDE.md` and `build-and-test.md` give still exist |
+   | Markdown, `.claude/**` only | Nothing from Maven; check links (for the user guide, `python3 -I .claude/skills/guide/scripts/check_links.py docs/guide`), and that the commands `CLAUDE.md`, `build-and-test.md` and the guide give still exist |
    | `pom.xml`, `soliscode-build-tools/**`, `soliscode-parent-it/**`, `scripts/**` | The full verify |
 
 3. **Commands**:
@@ -27,7 +27,7 @@ Never pass `-Dinvoker.skip`, `-DskipTests`, `-Djacoco.skip`, `-Dcheckstyle.skip`
    ```bash
    # The full verify, from clean: the enforcer, the build-tools jar, and the fourteen child projects, each
    # building against this build's parent and soliscode-build-tools. verify.sh writes its own log and,
-   # when green, the record release.sh needs. About two minutes; the first run downloads plugins.
+   # when green, the record release.sh needs. About four minutes; the first run downloads plugins.
    scripts/verify.sh > <log> 2>&1; echo "exit $?"
    tail -3 <log>; grep -E 'Passed:|BUILD|ERROR|The build exited' "$(git rev-parse --git-common-dir)/soliscode/verify.log" | tail -20
    ```

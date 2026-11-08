@@ -2,7 +2,7 @@
 
 soliscode-parent: the shared parent POM (`com.soliscode:soliscode-parent`) and build-tools jar (`com.soliscode:soliscode-build-tools`) of the SolisCode Java libraries, `soliscode-test`, `soliscode-common` and `soliscode-quant`. Every child builds with the same versions, plugins and gates, kept here in one place. The project has no Java code of its own. It replaced the old `org.soliscode:soliscode-parent` 1.0.x (Java 23, semantic-release, a CI deploy) in #1, which moved the build from soliscode-quant's root POM (the user's decision on soliscode/soliscode-quant#6). It is developed with Claude Code, with Codex reviewing; [`AGENTS.md`](AGENTS.md) points Codex at this file.
 
-Built (#1): the parent POM, the build-tools jar, the child projects that test them, the scripts and git hooks, and local releases. **Don't describe a gate or anything else as existing without checking the POMs**: each document marks its parts Built, Partly built or Designed, and this file does the same.
+Built (#1): the parent POM, the build-tools jar, the child projects that test them, the scripts and git hooks, and local releases. **Don't describe a gate or anything else as existing without checking the POMs**: each design document marks its parts Built, Partly built or Designed, and this file does the same (the user guide does not: it describes `main`, the `guide` skill says how).
 
 ## Where things are
 
@@ -10,6 +10,7 @@ Built (#1): the parent POM, the build-tools jar, the child projects that test th
 |------|------|
 | [`docs/design/system/constitution.md`](docs/design/system/constitution.md) | What the project is, its goals, scope, rules and anti-patterns. **Read before changing the build**, with `architecture.md`. |
 | [`docs/design/system/architecture.md`](docs/design/system/architecture.md) | The modules, how soliscode-build-tools is built without itself, how a child uses the parent |
+| [`docs/guide/`](docs/guide/README.md) | The user guide, for people: setting a library up on the parent, each gate, fixing a failed build, and a chapter for maintainers. The `guide` skill says how it is written and kept current |
 | [`docs/design/reference/`](docs/design/reference/) | `build-and-test.md` (commands, each gate, the child projects, **what a child adds**, releases, the git hooks), `dependency-management.md` (every version, changing one) |
 | [`RELEASES.md`](RELEASES.md) | The version scheme, and each release's entry; `## Unreleased` collects what tasks change for children |
 | `pom.xml` | The parent POM: every version, the gates, the profiles, the site |
@@ -27,7 +28,8 @@ When the docs and the POMs disagree, the POMs say what exists; fix the doc in th
   - `gates`.
   - `codex-review`.
   - `release`: only on the user's `/release`, or where a task's acceptance list asks for a release.
-- **Agents** (`.claude/agents/`): `design-reviewer` and `code-reviewer`. Both are read-only, run on Opus at high effort, and review to [`.claude/review-standard.md`](.claude/review-standard.md), the standard Codex reviews to as well.
+  - `guide`: writing or updating the user guide under `docs/guide/`.
+- **Agents** (`.claude/agents/`): `design-reviewer`, `code-reviewer` and `guide-reviewer`. All are read-only, run on Opus at high effort, and review to [`.claude/review-standard.md`](.claude/review-standard.md), the standard Codex reviews to as well; `guide-reviewer` reads guide pages as a newcomer would, to the `guide` skill's rules.
 - **Reviews** (the `codex-review` skill). Every task's design is reviewed before it is built, and every branch before "commit and merge".
   - The stand-in agent goes first, and runs again until it approves.
   - Codex then reviews the approved version once. It reviews again only if its findings lead to changes in behaviour, which the stand-in checks first.
@@ -127,4 +129,4 @@ The parent has no property that turns a gate off or lowers it; don't add one. It
 - **Licence:** Apache 2.0 (`LICENSE.txt`).
 - **Mermaid:** no semicolons in diagrams (node text, edge labels, `Note over`); Mermaid reads `;` as a statement end.
 - **Commits:** stage explicitly (no `git add -A`, `git commit -a` or bare `git stash`), and end the message with the `Co-Authored-By:` trailer.
-- **What a child sees differently** (a version, a gate, a required property or file) goes under `## Unreleased` in `RELEASES.md`, in the task that changes it.
+- **What a child sees differently** (a version, a gate, a required property or file) goes under `## Unreleased` in `RELEASES.md`, and into the user guide's page for it (`docs/guide/`, the `guide` skill), in the task that changes it.

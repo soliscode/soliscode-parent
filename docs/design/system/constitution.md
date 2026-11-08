@@ -22,7 +22,7 @@ Built (#1). The shared build of the SolisCode Java libraries, in two artifacts:
 | `com.soliscode:soliscode-parent` (pom) | The parent POM: every plugin and third-party version, Java 25, the enforcer, Checkstyle, Javadoc, ErrorProne and NullAway, the coverage check, the licence gate (#3), OWASP dependency-check, flatten and the `${revision}` version, Surefire's configuration, and the site |
 | `com.soliscode:soliscode-build-tools` (jar) | The files the parent's gates read: the Checkstyle rules, the Javadoc stylesheet, and the licence gate's lists (#3) |
 
-Its children are `soliscode-test`, `soliscode-common` and `soliscode-quant`, each in a repository of its own, each with `soliscode-parent` as its parent (the user's decision of 2026-11-05, soliscode/soliscode-quant#6: a shared parent POM and a build-tools jar, not a copy of the root POM in each repository). The project has no Java code of its own. It is not released yet; [RELEASES.md](../../../RELEASES.md) has the version scheme.
+Its children are `soliscode-test`, `soliscode-common` and `soliscode-quant`, each in a repository of its own, each with `soliscode-parent` as its parent (the user's decision of 2026-11-05, soliscode/soliscode-quant#6: a shared parent POM and a build-tools jar, not a copy of the root POM in each repository). The project has no Java code of its own. It is released locally, since `0.1.1`; [RELEASES.md](../../../RELEASES.md) has the version scheme and each release.
 
 It replaces `org.soliscode:soliscode-parent` 1.0.x (Java 23, semantic-release, a CI deploy to the GitLab registry, a resources jar with `checkstyle.xml`), whose tags `v1.0.0`–`v1.0.5` stay (#1).
 
@@ -56,7 +56,7 @@ The two artifacts in section 2; the child projects that test them (`soliscode-pa
 - **Pinned values resolve the same in every child.** A version or path the parent fixes uses `${revision}` or a literal, never a property a child's model would change (`${project.version}`, `${basedir}`).
 - **Every version in one place.** Each plugin and third-party version is a property of the parent POM, used in `pluginManagement` or `dependencyManagement`.
 - **Every gate shown failing.** A gate added or changed comes with a child project whose build fails on it, and `verify.groovy` checks that it failed on that gate and not another.
-- **What a child sees is recorded.** A change a child would notice (a version, a gate, a required property or file) goes under `## Unreleased` in `RELEASES.md`.
+- **What a child sees is recorded.** A change a child would notice (a version, a gate, a required property or file) goes under `## Unreleased` in `RELEASES.md`, and into the user guide (`docs/guide/`, the `guide` skill).
 - **Each part says why.** Each part of a POM has a comment saying what it is for, and where it differs from soliscode-quant's root POM at `4b76c3a`, what changed in the move.
 
 ## 7. Gates
@@ -78,5 +78,5 @@ The two artifacts in section 2; the child projects that test them (`soliscode-pa
 |-----------|-------|
 | The full verify passes: `passing` gets every gate, each `*-finding` fails on its own | Yes (#1) |
 | The parent has no property that demotes a check, and a child's switch to turn off or demote a gate has no effect | Yes (#1) |
-| A first release, `0.1.1`, installed from a tag | Not yet: #1 |
+| A first release, `0.1.1`, installed from a tag | Yes (#1) |
 | Each child (`soliscode-test`, `soliscode-common`, `soliscode-quant`) builds on a release of this parent | Not yet: each child's own task |
