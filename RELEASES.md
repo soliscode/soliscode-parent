@@ -32,6 +32,13 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 0.1.3 — 2026-11-08
+
+Commit `16c0c08`. Full verify: 17 child projects, all as expected.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.3` (pom) and `com.soliscode:soliscode-build-tools:0.1.3`.
+
+### Changes
 - **The licence gate recognises two more spellings of allowed licences (T-0005).** `Apache 2.0 License` is mapped to `Apache-2.0` (scala-logging uses it), and `Go License` to `BSD-3-Clause` (RE2/J, which gRPC brings: its licence is Go's, the three-clause BSD licence). A dependency that names either no longer fails the gate. A child adds nothing.
 
 ## 0.1.2 — 2026-11-08
