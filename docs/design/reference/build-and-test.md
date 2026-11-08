@@ -1,0 +1,166 @@
+# Build and test
+
+How to build and test this project, what each gate a child gets is, what a child must add, and how a release is made. All commands run from the repository root. Each part is marked **Built** or **Designed** (with the issue that builds it).
+
+## Prerequisites
+
+- Maven 3.9 or later.
+- Built (#1): JDK 25 on the `PATH`, with no toolchains entry. The enforcer refuses an older JDK or Maven, here and in every child.
+- Never print or change `~/.m2/settings.xml`. It holds credentials, and Maven reads it without being told to.
+
+## Commands
+
+Built (#1):
+
+```bash
+scripts/verify.sh                       # the full verify from clean, recorded for releases
+mvn -B verify                           # the same build, unrecorded
+mvn -B -Dinvoker.test=passing verify    # one child project, by its directory under soliscode-parent-it/src/it/
+mvn -B install                          # install 0.1-SNAPSHOT of the parent and build-tools into ~/.m2
+mvn -B site                             # this project's site, once soliscode-build-tools is installed
+scripts/install-git-hooks.sh            # once per clone
+```
+
+`mvn -B install` changes what every child on this machine builds with when it uses `0.1-SNAPSHOT`. A child on a release (`0.1.N`) is not affected. The full verify takes about two minutes; the first run on a machine downloads the plugins the child projects use.
+
+**Never run two Maven builds at once.** They share `target/` and `~/.m2`.
+
+## The child projects
+
+Built (#1). This project has no Java code, so its tests are child projects: seven small projects under `soliscode-parent-it/src/it/`, each inheriting the parent as a library would, built by the invoker plugin (3.10.1) at `integration-test` ([architecture.md](../system/architecture.md), section 4, lists them and what each must show). `passing` must pass every gate; each `*-finding` project has one finding, sets the switch that would turn its gate off, its `invoker.properties` says its build must fail, and its `verify.groovy` checks that it failed on that gate.
+
+- The invoker clones each project to `soliscode-parent-it/target/it/<project>/` and builds it there with `verify` (`passing` with `verify site`); its log is `build.log` in that directory.
+- The invoker installs this build's parent and soliscode-build-tools into `soliscode-parent-it/target/it-repo`, so the projects build against this build, never an earlier one in `~/.m2`. `src/it/settings.xml` reads `~/.m2` as a remote repository, so plugins already downloaded are not fetched again; Maven Central is the fallback.
+- The invoker writes `soliscode-parent-it/target/invoker-reports/BUILD-<project>.xml`, with `result="success"` for each project that behaved as expected. `scripts/verify.sh` checks that every project has one.
+- A new gate, or a change to one, gets a child project that shows it fail; a project that tests a fix keeps the case that showed the bug.
+
+## The gates a child gets
+
+Built (#1), each shown in a child project:
+
+| Gate | Phase | Where | A finding prints as |
+|------|-------|-------|---------------------|
+| Checkstyle 13.4.2, `soliscode/checkstyle.xml` from soliscode-build-tools, main and test sources, severity error, `failsOnError` | `validate` | a module with `src/main/java` or `src/test/java` (the `checkstyle-main` and `checkstyle-test` profiles) | `[ERROR] <file>:<line>:<col>: <message> [<Rule>]` |
+| Javadoc, `doclint` all, `failOnWarnings`, `javadoc-no-fork` on main sources; reads classic and Markdown `///` comments; registers the tags `apiNote`, `implSpec`, `implNote` and `complexity` | `verify` | every module (a module with no sources skips it) | `<file>:<line>: warning:` or `error:` |
+| ErrorProne 2.52.0 and NullAway 0.14.3, main sources | `compile` | a module with `.errorprone` (the `error-prone` profile) | `[ERROR] <file>:[<line>,<col>] [<Check>] <message>`, with an `errorprone.info` link |
+| JaCoCo 0.8.16 `check`: the module's `LINE` covered ratio at least `jacoco.minimum.coverage` | `verify` | a module with `src/main/java` (the `coverage` profile) | `Rule violated for bundle <module>: lines covered ratio is …` |
+| Maven enforcer: Java 25, Maven 3.9, dependency convergence, no class twice on a module's class path; and, in the `coverage` profile, `jacoco.minimum.coverage` set to a ratio from 0 to 1 | `validate` | every module | `Rule <n>: … failed with message:` |
+
+**No switch turns a gate off.** The parent defines no property that does, and it fixes, as literals in the gate executions, the switches that would turn a gate off or demote it: Checkstyle's `skip`, `skipExec`, `failOnViolation` and `maxAllowedViolations`; Javadoc's `skip` and `show`; the enforcer's `skip` and `fail`; JaCoCo's `haltOnFailure` and the data file `prepare-agent` writes and `check` reads; the compiler's `failOnWarning`, `failOnError` and `skipMain` in the `error-prone` profile. Setting one of those in a child, as a property or `-D`, has no effect on the gate: each `*-finding` child project sets its gate's switches in its POM (`checkstyle-finding` sets `skip`, `skipExec`, `failOnViolation` and `maxAllowedViolations`; `javadoc-finding` sets `skip` and `show`, its undocumented method protected; `errorprone-finding` sets `failOnWarning`; `nullaway-finding` sets `failOnError` and `maven.main.skip`; `enforcer-finding` sets `skip` and `fail`; `coverage-finding` sets `haltOnFailure` and moves the data file) and still fails. A plugin goal run by hand (`mvn checkstyle:check`) is another execution, and does read the switches. Other parameters narrow what a gate checks and are not fixed: Checkstyle's `includes`, `excludes`, `suppressionsLocation` and `violationIgnore`, the enforcer's `rulesToSkip`, Javadoc's `excludePackageNames` and `skippedModules`. A child that sets one, as a property, a `-D` or its own plugin configuration, changes a gate: they are on the list of flags never to use, and a review treats one as a finding. These stay open as well, since no literal in the parent can fix them or a child has a legitimate use for them: deactivating a gate's profile (`-P '!checkstyle-main'`, `'!checkstyle-test'`, `'!coverage'`, `'!error-prone'`); Surefire's `forkCount=0`, or an `argLine` given on the command line, after which the tests run without JaCoCo's agent and the coverage check passes on no data (an `argLine` property in a child's POM is fine: JaCoCo adds its agent to it; a plain `<argLine>` in a child's own Surefire configuration is not, since it replaces the agent, so extra test JVM flags go in the `argLine` property or as `@{argLine} <flags>`); and the enforcer's `enforcer.rules`, which replaces the configured rules. What remains on purpose: `jacoco.check.skip`; and `-DskipTests` or `-Djacoco.skip=true`, after which the check finds no `jacoco.exec`, logs `Skipping JaCoCo execution due to missing execution data file`, and passes, so neither is used in a full verify.
+| OWASP dependency-check 13.0.0, key from `NVD_API_KEY` | `verify`, on request | `-P dependency-check` | Advisory: reports, never fails (`failBuildOnCVSS` 11) |
+
+### Checkstyle
+
+The rules are soliscode-quant's (`config/checkstyle/checkstyle.xml` at `4b76c3a`, kept unchanged by the user's decision on #1), and `soliscode-build-tools/src/main/resources/soliscode/checkstyle.xml` is the source of truth. In short: lines of at most 120 characters, files of at most 2,000 lines, no tabs, no trailing whitespace; no `System.out` or `System.err`; no `Thread.sleep` in tests; PascalCase types and camelCase members, with test methods (under `src/test/`) named freely, `a_b_c` included; no star imports (static ones included), no unused or redundant imports, and imports in the order `java`, `javax`, `jakarta`, `net`, `org`, `com`, others, then static; `final` parameters; declaration order; no hidden fields; braces on every control statement; `InnerAssignment` and `InterfaceIsType` on. Checkstyle's Javadoc checks are off: the Javadoc gate checks Javadoc, in both comment styles.
+
+The plugin finds the file on its class path, where the parent puts `soliscode-build-tools` as a plugin dependency, at the parent's own version. A child cannot point Checkstyle at another file without overriding the plugin's configuration in its own POM, which is a change to a gate.
+
+### Javadoc
+
+The gate runs `javadoc-no-fork` at `verify` with `doclint` all and `failOnWarnings`, so a missing comment fails the build. The site's Javadoc report uses the stylesheet unpacked from soliscode-build-tools ([architecture.md](../system/architecture.md), section 3) and MathJax from `cdn.jsdelivr.net`.
+
+### ErrorProne and NullAway
+
+A module opts in with an empty `.errorprone` file in its root, which activates the `error-prone` profile for it. The profile configures the compiler's `default-compile` execution, so main sources only; tests are not checked. `-XDcompilePolicy=simple`, `--should-stop=ifError=FLOW`, and `-Xplugin:ErrorProne` with `-XepDisableWarningsInGeneratedCode`, `-XepExcludedPaths:.*/target/generated-sources/.*`, `-Xep:InvalidBlockTag:OFF` (the user's decision on soliscode-quant#5: it flags `@complexity`, which the Javadoc gate checks), `-Xep:NullAway:ERROR` and `-XepOpt:NullAway:AnnotatedPackages=com.soliscode,org.soliscode` (every SolisCode package, under both prefixes the libraries use; soliscode-test's is `org.soliscode.test`). `failOnWarning`, `showWarnings` and `failOnError` are literal `true` and `skipMain` literal `false`, so `-Dmaven.compiler.failOnWarning=false`, `-Dmaven.compiler.failOnError=false` or `-Dmaven.main.skip=true` cannot turn them off and a WARNING-level check fails the build (`errorprone-finding` shows it, with the WARNING `ReferenceEquality`). NullAway runs in its standard mode, not its JSpecify mode.
+
+ErrorProne runs inside javac, in Maven's JVM, and needs packages of `jdk.compiler` that the JDK does not export: the child's `.mvn/jvm.config` opens them (below).
+
+### Coverage
+
+JaCoCo's agent is prepared in every module. In a module with `src/main/java`, the `coverage` profile runs `report` (`target/site/jacoco/`) and `check` at `verify`: the module as a whole (`BUNDLE`), `LINE` covered ratio at least `jacoco.minimum.coverage`. The parent sets no default, and the profile's enforcer rule fails a module without one at `validate`, with a message, instead of letting JaCoCo fail later on an unresolved `${jacoco.minimum.coverage}`. `-Djacoco.check.skip=true` skips the check alone, for a build that runs no tests (a child's install gate); a full verify never passes it. `-Djacoco.haltOnFailure=false` would demote the check, and is never used.
+
+### Dependency check
+
+Advisory, on request: `NVD_API_KEY=<key> mvn -B -P dependency-check -DskipTests verify` in a child runs the `aggregate` goal and writes `target/dependency-check-report.html`. The key is read from the environment, never written in a file. It is not run in this project (it has no dependencies of its own) and not in the child projects, since it needs the key and downloads the NVD database. Not checked yet: whether, in a child with several modules, the goal runs once at the root or once per module (it is inherited, and is an aggregator goal).
+
+### Flags never to use
+
+Without the user's approval in the current session, here or in a child: `-Dinvoker.skip=true` in a verify, `-DskipTests` or `-Djacoco.skip=true` in a full verify, `-Dcheckstyle.skip=true`, `-Dmaven.javadoc.skip=true`, `-Denforcer.skip=true` (fixed in the gates, but never used), a property, `-D` or plugin configuration that narrows a gate (Checkstyle's `includes`, `excludes`, `suppressionsLocation`, `violationIgnore`; the enforcer's `rulesToSkip`; Javadoc's `excludePackageNames`, `skippedModules`), `-P '!error-prone'`, `'!checkstyle-main'`, `'!checkstyle-test'` or `'!coverage'`, or an ErrorProne option that turns a check off or demotes it, `-DforkCount=0`, a command-line `-DargLine`, `-Denforcer.rules`, `-Dmaven.test.skip=true`, `-Dmaven.test.failure.ignore=true` in a gate, `-Djacoco.haltOnFailure=false`, and a `<SuppressionSingleFilter>` for one file in `checkstyle.xml`. `-DskipTests` is fine for a child's install gate. The parent has no property that demotes a check, and none is added.
+
+## What a child adds
+
+Built (#1). A child that inherits the parent gets every gate. In its own repository it adds only this, which is what the `passing` child project adds:
+
+1. **The parent**, from `~/.m2`:
+
+   ```xml
+   <parent>
+     <groupId>com.soliscode</groupId>
+     <artifactId>soliscode-parent</artifactId>
+     <version>0.1.1</version>
+     <relativePath/>
+   </parent>
+   ```
+
+   A multi-module child sets it in its root POM, and each module names the child's root as its parent.
+2. **Its own `revision`** in its root POM's properties, if it uses `${revision}` as its version (as soliscode-quant does): the parent's `revision` (`0.1-SNAPSHOT`) is inherited otherwise.
+3. **`.mvn/jvm.config`** at its root, for ErrorProne, exactly:
+
+   ```
+   --add-exports jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED
+   --add-exports jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED
+   --add-exports jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED
+   --add-exports jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED
+   --add-exports jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED
+   --add-exports jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED
+   --add-exports jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED
+   --add-exports jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED
+   --add-opens jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED
+   --add-opens jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED
+   ```
+
+   Without it, a module with `.errorprone` fails to compile with an `IllegalAccessError` from ErrorProne.
+4. **An empty `.errorprone` file** in each module whose main sources ErrorProne and NullAway should check: every module with main code.
+5. **`jacoco.minimum.coverage`** in each module with `src/main/java`: the line coverage its tests must keep, a ratio such as `0.60`. Without it the build fails at `validate`.
+6. **Its dependencies, without versions** for what the parent manages ([dependency-management.md](dependency-management.md)); with versions for the SolisCode libraries it uses.
+7. **`.flattened-pom.xml` in its `.gitignore`**: the flatten plugin writes one in each module's root on every build.
+
+Extra JVM flags for a child's tests (an `--add-opens`, say) go in the `argLine` property, `<argLine>--add-opens …</argLine>` under `<properties>`, or in Surefire's configuration as `<argLine>@{argLine} --add-opens …</argLine>`. Never as a plain `<argLine>` in Surefire's configuration: that replaces the JaCoCo agent JaCoCo adds to `argLine`, the tests write no `jacoco.exec`, and the coverage check passes without checking.
+
+What a child does not add: the Checkstyle rules, the Javadoc stylesheet, plugin versions, `maven.compiler.release`, or any Surefire, Javadoc or JaCoCo configuration.
+
+## Tests in a child
+
+Built (#1), inherited from soliscode-quant: Surefire 3.6.1 with the JUnit 5 tree reporter 2.2.0 (which works with JUnit 6) runs the classes named `**/*Test.java` and no others; JUnit runs no abstract class. So a test class ends in `Test`, an abstract base class of tests that ends in `Test` begins with `Abstract`, and a helper that is not a test does not end in `Test`.
+
+## Releases
+
+Built (#1). The version scheme is in [RELEASES.md](../../../RELEASES.md). The reactor's version is `${revision}`, `0.1-SNAPSHOT` by default; the flatten plugin (`resolveCiFriendliesOnly`) writes each installed POM with `${revision}` resolved, in the version and in `soliscode-build-tools.version`.
+
+### The record of a green build
+
+`scripts/verify.sh` takes no arguments. It refuses to run if `MAVEN_ARGS` is set, since Maven would add it to the build, or if `MAVEN_OPTS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` or `JDK_JAVA_OPTIONS` sets a property, which the JVM would pass to Maven; `release.sh` refuses the same. The invoker's skip settings are literal in `soliscode-parent-it`, so `invoker.skip` skips no child project by any route. It runs the full verify from clean, `mvn -B clean verify`, with its log in `$(git rev-parse --git-common-dir)/soliscode/verify.log` (outside `target/`, which the `clean` deletes), and, if the build is green, records it:
+- **Key:** the tree of the working copy when the build started: every tracked file, and every untracked file `.gitignore` does not exclude. The script names it with `git write-tree` from a temporary index (`git read-tree HEAD`, then `git add -A`), so the real index is not touched.
+- **Where:** `$(git rev-parse --git-common-dir)/soliscode/verified/<tree>`, inside `.git`: local to the clone, shared by its worktrees, never committed.
+- **What:** the date, the commit `HEAD` was at, and the number of child projects. A build is recorded only if every child project under `soliscode-parent-it/src/it/` has a `BUILD-<project>.xml` with `result="success"`: a project that did not run, or did not behave as expected, leaves nothing recorded.
+- If the tree changed while the build ran, nothing is recorded, and the script says so.
+
+A branch's green verify counts for its squash merge on `main` when the merge's tree is the branch's working copy. Otherwise there is no record for the merge (never a wrong one), and the `release` skill runs the verify once on `main`.
+
+### `release.sh`
+
+`scripts/release/release.sh --changes <file> [--trailer <line>]...`. `<file>` holds the release's changes as bullets, in the entry format's style, without a heading; the script adds `### Changes`, and refuses a file with a heading line. It runs with `set -euo pipefail`:
+1. Refuses unless it runs on `main` with a clean working copy (`git status --porcelain` empty), and `<file>` exists and is not empty.
+2. Finds the version: `0.1.N`, one past the highest tag of the form `v0.1.<digits>`, or `0.1.1` if there is none. The old `v1.0.*` tags are not counted. Refuses if `v0.1.N` exists.
+3. Refuses unless a record of a green build exists for `HEAD`'s tree, and says to run `scripts/verify.sh`.
+4. Builds and installs the release from clean: `mvn -B -Drevision=0.1.N clean install`. The child projects run again, against `0.1.N`, so the artifacts installed are the ones just tested. If the build fails, nothing has been written but `target/` and perhaps some of the release's artifacts in `~/.m2`, which a re-run overwrites.
+5. Writes the release's entry to `RELEASES.md`: the version and date, `HEAD`'s commit, the number of child projects from the record, the install coordinates, and `### Changes` followed by the contents of `<file>`. The entry takes the place of the `## Unreleased` section's contents (up to the next `## ` heading or the end), and an empty `## Unreleased` stays above it, so the next tasks' changes go there and entries stay newest first; without an `## Unreleased`, the entry goes above the newest release's entry. The line "No release has been made yet." is removed.
+6. Commits `RELEASES.md` alone as `Release 0.1.N`, with the `--trailer` lines given (each `--trailer <line>` adds one line to the commit's trailer paragraph; the `release` skill passes the session's `Co-Authored-By:`), through the pre-commit hook, which runs no Maven for it; then tags that commit `v0.1.N`, annotated. Nothing is pushed.
+
+Failures: if step 5 or the commit fails, or the script is interrupted then, a trap restores `RELEASES.md` from `HEAD`, so a re-run starts clean. If the tag fails after the commit, the script prints the `git tag -a` command to run by hand.
+
+## Git hooks
+
+Built (#1). `scripts/install-git-hooks.sh` points the clone at `scripts/git-hooks/` (`git config core.hooksPath scripts/git-hooks`). Run it once per clone. The hooks start Maven: don't commit while a background build is running.
+
+- **pre-commit** builds when the commit stages a build file (the root `pom.xml`, `.mvn/`, anything under `soliscode-build-tools/` or `soliscode-parent-it/`), or when `HEAD`'s tree has no pre-commit record (a commit made with `--no-verify`, or the first after the hooks are installed). The build is `mvn -B -q -pl .,soliscode-build-tools -Djacoco.skip=true package`: the POMs parse, the enforcer passes, and the jar builds, in seconds. The child projects are left to the full verify. Maven builds the working copy, not the index, so the hook refuses a commit that leaves a build file unstaged or untracked. When the hook passes, with or without a build, it records the staged tree in `$(git rev-parse --git-common-dir)/soliscode/pre-commit/<tree>`.
+- **pre-push** refuses a push to `refs/heads/main` unless every commit it sends has a tree with a pre-commit record: unless each passed the pre-commit hook here. A commit made with `--no-verify` cannot be pushed to `main` until it is committed again with the hook (`git commit --amend --no-edit`). Pushes to other refs are not checked; only `main` is pushed.
+
+## Site and reports
+
+Built (#1). `mvn site` in a child produces the project reports, Javadoc (with the build-tools stylesheet), the Surefire report, the source cross-reference, the Checkstyle report (from `soliscode/checkstyle.xml`: per module, and the aggregate in an aggregator) and the JaCoCo report. The aggregate reports (Javadoc, JXR, Checkstyle, JaCoCo) are inherited, so a child's root produces them. Every full verify builds the site of the child project `passing` and checks two of these: that its Javadoc uses the build-tools stylesheet, and that it has a Checkstyle report. Known: each page's breadcrumb links to the parent's site at a path that does not exist (the site plugin resolves the parent's uninterpolated `${project.baseUri}` against the child's URL); the site is not a gate, and no task is filed for it. This project's own site has only the project reports, and needs soliscode-build-tools installed first, since the root unpacks it at `pre-site` ([architecture.md](../system/architecture.md), section 3).
+
+## What the build does not have
+
+- No CI pipeline (`.gitlab-ci.yml`): the gates run locally (constitution section 4.2).
+- No deployment to a remote repository and no signing: releases are installed in `~/.m2` only.

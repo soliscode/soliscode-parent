@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  The parent's own tests: small child projects under src/it, each inheriting the parent as a SolisCode library
+  would, built by the invoker plugin at integration-test (docs/design/reference/build-and-test.md, "The child projects").
+  passing gets every gate and passes them; each *-finding project holds one finding and its build must fail on
+  that gate. verify.groovy in each project checks which gate failed.
+
+  The projects build against a repository under target/, into which the invoker installs this build's parent and
+  soliscode-build-tools, so they test this build and not an earlier one in ~/.m2. This module is not installed.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>${revision}</version>
+  </parent>
+
+  <artifactId>soliscode-parent-it</artifactId>
+  <packaging>pom</packaging>
+
+  <name>SolisCode Parent Tests</name>
+  <description>Child projects that show the parent's gates run and fail</description>
+
+  <properties>
+    <maven.install.skip>true</maven.install.skip>
+    <maven.deploy.skip>true</maven.deploy.skip>
+  </properties>
+
+  <dependencies>
+    <!-- So that the invoker installs it into the test repository, and the reactor builds it first -->
+    <dependency>
+      <groupId>com.soliscode</groupId>
+      <artifactId>soliscode-build-tools</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- No Javadoc here, so no stylesheet to unpack at pre-site (the parent binds it for every child) -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>unpack-build-tools</id>
+            <phase>none</phase>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-invoker-plugin</artifactId>
+        <configuration>
+          <!-- literal, so that invoker.skip, from the command line or the JVM's options, cannot skip the
+               child projects (invoker.test still selects them) -->
+          <skipInstallation>false</skipInstallation>
+          <skipInvocation>false</skipInvocation>
+          <cloneProjectsTo>${project.build.directory}/it</cloneProjectsTo>
+          <localRepositoryPath>${project.build.directory}/it-repo</localRepositoryPath>
+          <settingsFile>src/it/settings.xml</settingsFile>
+          <postBuildHookScript>verify</postBuildHookScript>
+          <streamLogsOnFailures>true</streamLogsOnFailures>
+          <goals>
+            <goal>verify</goal>
+          </goals>
+        </configuration>
+        <executions>
+          <execution>
+            <id>integration-test</id>
+            <goals>
+              <goal>install</goal>
+              <goal>run</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

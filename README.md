@@ -1,45 +1,35 @@
 # SolisCode Parent
 
-Parent POM for SolisCode Java libraries. This project provides shared configuration, plugin management, and CI/CD templates for related SolisCode projects.
+The shared build of the SolisCode Java libraries: a parent POM, `com.soliscode:soliscode-parent`, and the jar of files its gates read, `com.soliscode:soliscode-build-tools`. A library that inherits the parent builds with Java 25, the same plugin and library versions as the others, and every gate: Checkstyle, Javadoc, ErrorProne and NullAway, and a coverage check.
 
-## Usage
+Releases are local: `0.1.N`, installed into `~/.m2` ([RELEASES.md](RELEASES.md)).
 
-To use this parent POM in your SolisCode project, add the following to your `pom.xml`:
+## Using it
+
+In the library's root POM:
 
 ```xml
 <parent>
-    <groupId>org.soliscode</groupId>
-    <artifactId>soliscode-parent</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+  <groupId>com.soliscode</groupId>
+  <artifactId>soliscode-parent</artifactId>
+  <version>0.1.1</version>
+  <relativePath/>
 </parent>
 ```
 
-## Features
+Then add what every library adds: a `.mvn/jvm.config` for ErrorProne, an empty `.errorprone` file and a `jacoco.minimum.coverage` in each module with main code, and its own `revision`. [build-and-test.md](docs/design/reference/build-and-test.md), "What a child adds", has each, with the exact `jvm.config`.
 
-- **Java 23** target with modern build configuration
-- **Maven Central** publishing setup with GPG signing
-- **JUnit 5** test framework with tree reporter
-- **Checkstyle** code quality enforcement with shared rules from parent JAR
-- **JaCoCo** test coverage reporting
-- **OWASP Dependency Check** security vulnerability scanning
-- **JavaDoc** generation with MathJax support
-- **GitLab CI/CD** templates and shared workflows
-- **Semantic Release** configuration for automated versioning
+## Building it
 
-## Child Projects
+Java 25 and Maven 3.9 or later.
 
-- [soliscode-test](../soliscode-test) - Testing library for JDK interface implementations
+```bash
+scripts/verify.sh          # the full verify: builds seven child projects that show each gate pass or fail
+mvn -B install             # install 0.1-SNAPSHOT into ~/.m2
+```
 
-## Development
+[CLAUDE.md](CLAUDE.md) is the guide to working on this repository; the design is under [docs/design/](docs/design/).
 
-This project uses semantic versioning and conventional commits. The parent POM provides:
+## Licence
 
-- Shared plugin versions and configurations
-- Common dependency versions via `dependencyManagement`
-- Standardized build lifecycle
-- Consistent reporting and documentation generation
-- Shared configuration files (checkstyle, semantic-release) via JAR resources
-
-## License
-
-Licensed under the Apache License, Version 2.0. See [LICENSE.txt](LICENSE.txt) for details.
+Apache License 2.0 ([LICENSE.txt](LICENSE.txt)).

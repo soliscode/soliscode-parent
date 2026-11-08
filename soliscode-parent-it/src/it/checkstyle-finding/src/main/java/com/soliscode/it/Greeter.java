@@ -1,0 +1,20 @@
+package com.soliscode.it;
+
+import java.util.*;
+
+/// Builds greetings.
+public final class Greeter {
+
+    /// Creates a greeter.
+    public Greeter() {
+        // nothing to set up
+    }
+
+    /// Returns the greeting for a name.
+    ///
+    /// @param name the name to greet
+    /// @return the greeting
+    public String greet(final String name) {
+        return "Hello, " + name + new ArrayList<String>().size();
+    }
+}

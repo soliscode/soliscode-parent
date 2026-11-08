@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  The files the parent reads, in one jar: the Checkstyle rules (soliscode/checkstyle.xml) and the Javadoc
+  stylesheet (soliscode/javadoc/stylesheet.css). The parent adds this jar to the Checkstyle plugin, which finds
+  the rules on its class path; the site unpacks it at pre-site and gives Javadoc the stylesheet as a file.
+
+  This module has no Java, so the parent's Checkstyle gate does not run here, and its build never needs the jar
+  it builds (docs/design/system/architecture.md, section 3).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>${revision}</version>
+  </parent>
+
+  <artifactId>soliscode-build-tools</artifactId>
+  <packaging>jar</packaging>
+
+  <name>SolisCode Build Tools</name>
+  <description>The Checkstyle rules and Javadoc stylesheet that the SolisCode parent POM's gates read</description>
+
+  <build>
+    <plugins>
+      <!-- The parent unpacks this jar at pre-site, for the site's Javadoc stylesheet. This module has no Javadoc,
+           and in one reactor build it would unpack itself before it is packaged (MDEP-98), so it does not. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>unpack-build-tools</id>
+            <phase>none</phase>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -1,0 +1,43 @@
+# SolisCode Parent releases
+
+No release has been made yet.
+
+## The version scheme
+
+- `main` is `0.1-SNAPSHOT`.
+- A release is `0.1.N`: one past the highest `v0.1.*` tag, starting at `0.1.1`. It is tagged `v0.1.N`.
+- A release is installed into the local Maven repository (`~/.m2`) as `com.soliscode:soliscode-parent:0.1.N` (a POM) and `com.soliscode:soliscode-build-tools:0.1.N` (a jar), always together and at the same version: the parent's gates read the build-tools jar of its own version.
+- Releases are local. Nothing is deployed to a remote repository, and tags are pushed only when the user asks.
+- A release is made only when the user runs `/release`, or a task's acceptance list asks for one, never on a merge (the `release` skill).
+- A child moves to a release by setting the version in its `<parent>`. A child on `0.1-SNAPSHOT` builds with whatever was last installed from this repository's working copy.
+
+The old `org.soliscode:soliscode-parent` releases, `1.0.0` to `1.0.5` (tags `v1.0.0`–`v1.0.5`, made by semantic-release), are not part of this scheme, and their tags stay. Their history is in git (`CHANGELOG.md` up to commit `ca2ad58`).
+
+Built (#1): the POM's version is `${revision}`, `0.1-SNAPSHOT` unless a release sets it, and the flatten plugin installs each POM with the version resolved. `scripts/release/release.sh` makes and records a release; it needs a green full verify recorded by `scripts/verify.sh` for the tree it releases ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
+
+## Entry format
+
+Each release gets an entry, newest first, written by `release.sh`:
+
+```markdown
+## 0.1.N — YYYY-MM-DD
+
+Commit `<hash>`. Full verify: <n> child projects, all as expected.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.N` (pom) and `com.soliscode:soliscode-build-tools:0.1.N`.
+
+### Changes
+- **<What a child sees, in one sentence> (T-####).** <Detail: the version, gate, property or file, the old and new behaviour, and what the child must do.>
+```
+
+As a task merges, it adds what a child will see differently under `## Unreleased`, below: a changed version, a gate added or made stricter, a new requirement on children, a removed property or profile. At a release, the `release` skill writes the release's changes to a file, as bullets without a heading, starting from those under `## Unreleased`, and `release.sh --changes <file>` puts the release's entry, made from that file, in place of `## Unreleased`'s contents, leaving an empty `## Unreleased` above it for the next tasks.
+
+## Unreleased
+
+### Changes
+- **A new parent: `com.soliscode:soliscode-parent`, with `com.soliscode:soliscode-build-tools` (T-0001).** It replaces `org.soliscode:soliscode-parent` 1.0.x. A child changes its `<parent>` to `com.soliscode:soliscode-parent` at `0.1.N`, with an empty `<relativePath/>`. It takes over the build of soliscode-quant's root POM at `4b76c3a`: every plugin and third-party version, the gates and the site. The old resources jar (`soliscode-parent-*-resources.jar`, with `checkstyle.xml`, `checkstyle-suppressions.xml`, `.releaserc.json` and `commitlint.config.js`) is gone; the Checkstyle rules and the Javadoc stylesheet are in `soliscode-build-tools`, which the parent reads itself, so a child names neither.
+- **Java 25 and Maven 3.9 (T-0001).** `maven.compiler.release` is 25 (was 23), and the enforcer refuses an older JDK or Maven, a dependency graph that does not converge, and a class in two artifacts on a module's class path.
+- **Every gate is on in every child, and no property turns one off (T-0001).** The parent defines no such property and fixes the plugins' switches that would turn a gate off or demote it (`checkstyle.skip`, `checkstyle.failOnViolation`, `checkstyle.maxAllowedViolations`, `maven.javadoc.skip`, `enforcer.skip`, `enforcer.fail`, `jacoco.haltOnFailure`, JaCoCo's data file, `maven.compiler.failOnWarning`, `maven.compiler.failOnError`, `maven.main.skip`) in the gate executions, so setting one in a child has no effect. `-DskipTests` and `-Djacoco.skip` still leave the coverage check nothing to check, and the parameters that narrow a gate (includes, excludes, suppressions, rules to skip) are a child's to leave alone. Checkstyle 13.4.2 at `validate` on main and test sources, every rule an error, with soliscode-quant's rules (`soliscode/checkstyle.xml`; the old relaxed rules are gone, and test methods may be named freely, `a_b_c` included). Javadoc with `doclint` all and `failOnWarnings` at `verify`. ErrorProne 2.52.0 and NullAway 0.14.3 at `compile`, in each module with an `.errorprone` file, every finding fatal, NullAway on `com.soliscode` and `org.soliscode`. JaCoCo's line coverage check at `verify`, against each module's `jacoco.minimum.coverage`.
+- **What a child must add (T-0001).** A `.mvn/jvm.config` with the `--add-exports` and `--add-opens` ErrorProne needs; an empty `.errorprone` in each module ErrorProne should check; `jacoco.minimum.coverage` in each module with main code, without which the build fails at `validate`; its own `revision`, since the parent's is inherited otherwise; and `.flattened-pom.xml` in its `.gitignore` ([build-and-test.md](docs/design/reference/build-and-test.md), "What a child adds").
+- **Managed versions (T-0001).** JUnit 6.1.3 (its BOM, imported), OpenTest4J 1.3.0, AssertJ 3.27.7, JSpecify 1.0.1, Apache Commons Lang 3.21.0 and Math 3.6.1, StreamEx 0.9.0, and every plugin ([dependency-management.md](docs/design/reference/dependency-management.md)). The SolisCode libraries themselves are not managed: a child names their versions.
+- **Releases are local (T-0001).** No deploy to Maven Central or the GitLab registry, no GPG signing, no semantic-release, commitlint or husky, and no GitLab CI templates for children: the `.gitlab-ci.yml` children included is gone.

@@ -1,160 +1,183 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<!--
+  The parent POM of every SolisCode Java library (soliscode-test, soliscode-common, soliscode-quant): every
+  dependency and plugin version, the Java release, and the build's gates, kept in one place
+  (docs/design/reference/build-and-test.md). A child that inherits it and adds nothing gets every gate; what a child must
+  still add in its own repository is listed in docs/design/reference/build-and-test.md, "What a child adds".
+
+  No property here turns a gate off or lowers it. The one switch is jacoco.check.skip, which skips the coverage
+  check alone for a build that runs no tests.
+
+  Moved from soliscode-quant's root pom.xml at 4b76c3a. What changed in the move is noted where it happens.
+-->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <!-- Project Coordinates -->
-  <groupId>org.soliscode</groupId>
+  <groupId>com.soliscode</groupId>
   <artifactId>soliscode-parent</artifactId>
-  <version>1.0.6-SNAPSHOT</version>
+  <version>${revision}</version>
   <packaging>pom</packaging>
 
-  <!-- Project Information -->
   <name>SolisCode Parent</name>
-  <description>Parent POM for SolisCode libraries</description>
-  <url>https://soliscode.org</url>
+  <description>The shared parent POM of the SolisCode Java libraries</description>
+  <url>https://soliscode.com</url>
   <inceptionYear>2025</inceptionYear>
 
-  <!-- Legal Information -->
   <licenses>
     <license>
       <name>The Apache License, Version 2.0</name>
-      <url>https://www.apache.org/licenses/LICENSE.txt</url>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
     </license>
   </licenses>
 
-  <!-- People and Contributors -->
   <developers>
     <developer>
-      <id>evanbergstrom</id>
+      <id>ebergstrom</id>
       <name>Evan Bergstrom</name>
       <email>evan.bergstrom@icloud.com</email>
-      <organization>soliscode</organization>
-      <url>https://www.evanbergstrom.com</url>
-      <timezone>America/New_York</timezone>
+      <url>http://www.evanbergstrom.com</url>
       <roles>
-        <role>owner</role>
         <role>developer</role>
       </roles>
+      <timezone>America/New_York</timezone>
     </developer>
   </developers>
 
-  <!-- Source Control -->
-  <scm>
-    <connection>scm:git@gitlab.com:soliscode/soliscode-parent.git</connection>
-    <developerConnection>scm:git:ssh://git@gitlab.com:soliscode/soliscode-parent.git</developerConnection>
-    <tag>HEAD</tag>
-    <url>https://gitlab.com/soliscode/soliscode-parent.git</url>
-  </scm>
+  <!-- Modules are not inherited: a child sees only the parent POM. soliscode-build-tools is built before the
+       modules that read it, because the gates' plugins depend on it. -->
+  <modules>
+    <module>soliscode-build-tools</module>
+    <module>soliscode-parent-it</module>
+  </modules>
 
-  <!-- Continuous Integration -->
-  <ciManagement>
-    <system>GitLab CI</system>
-    <url>https://gitlab.com/soliscode/soliscode-parent/-/pipelines</url>
-  </ciManagement>
-
-  <!-- Distribution Management -->
-  <distributionManagement>
-    <repository>
-      <id>central</id>
-      <name>Central Repository</name>
-      <url>https://central.sonatype.com/api/v1/publisher/deployments/</url>
-    </repository>
-    <snapshotRepository>
-      <id>central</id>
-      <name>Central Repository Snapshots</name>
-      <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-    </snapshotRepository>
-    <site>
-      <id>${project.artifactId}-site</id>
-      <name>SolisCode Parent Site</name>
-      <url>${project.baseUri}</url>
-    </site>
-  </distributionManagement>
-
-  <!-- Properties -->
   <properties>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <java.version>23</java.version>
-    <java.vendor>oracle</java.vendor>
+    <!-- This project's version: 0.1-SNAPSHOT on main; release.sh sets -Drevision=0.1.N (RELEASES.md).
+         A child inherits this property, so each child sets its own revision. -->
+    <revision>0.1-SNAPSHOT</revision>
 
-    <javaDocStylesheetPath>${basedir}/src/main/javadoc/stylesheet.css</javaDocStylesheetPath>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <maven.compiler.release>25</maven.compiler.release>
 
     <maven.plugin.validation>verbose</maven.plugin.validation>
+
+    <!-- The Javadoc stylesheet, as a file: the site unpacks soliscode-build-tools here at pre-site. A file, not a
+         class path resource, because maven-javadoc-plugin 3.12.0 fails to copy a class path stylesheet on a clean
+         build (it writes into apidocs/resource-files before that directory exists) and falls back to its own. -->
+    <soliscode.build-tools.directory>${project.build.directory}/soliscode-build-tools</soliscode.build-tools.directory>
+    <soliscode.javadoc.stylesheet>${soliscode.build-tools.directory}/soliscode/javadoc/stylesheet.css</soliscode.javadoc.stylesheet>
 
     <math.mathjax.url>https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js</math.mathjax.url>
     <allowscript.javadoc.qualifier>--allow-script-in-comments</allowscript.javadoc.qualifier>
     <doclint.javadoc.qualifier>-Xdoclint:all</doclint.javadoc.qualifier>
 
+    <!-- Skips the coverage check alone, for the install gate, which runs no tests (build-and-test.md, "Coverage").
+         Each module with main code sets jacoco.minimum.coverage; there is no default here. -->
+    <jacoco.check.skip>false</jacoco.check.skip>
+
+    <!-- Every version is set here, and only here (dependency-management.md). -->
+
     <!-- compile dependency versions -->
-    <junit-platform.version>1.10.1</junit-platform.version>
-    <junit-jupiter.version>5.10.1</junit-jupiter.version>
-    <assertj-core.version>3.24.2</assertj-core.version>
-    <jetbrains-annotations.version>24.1.0</jetbrains-annotations.version>
+    <commons-lang3.version>3.21.0</commons-lang3.version>
+    <commons-math3.version>3.6.1</commons-math3.version>
+    <streamex.version>0.9.0</streamex.version>
+    <jspecify.version>1.0.1</jspecify.version>
+    <junit.version>6.1.3</junit.version>
+    <!-- the version JUnit 6.1.3 itself depends on -->
+    <opentest4j.version>1.3.0</opentest4j.version>
+
+    <!-- test dependency versions -->
+    <assertj-core.version>3.27.7</assertj-core.version>
 
     <!-- plugin versions -->
-    <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
-    <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
-    <maven-surefire-plugin.version>3.5.3</maven-surefire-plugin.version>
-    <maven-site-plugin.version>3.12.1</maven-site-plugin.version>
-    <maven-surefire-report-plugin.version>3.1.2</maven-surefire-report-plugin.version>
-    <maven-project-info-reports-plugin.version>3.4.5</maven-project-info-reports-plugin.version>
-    <maven-javadoc-plugin.version>3.4.1</maven-javadoc-plugin.version>
-    <maven-checkstyle-plugin.version>3.3.0</maven-checkstyle-plugin.version>
-    <maven-jxr-plugin.version>3.3.0</maven-jxr-plugin.version>
-    <maven-surefire-junit5-tree-reporter.verison>1.4.0</maven-surefire-junit5-tree-reporter.verison>
-    <maven-gpg-plugin.version>3.2.7</maven-gpg-plugin.version>
-
-    <!-- build plugin dependencies -->
-    <central-publishing-maven-plugin.version>0.8.0</central-publishing-maven-plugin.version>
-    <jacoco-maven-plugin.version>0.8.12</jacoco-maven-plugin.version>
-    <dependency-check.version>12.1.3</dependency-check.version>
-    <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
-
-    <!-- default: don't sign unless CI flips this -->
-    <gpg.skip>true</gpg.skip>
-    
-    <!-- Version for checkstyle resources - can be overridden by child projects -->
-    <soliscode.checkstyle.version>${project.version}</soliscode.checkstyle.version>
+    <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
+    <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
+    <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
+    <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
+    <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
+    <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
+    <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
+    <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
+    <maven-surefire-report-plugin.version>3.6.1</maven-surefire-report-plugin.version>
+    <maven-project-info-reports-plugin.version>3.9.0</maven-project-info-reports-plugin.version>
+    <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+    <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
+    <checkstyle.version>13.4.2</checkstyle.version>
+    <maven-jxr-plugin.version>3.6.0</maven-jxr-plugin.version>
+    <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
+    <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+    <extra-enforcer-rules.version>1.12.1</extra-enforcer-rules.version>
+    <flatten-maven-plugin.version>1.8.0</flatten-maven-plugin.version>
+    <maven-surefire-junit5-tree-reporter.version>2.2.0</maven-surefire-junit5-tree-reporter.version>
+    <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
+    <dependency-check.version>13.0.0</dependency-check.version>
+    <!-- runs this project's test child projects (soliscode-parent-it) -->
+    <maven-invoker-plugin.version>3.10.1</maven-invoker-plugin.version>
+    <!-- javac plugins, run by the error-prone profile -->
+    <error-prone.version>2.52.0</error-prone.version>
+    <nullaway.version>0.14.3</nullaway.version>
   </properties>
 
-  <!-- Dependency Management -->
+  <!-- Third-party versions only. Each SolisCode library is released on its own, so a child names the
+       SolisCode libraries it uses, and their versions, itself (dependency-management.md). -->
   <dependencyManagement>
     <dependencies>
       <dependency>
-        <groupId>org.jetbrains</groupId>
-        <artifactId>annotations</artifactId>
-        <version>${jetbrains-annotations.version}</version>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-lang3</artifactId>
+        <version>${commons-lang3.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.junit.jupiter</groupId>
-        <artifactId>junit-jupiter</artifactId>
-        <version>${junit-jupiter.version}</version>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-math3</artifactId>
+        <version>${commons-math3.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.junit.jupiter</groupId>
-        <artifactId>junit-jupiter-api</artifactId>
-        <version>${junit-jupiter.version}</version>
+        <groupId>one.util</groupId>
+        <artifactId>streamex</artifactId>
+        <version>${streamex.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.junit.platform</groupId>
-        <artifactId>junit-platform-testkit</artifactId>
-        <version>${junit-platform.version}</version>
+        <groupId>org.jspecify</groupId>
+        <artifactId>jspecify</artifactId>
+        <version>${jspecify.version}</version>
       </dependency>
       <dependency>
         <groupId>org.assertj</groupId>
         <artifactId>assertj-core</artifactId>
         <version>${assertj-core.version}</version>
       </dependency>
+      <dependency>
+        <groupId>org.opentest4j</groupId>
+        <artifactId>opentest4j</artifactId>
+        <version>${opentest4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>${junit.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 
-  <!-- Build Configuration -->
   <build>
     <pluginManagement>
       <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-clean-plugin</artifactId>
+          <version>${maven-clean-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-resources-plugin</artifactId>
+          <version>${maven-resources-plugin.version}</version>
+        </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-compiler-plugin</artifactId>
@@ -162,37 +185,28 @@
           <configuration>
             <debug>true</debug>
             <debuglevel>lines,vars,source</debuglevel>
-            <release>${java.version}</release>
-            <source>${java.version}</source>
-            <target>${java.version}</target>
           </configuration>
         </plugin>
-
         <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>${maven-surefire-plugin.version}</version>
           <dependencies>
             <dependency>
-              <groupId>org.junit.jupiter</groupId>
-              <artifactId>junit-jupiter-engine</artifactId>
-              <version>${junit-jupiter.version}</version>
-            </dependency>
-            <dependency>
               <groupId>me.fabriciorby</groupId>
               <artifactId>maven-surefire-junit5-tree-reporter</artifactId>
-              <version>${maven-surefire-junit5-tree-reporter.verison}</version>
+              <version>${maven-surefire-junit5-tree-reporter.version}</version>
             </dependency>
           </dependencies>
           <configuration>
+            <!-- Only classes named *Test run; JUnit runs no abstract class (build-and-test.md, "Tests") -->
+            <includes>
+              <include>**/*Test.java</include>
+            </includes>
             <reportFormat>plain</reportFormat>
-            <useModulePath>false</useModulePath>
             <consoleOutputReporter>
               <disable>true</disable>
             </consoleOutputReporter>
-            <includes>
-              <include>**/*Test.java</include>
-              <exclude>**/Test*.java</exclude>
-            </includes>
             <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
               <disable>false</disable>
               <version>3.0</version>
@@ -209,121 +223,56 @@
             </statelessTestsetInfoReporter>
           </configuration>
         </plugin>
-
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-checkstyle-plugin</artifactId>
-          <version>${maven-checkstyle-plugin.version}</version>
-          <dependencies>
-            <dependency>
-              <groupId>org.soliscode</groupId>
-              <artifactId>soliscode-parent</artifactId>
-              <version>${soliscode.checkstyle.version}</version>
-              <classifier>resources</classifier>
-            </dependency>
-          </dependencies>
-          <configuration>
-            <configLocation>checkstyle.xml</configLocation>
-            <consoleOutput>true</consoleOutput>
-            <failsOnError>false</failsOnError>
-            <linkXRef>false</linkXRef>
-            <includeTestSourceDirectory>false</includeTestSourceDirectory>
-            <suppressionsLocation>checkstyle-suppressions.xml</suppressionsLocation>
-          </configuration>
-          <executions>
-            <execution>
-              <phase>verify</phase>
-              <goals>
-                <goal>check</goal>
-              </goals>
-            </execution>
-          </executions>
+          <artifactId>maven-jar-plugin</artifactId>
+          <version>${maven-jar-plugin.version}</version>
         </plugin>
-
-        <plugin>
-          <groupId>org.jacoco</groupId>
-          <artifactId>jacoco-maven-plugin</artifactId>
-          <version>${jacoco-maven-plugin.version}</version>
-          <executions>
-            <execution>
-              <id>default-prepare-agent</id>
-              <goals>
-                <goal>prepare-agent</goal>
-              </goals>
-            </execution>
-            <execution>
-              <id>report-aggregate</id>
-              <phase>verify</phase>
-              <inherited>false</inherited>
-              <goals>
-                <goal>report-aggregate</goal>
-              </goals>
-            </execution>
-          </executions>
-        </plugin>
-
-        <plugin>
-          <groupId>org.owasp</groupId>
-          <artifactId>dependency-check-maven</artifactId>
-          <version>${dependency-check.version}</version>
-          <configuration>
-            <nvdApiDelay>1000</nvdApiDelay>
-            <name>Dependency Check</name>
-            <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
-            <nodeAnalyzerEnabled>false</nodeAnalyzerEnabled>
-            <nodeAuditAnalyzerEnabled>false</nodeAuditAnalyzerEnabled>
-            <yarnAuditAnalyzerEnabled>false</yarnAuditAnalyzerEnabled>
-            <pnpmAuditAnalyzerEnabled>false</pnpmAuditAnalyzerEnabled>
-          </configuration>
-          <executions>
-            <execution>
-              <goals>
-                <goal>check</goal>
-              </goals>
-              <phase>verify</phase>
-            </execution>
-          </executions>
-        </plugin>
-
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-source-plugin</artifactId>
-          <version>${maven-source-plugin.version}</version>
-          <executions>
-            <execution>
-              <id>attach-sources</id>
-              <phase>package</phase>
-              <goals><goal>jar-no-fork</goal></goals>
-            </execution>
-          </executions>
+          <artifactId>maven-install-plugin</artifactId>
+          <version>${maven-install-plugin.version}</version>
         </plugin>
-
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-deploy-plugin</artifactId>
+          <version>${maven-deploy-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-site-plugin</artifactId>
+          <version>${maven-site-plugin.version}</version>
+          <configuration>
+            <locales>en</locales>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-report-plugin</artifactId>
+          <version>${maven-surefire-report-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-project-info-reports-plugin</artifactId>
+          <version>${maven-project-info-reports-plugin.version}</version>
+        </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-javadoc-plugin</artifactId>
           <version>${maven-javadoc-plugin.version}</version>
-          <executions>
-            <execution>
-              <id>attach-javadocs</id>
-              <phase>package</phase>
-              <goals>
-                <goal>jar</goal>
-              </goals>
-            </execution>
-          </executions>
           <configuration>
-            <defaultAuthor>Evan Bergstrom</defaultAuthor>
-            <defaultVersion>${project.version}</defaultVersion>
-            <version>true</version>
-            <author>true</author>
+            <!-- A gate, not an advisory (build-and-test.md, "Javadoc"): any doclint finding, in classic or
+                 Markdown (///) comments, fails the build -->
+            <doclint>all</doclint>
+            <failOnWarnings>true</failOnWarnings>
+            <failOnError>true</failOnError>
             <quiet>true</quiet>
-            <name>Documentation</name>
-            <docfilessubdirs>true</docfilessubdirs>
-            <additionalJOptions>
-              <additionalJOption>-J--add-exports=jdk.javadoc/jdk.javadoc.internal.tool=ALL-UNNAMED</additionalJOption>
-              <additionalJOption>-J--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</additionalJOption>
-            </additionalJOptions>
-            <additionalOptions>-stylesheetfile ${javaDocStylesheetPath} ${doclint.javadoc.qualifier} ${allowscript.javadoc.qualifier} -header '&lt;script src="https://polyfill.io/v3/polyfill.min.js?features=es6"&gt;&lt;/script&gt;&lt;script type="text/javascript" async src="${math.mathjax.url}"&gt;&lt;/script&gt;'</additionalOptions>
+            <additionalOptions>
+              <additionalOption>-Xmaxwarns</additionalOption>
+              <additionalOption>10000</additionalOption>
+              <additionalOption>-Xmaxerrs</additionalOption>
+              <additionalOption>10000</additionalOption>
+            </additionalOptions>
             <tags>
               <tag>
                 <name>apiNote</name>
@@ -348,95 +297,88 @@
             </tags>
           </configuration>
         </plugin>
-
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-project-info-reports-plugin</artifactId>
-          <version>${maven-project-info-reports-plugin.version}</version>
-        </plugin>
-
-        <plugin>
-          <artifactId>maven-site-plugin</artifactId>
-          <version>${maven-site-plugin.version}</version>
+          <artifactId>maven-checkstyle-plugin</artifactId>
+          <version>${maven-checkstyle-plugin.version}</version>
+          <!-- The rules are read from soliscode-build-tools, as the resource soliscode/checkstyle.xml. Both the
+               resource and the jar's version are literals, not properties, so that no child can swap the rules.
+               The version is the reactor's revision, never project.version (a child's own version): flatten writes
+               the resolved revision into the installed POM, so the installed parent names its own build-tools. -->
+          <dependencies>
+            <dependency>
+              <groupId>com.puppycrawl.tools</groupId>
+              <artifactId>checkstyle</artifactId>
+              <version>${checkstyle.version}</version>
+            </dependency>
+            <dependency>
+              <groupId>com.soliscode</groupId>
+              <artifactId>soliscode-build-tools</artifactId>
+              <version>${revision}</version>
+            </dependency>
+          </dependencies>
           <configuration>
-            <locales>en</locales>
+            <!-- A gate, not an advisory (build-and-test.md, "Checkstyle"): every rule is an error, on main and
+                 test sources -->
+            <configLocation>soliscode/checkstyle.xml</configLocation>
+            <consoleOutput>true</consoleOutput>
+            <failsOnError>true</failsOnError>
+            <includeTestSourceDirectory>true</includeTestSourceDirectory>
+            <sourceDirectories>${project.build.sourceDirectory}</sourceDirectories>
+            <testSourceDirectories>${project.build.testSourceDirectory}</testSourceDirectories>
           </configuration>
         </plugin>
-
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-surefire-report-plugin</artifactId>
-          <version>${maven-surefire-report-plugin.version}</version>
+          <artifactId>maven-jxr-plugin</artifactId>
+          <version>${maven-jxr-plugin.version}</version>
         </plugin>
-
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-gpg-plugin</artifactId>
-          <version>${maven-gpg-plugin.version}</version>
-          <executions>
-            <execution>
-              <id>sign-at-deploy</id>
-              <phase>deploy</phase>
-              <goals><goal>sign</goal></goals>
-            </execution>
-          </executions>
+          <artifactId>maven-dependency-plugin</artifactId>
+          <version>${maven-dependency-plugin.version}</version>
           <configuration>
-            <keyname>${env.GPG_KEY_ID}</keyname>
-            <skip>${gpg.skip}</skip>
-            <gpgArguments>
-              <arg>--pinentry-mode</arg>
-              <arg>loopback</arg>
-            </gpgArguments>
+            <!-- junit-jupiter brings the engine, which the tests need only at run time; a test library
+                 (soliscode-test, quant-test) carries the parameterized-test API at compile scope for its users -->
+            <ignoredUnusedDeclaredDependencies>
+              <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter</ignoredUnusedDeclaredDependency>
+            </ignoredUnusedDeclaredDependencies>
+            <ignoredNonTestScopedDependencies>
+              <ignoredNonTestScopedDependency>org.junit.jupiter:junit-jupiter-params</ignoredNonTestScopedDependency>
+            </ignoredNonTestScopedDependencies>
           </configuration>
         </plugin>
-
-        <plugin>
-          <groupId>org.sonatype.central</groupId>
-          <artifactId>central-publishing-maven-plugin</artifactId>
-          <version>${central-publishing-maven-plugin.version}</version>
-          <extensions>true</extensions>
-          <configuration>
-            <publishingServerId>central</publishingServerId>
-            <autoPublish>true</autoPublish>
-            <waitUntil>validated</waitUntil>
-            <centralSnapshotsUrl>https://central.sonatype.com/repository/maven-snapshots/</centralSnapshotsUrl>
-          </configuration>
-        </plugin>
-
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-enforcer-plugin</artifactId>
           <version>${maven-enforcer-plugin.version}</version>
-          <executions>
-            <execution>
-              <id>enforce-maven</id>
-              <goals>
-                <goal>enforce</goal>
-              </goals>
-              <configuration>
-                <rules>
-                  <requireMavenVersion>
-                    <version>3.6.0</version>
-                  </requireMavenVersion>
-                  <requireJavaVersion>
-                    <version>${java.version}</version>
-                  </requireJavaVersion>
-                  <requireMatchingCoordinates>
-                    <groupIdPattern>org\.soliscode.*</groupIdPattern>
-                  </requireMatchingCoordinates>
-                  <bannedDependencies>
-                    <excludes>
-                      <exclude>commons-logging:commons-logging</exclude>
-                      <exclude>log4j:log4j</exclude>
-                    </excludes>
-                  </bannedDependencies>
-                  <requireReleaseDeps>
-                    <onlyWhenRelease>true</onlyWhenRelease>
-                  </requireReleaseDeps>
-                </rules>
-              </configuration>
-            </execution>
-          </executions>
+          <dependencies>
+            <dependency>
+              <groupId>org.codehaus.mojo</groupId>
+              <artifactId>extra-enforcer-rules</artifactId>
+              <version>${extra-enforcer-rules.version}</version>
+            </dependency>
+          </dependencies>
+        </plugin>
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>flatten-maven-plugin</artifactId>
+          <version>${flatten-maven-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.jacoco</groupId>
+          <artifactId>jacoco-maven-plugin</artifactId>
+          <version>${jacoco-maven-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.owasp</groupId>
+          <artifactId>dependency-check-maven</artifactId>
+          <version>${dependency-check.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-invoker-plugin</artifactId>
+          <version>${maven-invoker-plugin.version}</version>
         </plugin>
       </plugins>
     </pluginManagement>
@@ -444,56 +386,376 @@
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-compiler-plugin</artifactId>
-      </plugin>
-      
-      <!-- Create a resources JAR containing checkstyle configuration files -->
-      <!-- Only runs in parent project (not inherited by children) -->
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-assembly-plugin</artifactId>
-        <version>3.6.0</version>
-        <configuration>
-          <descriptors>
-            <descriptor>src/main/assembly/resources.xml</descriptor>
-          </descriptors>
-        </configuration>
+        <artifactId>maven-enforcer-plugin</artifactId>
         <executions>
           <execution>
-            <id>create-resources-jar</id>
-            <phase>package</phase>
+            <id>enforce</id>
+            <phase>validate</phase>
             <goals>
-              <goal>single</goal>
+              <goal>enforce</goal>
             </goals>
-            <inherited>false</inherited>
+            <configuration>
+              <!-- literal, so that -Denforcer.skip or enforcer.fail, or a child's property of the same name, cannot
+                   turn the gate off or make its rules only warn -->
+              <skip>false</skip>
+              <fail>true</fail>
+              <rules>
+                <requireJavaVersion>
+                  <version>[25,)</version>
+                </requireJavaVersion>
+                <requireMavenVersion>
+                  <version>[3.9,)</version>
+                </requireMavenVersion>
+                <dependencyConvergence/>
+                <banDuplicateClasses>
+                  <findAllDuplicates>true</findAllDuplicates>
+                  <ignoreClasses>
+                    <ignoreClass>module-info</ignoreClass>
+                    <ignoreClass>META-INF.versions.*</ignoreClass>
+                  </ignoreClasses>
+                </banDuplicateClasses>
+              </rules>
+            </configuration>
           </execution>
         </executions>
-      </plugin>
-      
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-source-plugin</artifactId>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-javadoc-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>javadoc</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>javadoc-no-fork</goal>
+            </goals>
+            <configuration>
+              <!-- literal, so that -Dmaven.javadoc.skip or show, or a child's property of the same name, cannot
+                   turn the gate off or narrow it to public members -->
+              <skip>false</skip>
+              <show>protected</show>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
+      <!-- The site's Javadoc stylesheet, unpacked from soliscode-build-tools at pre-site, so that the build
+           itself never needs the jar. Every module unpacks it, so that a child's root, which has no Java, has it
+           for the aggregate report. This project's own site therefore needs soliscode-build-tools installed
+           first (mvn install, then mvn site). -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-gpg-plugin</artifactId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>unpack-build-tools</id>
+            <phase>pre-site</phase>
+            <goals>
+              <goal>unpack</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>com.soliscode</groupId>
+                  <artifactId>soliscode-build-tools</artifactId>
+                  <version>${revision}</version>
+                  <outputDirectory>${soliscode.build-tools.directory}</outputDirectory>
+                  <includes>soliscode/**</includes>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-enforcer-plugin</artifactId>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>flatten-maven-plugin</artifactId>
+        <configuration>
+          <updatePomFile>true</updatePomFile>
+          <flattenMode>resolveCiFriendliesOnly</flattenMode>
+        </configuration>
+        <executions>
+          <execution>
+            <id>flatten</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>flatten</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>flatten-clean</id>
+            <phase>clean</phase>
+            <goals>
+              <goal>clean</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
-        <groupId>org.sonatype.central</groupId>
-        <artifactId>central-publishing-maven-plugin</artifactId>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-prepare-agent</id>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+            <configuration>
+              <!-- literal, so that -Djacoco.destFile cannot send the data where the coverage check does not look -->
+              <destFile>${project.build.directory}/jacoco.exec</destFile>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>
 
-  <!-- Reporting -->
+  <profiles>
+    <!-- Checkstyle at validate, in a module with main sources. Changed in the move: in soliscode-quant it ran in
+         every module; here it runs where there is Java to check. That is what lets this project's own
+         soliscode-build-tools, which has no Java, be built without the jar it builds: the Checkstyle plugin
+         depends on that jar, and a module that does not run Checkstyle never resolves it. -->
+    <profile>
+      <id>checkstyle-main</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/main/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-checkstyle-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>validate</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>check</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, so that -Dcheckstyle.skip, failOnViolation, maxAllowedViolations or skipExec, or a
+                       child's property of the same name, cannot turn the gate off or let a violation pass -->
+                  <skip>false</skip>
+                  <skipExec>false</skipExec>
+                  <failOnViolation>true</failOnViolation>
+                  <maxAllowedViolations>0</maxAllowedViolations>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- The same, in a module with test sources and no main sources. With both, the two profiles bind the same
+         execution, which Maven merges into one. -->
+    <profile>
+      <id>checkstyle-test</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/test/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-checkstyle-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>validate</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>check</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, so that -Dcheckstyle.skip, failOnViolation, maxAllowedViolations or skipExec, or a
+                       child's property of the same name, cannot turn the gate off or let a violation pass -->
+                  <skip>false</skip>
+                  <skipExec>false</skipExec>
+                  <failOnViolation>true</failOnViolation>
+                  <maxAllowedViolations>0</maxAllowedViolations>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- The coverage report and check, in each module with main code -->
+    <profile>
+      <id>coverage</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/main/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <!-- Added in the move: a module that forgets jacoco.minimum.coverage fails here, with a message,
+               instead of in JaCoCo with an unresolved ${jacoco.minimum.coverage} -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>enforce-coverage-minimum</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rules>
+                    <requireProperty>
+                      <property>jacoco.minimum.coverage</property>
+                      <message>A module with main code sets jacoco.minimum.coverage, the line coverage its tests
+                        must keep (docs/design/reference/build-and-test.md in soliscode-parent, "What a child adds").</message>
+                      <regex>(0(\.\d+)?|1(\.0+)?)</regex>
+                      <regexMessage>jacoco.minimum.coverage is a ratio from 0 to 1, such as 0.60.</regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>report</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>report</goal>
+                </goals>
+              </execution>
+              <execution>
+                <id>check</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>check</goal>
+                </goals>
+                <configuration>
+                  <!-- jacoco.check.skip skips this check alone, for a build that runs no tests. haltOnFailure is
+                       literal, so that -Djacoco.haltOnFailure=false cannot demote the check to a warning. -->
+                  <skip>${jacoco.check.skip}</skip>
+                  <haltOnFailure>true</haltOnFailure>
+                  <!-- literal, the file prepare-agent writes, so that -Djacoco.dataFile cannot point elsewhere -->
+                  <dataFile>${project.build.directory}/jacoco.exec</dataFile>
+                  <rules>
+                    <rule>
+                      <element>BUNDLE</element>
+                      <limits>
+                        <limit>
+                          <counter>LINE</counter>
+                          <value>COVEREDRATIO</value>
+                          <minimum>${jacoco.minimum.coverage}</minimum>
+                        </limit>
+                      </limits>
+                    </rule>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- OWASP dependency-check, on request only and advisory (build-and-test.md, "Dependency check"):
+         NVD_API_KEY=<key> mvn -B -P dependency-check -DskipTests verify
+         Changed in the move: inherited, so that a child gets it (soliscode-quant had inherited=false, which in a
+         parent would keep it from every child). -->
+    <profile>
+      <id>dependency-check</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.owasp</groupId>
+            <artifactId>dependency-check-maven</artifactId>
+            <configuration>
+              <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+              <nvdApiDelay>1000</nvdApiDelay>
+              <failBuildOnCVSS>11</failBuildOnCVSS>
+            </configuration>
+            <executions>
+              <execution>
+                <id>dependency-check</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>aggregate</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- ErrorProne and NullAway on main sources, in each module with an empty .errorprone file in its root
+         (build-and-test.md, "ErrorProne in a module"). Every finding fails the build: NullAway runs at ERROR, and
+         failOnWarning makes ErrorProne's warnings errors. Never turn the profile off by hand. The build needs the
+         add-exports flags in the child's .mvn/jvm.config ("What a child adds"). -->
+    <profile>
+      <id>error-prone</id>
+      <activation>
+        <file>
+          <exists>${basedir}/.errorprone</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <executions>
+              <!-- main sources only: default-testCompile is left alone, so test sources are not checked -->
+              <execution>
+                <id>default-compile</id>
+                <configuration>
+                  <!-- literal values, so that -Dmaven.compiler.failOnWarning, showWarnings, failOnError or
+                       maven.main.skip, or a child's property of the same name, cannot override them -->
+                  <failOnWarning>true</failOnWarning>
+                  <showWarnings>true</showWarnings>
+                  <failOnError>true</failOnError>
+                  <skipMain>false</skipMain>
+                  <compilerArgs>
+                    <arg>-XDcompilePolicy=simple</arg>
+                    <arg>--should-stop=ifError=FLOW</arg>
+                    <!-- InvalidBlockTag is off by the user's decision on soliscode-quant#5: it flags the custom
+                         Javadoc tag @complexity, and the Javadoc gate already checks every block tag.
+                         AnnotatedPackages, changed in the move from com.soliscode.quant: every SolisCode package,
+                         under both of the prefixes the libraries use. It is literal, not a property, so no child
+                         can narrow it. -->
+                    <arg>-Xplugin:ErrorProne -XepDisableWarningsInGeneratedCode -XepExcludedPaths:.*/target/generated-sources/.* -Xep:InvalidBlockTag:OFF -Xep:NullAway:ERROR -XepOpt:NullAway:AnnotatedPackages=com.soliscode,org.soliscode</arg>
+                  </compilerArgs>
+                  <annotationProcessorPaths>
+                    <path>
+                      <groupId>com.google.errorprone</groupId>
+                      <artifactId>error_prone_core</artifactId>
+                      <version>${error-prone.version}</version>
+                    </path>
+                    <path>
+                      <groupId>com.uber.nullaway</groupId>
+                      <artifactId>nullaway</artifactId>
+                      <version>${nullaway.version}</version>
+                    </path>
+                  </annotationProcessorPaths>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+
+  <!-- The site. Changed in the move: the aggregate reports are inherited (soliscode-quant had inherited=false),
+       so that a child's root gets them. -->
   <reporting>
     <plugins>
       <plugin>
@@ -501,7 +763,7 @@
         <artifactId>maven-site-plugin</artifactId>
         <version>${maven-site-plugin.version}</version>
         <configuration>
-          <locales>en</locales>
+            <locales>en</locales>
         </configuration>
       </plugin>
       <plugin>
@@ -516,11 +778,13 @@
           <quiet>true</quiet>
           <name>Documentation</name>
           <docfilessubdirs>true</docfilessubdirs>
+          <!-- Changed in the move: unpacked from soliscode-build-tools, not a path in the project -->
+          <stylesheetfile>${soliscode.javadoc.stylesheet}</stylesheetfile>
           <additionalJOptions>
             <additionalJOption>-J--add-exports=jdk.javadoc/jdk.javadoc.internal.tool=ALL-UNNAMED</additionalJOption>
             <additionalJOption>-J--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</additionalJOption>
           </additionalJOptions>
-          <additionalOptions>-stylesheetfile ${javaDocStylesheetPath} ${doclint.javadoc.qualifier} ${allowscript.javadoc.qualifier} -header '&lt;script src="https://polyfill.io/v3/polyfill.min.js?features=es6"&gt;&lt;/script&gt;&lt;script type="text/javascript" async src="${math.mathjax.url}"&gt;&lt;/script&gt;'</additionalOptions>
+          <additionalOptions>${doclint.javadoc.qualifier} ${allowscript.javadoc.qualifier} -header '&lt;script type="text/javascript" async src="${math.mathjax.url}"&gt;&lt;/script&gt;'</additionalOptions>
           <tags>
             <tag>
               <name>apiNote</name>
@@ -544,15 +808,28 @@
             </tag>
           </tags>
         </configuration>
+        <reportSets>
+          <reportSet>
+            <reports>
+              <report>javadoc</report>
+            </reports>
+          </reportSet>
+          <reportSet>
+            <id>aggregate</id>
+            <reports>
+              <report>aggregate</report>
+            </reports>
+          </reportSet>
+        </reportSets>
       </plugin>
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-surefire-report-plugin</artifactId>
-        <version>${maven-surefire-report-plugin.version}</version>
-        <configuration>
-          <aggregate>true</aggregate>
-          <linkXRef>true</linkXRef>
-        </configuration>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-report-plugin</artifactId>
+          <version>${maven-surefire-report-plugin.version}</version>
+          <configuration>
+            <aggregate>true</aggregate>
+            <linkXRef>true</linkXRef>
+          </configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -561,7 +838,6 @@
         <reportSets>
           <reportSet>
             <id>aggregate</id>
-            <inherited>false</inherited>
             <reports>
               <report>aggregate</report>
             </reports>
@@ -573,6 +849,14 @@
         <artifactId>maven-checkstyle-plugin</artifactId>
         <version>${maven-checkstyle-plugin.version}</version>
         <reportSets>
+          <!-- Changed in the move: the per-module report too, since a module that is not an aggregator (every
+               single-module child) skips the aggregate one -->
+          <reportSet>
+            <id>checkstyle-report</id>
+            <reports>
+              <report>checkstyle</report>
+            </reports>
+          </reportSet>
           <reportSet>
             <id>aggregate-checkstyle-report</id>
             <reports>
@@ -581,8 +865,8 @@
           </reportSet>
         </reportSets>
         <configuration>
-          <configLocation>checkstyle.xml</configLocation>
-          <includeTestSourceDirectory>false</includeTestSourceDirectory>
+          <configLocation>soliscode/checkstyle.xml</configLocation>
+          <includeTestSourceDirectory>true</includeTestSourceDirectory>
           <linkXRef>false</linkXRef>
         </configuration>
       </plugin>
@@ -593,29 +877,21 @@
         <reportSets>
           <reportSet>
             <id>report-aggregate</id>
-            <inherited>false</inherited>
             <reports>
               <report>report-aggregate</report>
-            </reports>
-          </reportSet>
-        </reportSets>
-      </plugin>
-      <plugin>
-        <groupId>org.owasp</groupId>
-        <artifactId>dependency-check-maven</artifactId>
-        <version>${dependency-check.version}</version>
-        <configuration>
-          <nvdApiDelay>1000</nvdApiDelay>
-          <name>Dependency Check</name>
-        </configuration>
-        <reportSets>
-          <reportSet>
-            <reports>
-              <report>aggregate</report>
-            </reports>
+          </reports>
           </reportSet>
         </reportSets>
       </plugin>
     </plugins>
   </reporting>
+
+  <distributionManagement>
+    <!-- The URL is the child's own directory: Maven must not append the artifactId to it -->
+    <site child.site.url.inherit.append.path="false">
+      <id>${project.artifactId}-site</id>
+      <name>SolisCode Site</name>
+      <url>${project.baseUri}</url>
+    </site>
+  </distributionManagement>
 </project>

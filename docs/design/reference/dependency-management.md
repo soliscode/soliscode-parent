@@ -1,0 +1,52 @@
+# Dependency management
+
+Where versions are set, what the parent manages for its children, and how to change a version.
+
+## Where versions are set
+
+Built (#1). The parent POM sets every version, and only it:
+- its properties hold each library's and plugin's version (`<commons-lang3.version>` and the like);
+- its `dependencyManagement` names every third-party library a child may use; JUnit's versions come from its BOM (`org.junit:junit-bom`, imported), so the Jupiter and Platform artifacts agree;
+- its `pluginManagement` names every plugin, the invoker's included;
+- the module POMs here, and the children, name artifacts without versions, and set no compiler level.
+
+The parent does not manage the SolisCode libraries (`soliscode-test`, `soliscode-common`, the quant modules): each is released on its own, so a child names the versions of the others it uses. A multi-module child manages its own modules, in its root POM, at `${project.version}`.
+
+The version of soliscode-build-tools the parent reads is `${revision}`, written in place: always the parent's own version, and no property a child could change ([architecture.md](../system/architecture.md), section 3).
+
+## What the parent manages
+
+Built (#1). Moved from soliscode-quant's root POM at `4b76c3a`, where each was its current release on Maven Central on 2026-11-03.
+
+| Library | Version | Scope a child uses |
+|---------|---------|--------------------|
+| Apache Commons Lang (`org.apache.commons:commons-lang3`) | 3.21.0 | compile |
+| Apache Commons Math (`org.apache.commons:commons-math3`) | 3.6.1 | compile |
+| StreamEx (`one.util:streamex`) | 0.9.0 | compile |
+| JSpecify (`org.jspecify:jspecify`) | 1.0.1; lifts the 1.0.0 that JUnit 6.1.3 brings | compile |
+| JUnit (`org.junit:junit-bom`, imported) | 6.1.3 | test, or compile for a test library |
+| OpenTest4J (`org.opentest4j:opentest4j`) | 1.3.0, the version JUnit 6.1.3 uses | test, or compile for a test library |
+| AssertJ (`org.assertj:assertj-core`) | 3.27.7 | test |
+
+The dependency plugin's configuration ignores two findings of `dependency:analyze` that every child would otherwise report: `junit-jupiter`, declared for its engine, which tests need only at run time, and `junit-jupiter-params` at compile scope, which a test library (soliscode-test, quant-test) carries for its users.
+
+Plugins, at the versions soliscode-quant used: clean 3.5.0, resources 3.5.0, compiler 3.16.0, Surefire and its report 3.6.1 with the JUnit 5 tree reporter 2.2.0, jar 3.5.1, install 3.2.0, deploy 3.2.0, site 3.22.0, project-info-reports 3.9.0, Javadoc 3.12.0, Checkstyle plugin 3.6.0 with Checkstyle 13.4.2, JXR 3.6.0, dependency 3.11.0, enforcer 3.7.0 with extra-enforcer-rules 1.12.1, flatten 1.8.0, JaCoCo 0.8.16, OWASP dependency-check 13.0.0, and the javac plugins ErrorProne 2.52.0 and NullAway 0.14.3. Added in #1: the invoker 3.10.1, its current release on 2026-11-07, which builds this project's child projects.
+
+The Maven enforcer, at `validate`, refuses a dependency graph that does not converge (`dependencyConvergence`) and a class found in two artifacts on one module's class path (`banDuplicateClasses`, from `org.codehaus.mojo:extra-enforcer-rules`, a plugin dependency). The rule sees a module's dependencies, not its own classes: a multi-module child that must not ship a class twice checks its jars itself, as soliscode-quant's `scripts/verify.sh` does.
+
+Every plugin and dependency comes from Maven Central (constitution section 5).
+
+## Changing a version
+
+1. Change the version's property in the parent POM only.
+2. Read the library's or plugin's release notes for changes in behaviour, and say what they are in the task.
+3. Run the full verify (the `gates` skill): the child projects show whether every gate still runs and fails as it should.
+4. Record it under `## Unreleased` in `RELEASES.md`: every managed version reaches every child.
+
+## Adding a managed dependency
+
+A new managed library is a decision for the user: it becomes the version every child gets. Propose it with the reason, the licence and the alternatives. A plugin needed only by this project's own build (as the invoker is) needs only the task's agreement.
+
+## Security
+
+Built (#1): OWASP dependency-check, advisory, in the `dependency-check` profile, reading the NVD key from the `NVD_API_KEY` environment variable ([build-and-test.md](build-and-test.md), "Dependency check"). A key is never written in a file in the repository.
