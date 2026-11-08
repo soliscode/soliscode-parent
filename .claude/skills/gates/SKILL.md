@@ -25,7 +25,7 @@ Never pass `-Dinvoker.skip`, `-DskipTests`, `-Djacoco.skip`, `-Dcheckstyle.skip`
 3. **Commands**:
 
    ```bash
-   # The full verify, from clean: the enforcer, the build-tools jar, and the fourteen child projects, each
+   # The full verify, from clean: the enforcer, the build-tools jar, and the seventeen child projects, each
    # building against this build's parent and soliscode-build-tools. verify.sh writes its own log and,
    # when green, the record release.sh needs. About four minutes; the first run downloads plugins.
    scripts/verify.sh > <log> 2>&1; echo "exit $?"
@@ -34,4 +34,4 @@ Never pass `-Dinvoker.skip`, `-DskipTests`, `-Djacoco.skip`, `-Dcheckstyle.skip`
 
    A child project's own log is `soliscode-parent-it/target/it/<project>/build.log`; read it for why one failed. Run the full verify last, once nothing else is to change: its record is keyed by the working copy's tree, so an edit after it leaves the merge without a record.
 
-4. **Report** green or red, with the invoker's summary (`Passed: 14, Failed: 0, Errors: 0, Skipped: 0`) and, for a failure, the project and its first failing lines. A child project that fails and then passes on a re-run is reported as flaky with the failure, never as green.
+4. **Report** green or red, with the invoker's summary (`Passed: 17, Failed: 0, Errors: 0, Skipped: 0`) and, for a failure, the project and its first failing lines. A child project that fails and then passes on a re-run is reported as flaky with the failure, never as green.

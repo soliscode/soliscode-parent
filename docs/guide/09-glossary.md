@@ -44,7 +44,7 @@ The `revision` property, which holds a project's version when its POM gives `<ve
 
 ## Setup project
 
-A child project that the parent's build installs before the others, so that they can depend on it. The parent's two setup projects provide dependencies with a licence that isn't allowed and with no licence at all, for the licence gate's tests. See [For maintainers of the parent](08-maintainers.md).
+A child project that the parent's build installs before the others, so that they can depend on it. The parent's four setup projects provide dependencies with a licence that isn't allowed, with no licence at all, and with two spellings of allowed licences, for the licence gate's tests. See [For maintainers of the parent](08-maintainers.md).
 
 ## Snapshot
 

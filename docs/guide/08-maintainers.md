@@ -26,6 +26,7 @@ Run every command from the repository root. You need JDK 25 on the `PATH` and Ma
 scripts/verify.sh                       # the full verify from clean, recorded for release.sh
 mvn -B verify                           # the same build, not recorded
 mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/
+mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that needs the setup projects (below)
 mvn -B install                          # install 0.1-SNAPSHOT of the parent and build-tools into ~/.m2
 mvn -B install && mvn -B site           # this project's site, which needs build-tools installed first
 ```
@@ -34,27 +35,27 @@ mvn -B install && mvn -B site           # this project's site, which needs build
 
 **`mvn -B install` changes other projects.** Every library on your machine that names the [snapshot](09-glossary.md#snapshot), `0.1-SNAPSHOT`, as its parent builds with what you just installed. A library on a [release](09-glossary.md#release) (`0.1.N`) is not affected. Install only when you mean a library to try your working copy.
 
-A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git/soliscode/verify.log`; it took about four minutes on the machine it ran on):
+A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git/soliscode/verify.log`; it took about three minutes on the machine it ran on):
 
 ```
 [INFO] Build Summary:
-[INFO]   Passed: 14, Failed: 0, Errors: 0, Skipped: 0
+[INFO]   Passed: 17, Failed: 0, Errors: 0, Skipped: 0
 [INFO] -------------------------------------------------
 …
 [INFO] Reactor Summary for SolisCode Parent 0.1-SNAPSHOT:
 [INFO] 
-[INFO] SolisCode Parent ................................... SUCCESS [  6.138 s]
-[INFO] SolisCode Build Tools .............................. SUCCESS [  2.630 s]
-[INFO] SolisCode Parent Tests ............................. SUCCESS [04:08 min]
+[INFO] SolisCode Parent ................................... SUCCESS [  1.544 s]
+[INFO] SolisCode Build Tools .............................. SUCCESS [  0.883 s]
+[INFO] SolisCode Parent Tests ............................. SUCCESS [02:51 min]
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 …
 ```
 
-and `verify.sh` then prints this line to the terminal (it is not in the log). The tree it names is the one in its record for that build, `.git/soliscode/verified/974fd46057eb658b86bff244f6a3740615cf60e5`:
+and `verify.sh` then prints this line to the terminal (it is not in the log). The tree it names is the one in its record for that build, `.git/soliscode/verified/ac510b7a4c85285261836b4b768afe9806a8fe35`:
 
 ```
-verify.sh: green. Child projects: 14, all as expected. Recorded for tree 974fd46057eb658b86bff244f6a3740615cf60e5.
+verify.sh: green. Child projects: 17, all as expected. Recorded for tree ac510b7a4c85285261836b4b768afe9806a8fe35.
 ```
 
 `verify.sh` takes no arguments, and refuses to run if `MAVEN_ARGS` is set or `MAVEN_OPTS` (or a JVM options variable) sets a property: anything added to the build would make the record stand for a different build.
@@ -65,9 +66,11 @@ The parent has nothing of its own to test, so its tests are small Maven projects
 
 | Kind | Projects | Passing means |
 |------|----------|---------------|
-| The one that passes | `passing` | It builds, with its site, and every gate ran on it and found nothing. It adds only what a library adds ([Getting started](02-getting-started.md)) |
+| The ones that pass | `passing`, `license-spellings` | Each builds, and every gate ran on it and found nothing. Each adds only what a library adds ([Getting started](02-getting-started.md)). `passing` builds its site too; `license-spellings` shows the licence gate recognising two licence names (`Apache 2.0 License`, `Go License`) |
 | [Findings](09-glossary.md#finding) | `checkstyle-finding`, `javadoc-finding`, `license-finding` and the other `*-finding` projects | Its build **failed**, on its own gate, with the message that gate prints |
-| [Setup projects](09-glossary.md#setup-project) | `setup-license-non-osi`, `setup-license-none` | They built first and were installed into the invoker's test repository, so the licence projects can depend on them |
+| [Setup projects](09-glossary.md#setup-project) | `setup-license-non-osi`, `setup-license-none`, `setup-license-apache`, `setup-license-go` | They built first and were installed into the invoker's test repository, so the licence projects can depend on them |
+
+`license-finding`, `license-missing-finding` and `license-spellings` depend on setup projects. To build one of them alone, name the setup projects too: `-Dinvoker.test='setup-*,license-spellings'`. Without them the build can't find its dependency, or finds one an earlier run left in `soliscode-parent-it/target/it-repo`.
 
 So the invoker's `SUCCESS` next to a `*-finding` project means that project's build failed as it should. Each one says so in its `invoker.properties`, and its `verify.groovy` checks that the failure came from the right gate. From `checkstyle-finding`:
 
