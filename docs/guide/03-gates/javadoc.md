@@ -79,9 +79,9 @@ The SolisCode libraries each have a `package-info.java`, with a comment.
 
 ## What you cannot switch off
 
-The parent fixes the gate's skip switch and the level of members it reads (`public` and `protected`), so `-Dmaven.javadoc.skip=true`, or `show` set to `public`, changes nothing: the `javadoc-finding` project sets both and still fails. Excluding packages from it changes the gate, and is on the list of what never to do ([Ground rules](../07-ground-rules.md)).
+The parent fixes the gate's skip switch and the level of members it reads (`public` and `protected`), so `-Dmaven.javadoc.skip=true`, or `show` set to `public`, changes nothing: the `javadoc-finding` project sets both and still fails. Excluding packages from it is on the list of what never to do, and the build refuses it (below); on 0.1.3 and earlier it narrowed the gate ([Ground rules](../07-ground-rules.md)).
 
-**From the next release:** the [gate guard](../09-glossary.md#gate-guard) fails the build on excluded packages, and on a Javadoc version or setting of your library's own that changes what the gate checks, such as `-Xdoclint:none` ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The gate's execution is then called `soliscode-javadoc`, not `javadoc`.
+**Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard) fails the build on excluded packages, and on a Javadoc version or setting of your library's own that changes what the gate checks, such as `-Xdoclint:none` ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The gate's execution is now called `soliscode-javadoc` (`javadoc` on 0.1.3 and earlier).
 
 ## See also
 

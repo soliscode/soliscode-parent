@@ -18,7 +18,7 @@ Code that no test runs can break without anyone noticing. The minimum keeps a mo
 
 It runs at `verify`, after the tests, in each module with `src/main/java`. Each such module also gets a report at `target/site/jacoco/index.html`, which shows line by line what the tests ran.
 
-**From the next release:** the module's site has the same report, as "JaCoCo" in `target/site/en/jacoco/index.html` ([The site](../04-everyday-work.md#the-site)).
+Since 0.1.4, the module's site has the same report, as "JaCoCo" in `target/site/en/jacoco/index.html` ([The site](../04-everyday-work.md#the-site)).
 
 ## What a failure looks like
 
@@ -66,7 +66,7 @@ The check reads the file JaCoCo's agent writes while the tests run. If the tests
 
 - you build with `-DskipTests` or `-Djacoco.skip=true`. Both are fine for a quick build, but not for a [full verify](../09-glossary.md#verify);
 - you run the tests in Maven's own JVM with `-DforkCount=0`, or give `-DargLine=…` on the command line, which replaces the agent. Both are on the list of what never to do;
-- your POM gives Surefire a plain `<argLine>` in its configuration, which replaces the agent. Put extra test JVM flags in the `argLine` property instead, or write `<argLine>@{argLine} --add-opens …</argLine>`.
+- on 0.1.3 and earlier, your POM gives Surefire a plain `<argLine>` in its configuration, which replaces the agent (since 0.1.4 the build refuses it). Put extra test JVM flags in the `argLine` property instead, or write `<argLine>@{argLine} --add-opens …</argLine>`.
 
 When the check finds no data, it logs `Skipping JaCoCo execution due to missing execution data file` and passes. If you see that line in a full verify, your tests ran without the agent.
 
@@ -74,7 +74,7 @@ When the check finds no data, it logs `Skipping JaCoCo execution due to missing 
 
 The parent fixes the switch that would make the check only warn (`jacoco.haltOnFailure`) and the data file it reads, so setting them changes nothing: the `coverage-finding` project sets them and still fails. `-Djacoco.check.skip=true` skips the check alone, for a build that runs no tests, such as an install with `-DskipTests`; a full verify never uses it ([Ground rules](../07-ground-rules.md)).
 
-**From the next release:** the [gate guard](../09-glossary.md#gate-guard) fails the build when your library sets its own JaCoCo version, puts an `excludes` anywhere, or a `<minimum>` of its own in the check's execution, sets `jacoco.propertyName` or `jacoco.output`, gives Surefire an `<argLine>` without `@{argLine}`, or runs the tests with `forkCount` 0 ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The executions are then called `soliscode-prepare-agent`, `soliscode-coverage-report` and `soliscode-coverage-check` (were `default-prepare-agent`, `report` and `check`).
+**Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard) fails the build when your library sets its own JaCoCo version, puts an `excludes` anywhere, or a `<minimum>` of its own in the check's execution, sets `jacoco.propertyName` or `jacoco.output`, gives Surefire an `<argLine>` without `@{argLine}`, or runs the tests with `forkCount` 0 ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The executions are now called `soliscode-prepare-agent`, `soliscode-coverage-report` and `soliscode-coverage-check` (`default-prepare-agent`, `report` and `check` on 0.1.3 and earlier).
 
 ## See also
 

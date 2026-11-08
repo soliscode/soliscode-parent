@@ -24,7 +24,7 @@ A check that fails the build when it has a finding, as a compile error does. You
 
 ## Gate guard
 
-Checks the parent runs at `validate`, beside the gates, that fail the build when a library changes a gate through its own plugin version, plugin dependencies or plugin settings, or a setting that narrows a gate. From the release after 0.1.3. See [Ground rules](07-ground-rules.md#dont-configure-a-gates-plugin-yourself).
+Checks the parent runs at `validate`, beside the gates, that fail the build when a library changes a gate through its own plugin version, plugin dependencies or plugin settings, or a setting that narrows a gate. Since 0.1.4. See [Ground rules](07-ground-rules.md#dont-configure-a-gates-plugin-yourself).
 
 ## Managed version
 

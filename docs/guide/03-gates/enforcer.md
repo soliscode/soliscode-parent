@@ -13,11 +13,11 @@ The enforcer runs first, at `validate`, in every module. It checks that the buil
 | 2 `DependencyConvergence` | Every dependency resolves to one version, however many paths lead to it | Otherwise Maven picks the nearest version, which may not be the one your code was tested with |
 | 3 `BannedDependencies` | No dependency at `system` scope | The [licence gate](licences.md) cannot check a jar named by a path |
 | 4 `BanDuplicateClasses` | No class in two jars on one module's class path | Which copy loads depends on the order of the class path |
-| 0 `RequireProperty`, in an execution of its own, `enforce-coverage-minimum` | `jacoco.minimum.coverage` set, as a ratio from 0 to 1, in each module with `src/main/java` | The [coverage gate](coverage.md) needs a minimum, and the parent sets none |
+| 0 `RequireProperty`, in an execution of its own, `soliscode-coverage-minimum` (`enforce-coverage-minimum` on 0.1.3 and earlier) | `jacoco.minimum.coverage` set, as a ratio from 0 to 1, in each module with `src/main/java` | The [coverage gate](coverage.md) needs a minimum, and the parent sets none |
 
 A failure names the rule that failed, as `Rule <n>: <rule> failed with message:`, and then the message.
 
-**From the next release:** the executions are called `soliscode-enforcer` (was `enforce`) and `soliscode-coverage-minimum` (was `enforce-coverage-minimum`), and the enforcer also runs the [gate guard](../09-glossary.md#gate-guard) (`soliscode-guard` and, beside each gate, `soliscode-guard-<gate>`), which fails the build when your library changes a gate ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). `-Denforcer.skipRules` and `-Denforcer.rules` no longer change which rules run, and the build refuses them.
+**Since 0.1.4:** the executions are called `soliscode-enforcer` (was `enforce`) and `soliscode-coverage-minimum` (was `enforce-coverage-minimum`), and the enforcer also runs the [gate guard](../09-glossary.md#gate-guard) (`soliscode-guard` and, beside each gate, `soliscode-guard-<gate>`), which fails the build when your library changes a gate ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). `-Denforcer.skipRules` and `-Denforcer.rules` no longer change which rules run, and the build refuses them.
 
 ## The coverage setting is missing
 
@@ -86,7 +86,7 @@ No child project shows these fail, but [Troubleshooting](../06-troubleshooting.m
 
 ## What you cannot switch off
 
-The parent fixes the enforcer's `skip` and `fail` switches, so `-Denforcer.skip=true` changes nothing: `enforcer-finding` and `system-scope-finding` set both and still fail. Skipping a rule with `rulesToSkip`, or replacing the rules with `-Denforcer.rules`, changes the gate, and is on the list of what never to do ([Ground rules](../07-ground-rules.md)).
+The parent fixes the enforcer's `skip` and `fail` switches, so `-Denforcer.skip=true` changes nothing: `enforcer-finding` and `system-scope-finding` set both and still fail. `rulesToSkip` in your POM's enforcer configuration, `-Denforcer.skipRules` and `-Denforcer.rules` have no effect either, and the gate guard refuses them; never use them ([Ground rules](../07-ground-rules.md)). On 0.1.3 and earlier, skipping a rule with `rulesToSkip`, or replacing the rules with `-Denforcer.rules`, did change the gate.
 
 ## See also
 

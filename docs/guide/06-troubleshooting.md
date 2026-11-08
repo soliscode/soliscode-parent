@@ -8,19 +8,19 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 
 | The `[ERROR]` line names | When it runs | Entries |
 |--------------------------|--------------|---------|
-| `maven-enforcer-plugin … (enforce)` | `validate` | [Wrong JDK or Maven](#the-jdk-or-maven-is-too-old), [convergence](#dependency-convergence-error), [system scope](#a-system-scope-dependency-is-not-allowed); a class in two jars (Rule 4, `BanDuplicateClasses`) is on [The enforcer](03-gates/enforcer.md) |
-| `maven-enforcer-plugin … (enforce-coverage-minimum)` | `validate` | [No coverage minimum](#jacocominimumcoverage-is-not-set) |
-| `maven-enforcer-plugin … (soliscode-guard…)` | `validate` | **From the next release:** [A gate was changed by your POM](#a-gate-was-changed-by-your-pom) |
+| `maven-enforcer-plugin … (soliscode-enforcer)` (`enforce` on 0.1.3 and earlier) | `validate` | [Wrong JDK or Maven](#the-jdk-or-maven-is-too-old), [convergence](#dependency-convergence-error), [system scope](#a-system-scope-dependency-is-not-allowed); a class in two jars (Rule 4, `BanDuplicateClasses`) is on [The enforcer](03-gates/enforcer.md) |
+| `maven-enforcer-plugin … (soliscode-coverage-minimum)` (`enforce-coverage-minimum` on 0.1.3 and earlier) | `validate` | [No coverage minimum](#jacocominimumcoverage-is-not-set) |
+| `maven-enforcer-plugin … (soliscode-guard…)` | `validate` | [A gate was changed by your POM](#a-gate-was-changed-by-your-pom) |
 | `maven-checkstyle-plugin` | `validate` | [Checkstyle](#a-checkstyle-finding), [test method names](#a-test-method-name-is-refused) |
 | `license-maven-plugin` | `validate` | [Licence refused](#a-licence-is-refused), [no licence](#a-dependency-names-no-licence) |
 | `Could not resolve dependencies` | `validate` | [`mvn validate` in several modules](#mvn-validate-cannot-resolve-a-sibling-module) |
 | `maven-compiler-plugin … (default-compile)` | `compile` | [IllegalAccessError](#illegalaccesserror-while-compiling), [ErrorProne](#warnings-found-and-werror-specified), [NullAway](#a-nullaway-error) |
 | `maven-surefire-plugin … (default-test)` | `test` | [A test fails](#there-are-test-failures) |
 | `maven-javadoc-plugin` | `verify` | [No comment](#javadoc-warning-no-comment) |
-| `jacoco-maven-plugin … (check)` | `verify` | [Coverage below the minimum](#coverage-checks-have-not-been-met) |
+| `jacoco-maven-plugin … (soliscode-coverage-check)` (`check` on 0.1.3 and earlier) | `verify` | [Coverage below the minimum](#coverage-checks-have-not-been-met) |
 | Anything else | | The gate's page in [The gates](03-gates/README.md) |
 
-**From the next release:** the executions have new names, so the `[ERROR]` line shows `(soliscode-enforcer)` for `(enforce)`, `(soliscode-coverage-minimum)` for `(enforce-coverage-minimum)`, `(soliscode-checkstyle)` for `(validate)`, `(soliscode-license)` for `(license)`, `(soliscode-javadoc)` for `(javadoc)` and `(soliscode-coverage-check)` for `(check)`. The samples below that were built on 0.1.3 show the old names.
+**Since 0.1.4:** the executions have new names. On 0.1.3 and earlier the `[ERROR]` line shows `(enforce)` for `(soliscode-enforcer)`, `(enforce-coverage-minimum)` for `(soliscode-coverage-minimum)`, `(validate)` for `(soliscode-checkstyle)`, `(license)` for `(soliscode-license)`, `(javadoc)` for `(soliscode-javadoc)` and `(check)` for `(soliscode-coverage-check)`. The samples below that were built before 0.1.4 show the old names.
 
 The samples are real. Most come from the parent's [child projects](09-glossary.md#child-project), small libraries that exist to show each [gate](09-glossary.md#gate) fail; the rest from a trial library broken on purpose.
 
@@ -129,7 +129,7 @@ See [The enforcer](03-gates/enforcer.md).
 
 ## A gate was changed by your POM
 
-**From the next release:** the [gate guard](09-glossary.md#gate-guard) fails the build at `validate` with this error.
+**Since 0.1.4:** the [gate guard](09-glossary.md#gate-guard) fails the build at `validate` with this error.
 
 **Cause.** Your library sets its own version or dependencies for a gate's plugin, a setting the parent fixes in an execution with the gate's id, or a setting that narrows a gate. Each message names the gate and what to remove. From `guard-checkstyle-finding`, which brings its own Checkstyle as a library moved from an older build might:
 

@@ -239,7 +239,7 @@ Never as a plain `<argLine>` in Surefire's configuration. JaCoCo measures covera
 [INFO] argLine set to -javaagent:…/org.jacoco.agent-0.8.16-runtime.jar=destfile=…/target/jacoco.exec
 ```
 
-A plain `<argLine>` replaces the agent. The tests run, but JaCoCo records nothing, and the coverage check passes without checking. The trial library, with `<argLine>--add-opens java.base/java.lang=ALL-UNNAMED</argLine>` in Surefire's configuration:
+A plain `<argLine>` replaces the agent. Since 0.1.4 the build refuses one (below). On 0.1.3 and earlier the tests run, but JaCoCo records nothing, and the coverage check passes without checking. The trial library, on 0.1.2, with `<argLine>--add-opens java.base/java.lang=ALL-UNNAMED</argLine>` in Surefire's configuration:
 
 ```
 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
@@ -255,7 +255,7 @@ A plain `<argLine>` replaces the agent. The tests run, but JaCoCo records nothin
 
 With `@{argLine}` in front, the same build ends with `All coverage checks have been met.`
 
-**From the next release:** the build refuses a plain `<argLine>` in Surefire's configuration at `validate`, before the tests run ([Troubleshooting](06-troubleshooting.md#a-gate-was-changed-by-your-pom)).
+**Since 0.1.4:** the build refuses a plain `<argLine>` in Surefire's configuration at `validate`, before the tests run ([Troubleshooting](06-troubleshooting.md#a-gate-was-changed-by-your-pom)).
 
 ## The site
 
@@ -276,6 +276,8 @@ mvn -B site
 [INFO] BUILD SUCCESS
 ```
 
+This was built on 0.1.2. On 0.1.4 the `JaCoCo Aggregate` line is a `JaCoCo` one, as in the sample further down.
+
 The site is in `target/site/en/`; open `target/site/en/index.html`. Its reports:
 
 | Report | What it shows |
@@ -284,14 +286,12 @@ The site is in `target/site/en/`; open `target/site/en/index.html`. Its reports:
 | Surefire | Each test and its result |
 | Source Xref | The source, as linked HTML |
 | Checkstyle | Every Checkstyle finding, by file |
-| JaCoCo Aggregate | Empty in this release: see below. **From the next release:** replaced by "JaCoCo", the module's coverage |
+| JaCoCo | The module's own coverage. On 0.1.3 and earlier, "JaCoCo Aggregate", which is empty: see below |
 | Dependencies, Licenses and the other project reports | What Maven knows about the project |
 
 `mvn -B site` compiles and runs the tests itself, so it needs no build first.
 
-**Coverage is not in the site, in this release.** The site's "JaCoCo Aggregate" report lists no classes, in the trial library and in the parent's own `passing` library alike; in a module that depends on another of your modules, it shows only that other module's classes, with both modules' tests counted, which is neither module's coverage. The coverage report to read is the one `mvn -B verify` writes, `target/site/jacoco/index.html`, beside the site rather than in it. `mvn -B clean site` does not write it.
-
-**From the next release:** the site has a "JaCoCo" report in place of "JaCoCo Aggregate", in `target/site/en/jacoco/index.html`. It shows the module's own classes, with the same line counts as the report `mvn -B verify` writes and the [coverage gate](03-gates/coverage.md) checks. Since `mvn -B site` runs the tests, the report has data after `mvn -B clean site` too. The parent's `passing` [child project](09-glossary.md#child-project), a library with one module, built with `mvn -B verify site` before the next release:
+The site has a "JaCoCo" report, in `target/site/en/jacoco/index.html`. It shows the module's own classes, with the same line counts as the report `mvn -B verify` writes and the [coverage gate](03-gates/coverage.md) checks. Since `mvn -B site` runs the tests, the report has data after `mvn -B clean site` too. The parent's `passing` [child project](09-glossary.md#child-project), a library with one module, built with `mvn -B verify site` before 0.1.4 was released:
 
 ```
 [INFO] Generating "Checkstyle" report           --- maven-checkstyle-plugin:3.6.0:checkstyle
@@ -302,6 +302,8 @@ The site is in `target/site/en/`; open `target/site/en/index.html`. Its reports:
 ```
 
 You add nothing for it.
+
+**On 0.1.3 and earlier, coverage is not in the site.** The site's "JaCoCo Aggregate" report lists no classes, in the trial library and in the parent's own `passing` library alike; in a module that depends on another of your modules, it shows only that other module's classes, with both modules' tests counted, which is neither module's coverage. The coverage report to read is the one `mvn -B verify` writes, `target/site/jacoco/index.html`, beside the site rather than in it. `mvn -B clean site` does not write it.
 
 **In a library with several modules**, run `mvn -B site` from the root. It works from clean; unlike `mvn -B validate`, it does not trip over one module needing another's jar ([Troubleshooting](06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module)). Each module gets a site of its own, in `<module>/target/site/en/`. The root's site, in `target/site/en/`, has the Javadoc, the Surefire report, the source cross-reference and the Checkstyle report of every module together, and a list of the modules:
 
@@ -318,7 +320,7 @@ You add nothing for it.
 [INFO] greetings-app ...................................... SUCCESS [  6.822 s]
 ```
 
-**From the next release:** each module with main code and tests has a "JaCoCo" report in its site, with that module's coverage alone: the classes in the module, counted by the module's own tests. A test in another module that runs them does not count, just as in the coverage gate. The root's site has no coverage report: the root has no code, and the parent makes no report of the whole library, since coverage per module is what the gate checks. The parent's `multi-module-site` [child project](09-glossary.md#child-project), a library with two modules, built with `mvn -B clean site` before the next release, at its root and in its module `core`:
+Each module with main code and tests has a "JaCoCo" report in its site, with that module's coverage alone: the classes in the module, counted by the module's own tests. A test in another module that runs them does not count, just as in the coverage gate. The root's site has no coverage report: the root has no code, and the parent makes no report of the whole library, since coverage per module is what the gate checks. The parent's `multi-module-site` [child project](09-glossary.md#child-project), a library with two modules, built with `mvn -B clean site` before 0.1.4 was released, at its root and in its module `core`:
 
 ```
 [INFO] Skipping JaCoCo execution due to missing execution data file.
