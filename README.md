@@ -14,7 +14,7 @@ In the library's root POM:
 <parent>
   <groupId>com.soliscode</groupId>
   <artifactId>soliscode-parent</artifactId>
-  <version>0.1.4</version>
+  <version>0.1.5</version>
   <relativePath/>
 </parent>
 ```

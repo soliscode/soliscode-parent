@@ -276,7 +276,7 @@ mvn -B site
 [INFO] BUILD SUCCESS
 ```
 
-This was built on 0.1.2. On 0.1.4 the `JaCoCo Aggregate` line is a `JaCoCo` one, as in the sample further down.
+This was built on 0.1.2. Since 0.1.4, the `JaCoCo Aggregate` line is a `JaCoCo` one, as in the sample further down.
 
 The site is in `target/site/en/`; open `target/site/en/index.html`. Its reports:
 

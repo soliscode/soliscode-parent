@@ -79,7 +79,7 @@ The SolisCode libraries each have a `package-info.java`, with a comment.
 
 ## JMH benchmarks
 
-**From the next release:** the gate leaves out the classes JMH generates. A library on 0.1.4 or earlier with JMH benchmarks in its main code fails the gate on them.
+**Since 0.1.5:** the gate leaves out the classes JMH generates. A library on 0.1.4 or earlier with JMH benchmarks in its main code fails the gate on them.
 
 If a module has [JMH](https://github.com/openjdk/jmh) benchmarks in `src/main/java`, JMH's annotation processor writes classes for each benchmark into a `jmh_generated` subpackage of the benchmark's package, under `target/generated-sources/annotations`. The compiler adds that directory to the module's sources, so the gate reads those classes, and they have no documentation comments. On 0.1.4, from a library with one benchmark (the `javadoc-generated` [child project](../09-glossary.md#child-project), built before the change):
 
@@ -95,7 +95,7 @@ If a module has [JMH](https://github.com/openjdk/jmh) benchmarks in `src/main/ja
 …
 ```
 
-From the next release, the gate neither documents nor checks any file in a `jmh_generated` directory. Your benchmark classes, and the rest of your code, are checked as before. Don't name a package of your own `jmh_generated`: the gate would skip it too. A benchmark with an undocumented method still fails (the `javadoc-generated-finding` project):
+Since 0.1.5, the gate neither documents nor checks any file in a `jmh_generated` directory. Your benchmark classes, and the rest of your code, are checked as before. Don't name a package of your own `jmh_generated`: the gate would skip it too. A benchmark with an undocumented method still fails (the `javadoc-generated-finding` project):
 
 ```
 [INFO] --- javadoc:3.12.0:javadoc-no-fork (soliscode-javadoc) @ javadoc-generated-finding ---

@@ -18,7 +18,7 @@ A dependency's POM seldom writes the SPDX identifier. It writes `The Apache Lice
 
 **Since 0.1.3:** two more spellings are recognised: `Apache 2.0 License` (scala-logging uses it) as `Apache-2.0`, and `Go License` (RE2/J, which gRPC brings) as `BSD-3-Clause`, since the Go project's licence is the three-clause BSD licence. A library on 0.1.2 that depends on either fails the gate on these names: move it to 0.1.3, rather than asking for an exception.
 
-**Since 0.1.4:** JMH, the OpenJDK benchmark harness, names its licence `GNU General Public License (GPL), version 2, with the Classpath exception`. The gate recognises that name as `GPL-2.0-only`. The Classpath exception only adds permissions to the GPL, so a dependency under it may be used at least as the GPL allows. The gate's report, `THIRD-PARTY.txt`, then lists JMH under `GPL-2.0-only`, without the exception, though the exception still applies to it. A library on 0.1.3 that depends on JMH fails the gate on this name: move it to 0.1.4, rather than asking for a [licence exception](#asking-for-an-exception).
+**Since 0.1.4:** JMH, the OpenJDK benchmark harness, names its licence `GNU General Public License (GPL), version 2, with the Classpath exception`. The gate recognises that name as `GPL-2.0-only`. The Classpath exception only adds permissions to the GPL, so a dependency under it may be used at least as the GPL allows. The gate's report, `THIRD-PARTY.txt`, then lists JMH under `GPL-2.0-only`, without the exception, though the exception still applies to it. A library on 0.1.3 that depends on JMH fails the gate on this name: move it to 0.1.4 or later, rather than asking for a [licence exception](#asking-for-an-exception).
 
 ## The lists
 
