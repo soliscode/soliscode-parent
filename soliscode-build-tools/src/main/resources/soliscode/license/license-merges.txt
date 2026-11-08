@@ -1,6 +1,7 @@
 # The names POMs give licences, mapped to one SPDX identifier each, for the parent's licence gate
 # (license-maven-plugin, licenseMergesUrl). Each line is an identifier from allowed-licenses.txt, then the
-# spellings that mean exactly that licence, separated by bars. Names are matched exactly, case included.
+# spellings that mean exactly that licence (or that licence with an exception that only adds permissions,
+# below), separated by bars. Names are matched exactly, case included.
 #
 # Only a spelling that names one licence is mapped. "BSD License" or "GPL" alone does not say which, so it
 # is not mapped: a dependency that uses one fails the gate until license-overrides.properties names its
@@ -11,6 +12,11 @@
 # GPL-2.0-or-later).
 #
 # Go License is the licence of the Go project, one text: the three-clause BSD licence. RE2/J names it (#5).
+#
+# The allowed list holds licences, not exceptions. A licence with an exception that only adds permissions is
+# mapped to the licence, once a dependency needs it: what the dependency may be used under is that licence and
+# more. GNU General Public License (GPL), version 2, with the Classpath exception is JMH's name (jmh-parent 1.37)
+# for SPDX GPL-2.0-only WITH Classpath-exception-2.0, so it is GPL-2.0-only (#8).
 Apache-2.0|Apache 2|Apache 2.0|Apache 2.0 License|Apache License 2.0|Apache License Version 2.0|Apache License, Version 2.0|Apache License, version 2.0|Apache Software License - Version 2.0|Apache Software License 2.0|Apache Software License, Version 2.0|Apache-2.0 License|Apache License v2.0|ASF 2.0|ASL 2.0|The Apache License, Version 2.0|The Apache Software License, Version 2.0|The Apache Software License, version 2.0|http://www.apache.org/licenses/LICENSE-2.0|https://www.apache.org/licenses/LICENSE-2.0|http://www.apache.org/licenses/LICENSE-2.0.txt|https://www.apache.org/licenses/LICENSE-2.0.txt
 MIT|MIT License|MIT license|The MIT License|The MIT License (MIT)|MIT-License|Expat License
 MIT-0|MIT No Attribution|MIT-0 License
@@ -36,7 +42,7 @@ LGPL-3.0-only|LGPL-3.0|GNU Lesser General Public License v3.0 only|GNU Lesser Ge
 LGPL-3.0-or-later|LGPL-3.0+|GNU Lesser General Public License v3.0 or later
 LGPL-2.0-only|LGPL-2.0
 LGPL-2.0-or-later|LGPL-2.0+
-GPL-2.0-only|GPL-2.0|GNU General Public License v2.0 only|GNU General Public License, version 2
+GPL-2.0-only|GPL-2.0|GNU General Public License v2.0 only|GNU General Public License, version 2|GNU General Public License (GPL), version 2, with the Classpath exception
 GPL-2.0-or-later|GPL-2.0+|GNU General Public License v2.0 or later
 GPL-3.0-only|GPL-3.0|GNU General Public License v3.0 only|GNU General Public License, version 3
 GPL-3.0-or-later|GPL-3.0+|GNU General Public License v3.0 or later

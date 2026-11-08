@@ -39,23 +39,23 @@ A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git
 
 ```
 [INFO] Build Summary:
-[INFO]   Passed: 18, Failed: 0, Errors: 0, Skipped: 0
+[INFO]   Passed: 31, Failed: 0, Errors: 0, Skipped: 0
 [INFO] -------------------------------------------------
 …
 [INFO] Reactor Summary for SolisCode Parent 0.1-SNAPSHOT:
 [INFO] 
-[INFO] SolisCode Parent ................................... SUCCESS [  1.588 s]
-[INFO] SolisCode Build Tools .............................. SUCCESS [  0.912 s]
-[INFO] SolisCode Parent Tests ............................. SUCCESS [03:03 min]
+[INFO] SolisCode Parent ................................... SUCCESS [  1.900 s]
+[INFO] SolisCode Build Tools .............................. SUCCESS [  0.607 s]
+[INFO] SolisCode Parent Tests ............................. SUCCESS [03:16 min]
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 …
 ```
 
-and `verify.sh` then prints this line to the terminal (it is not in the log). The tree it names is the one in its record for that build, `.git/soliscode/verified/97f33bb08e706c6c531768c6092f1a94e612dbc6`:
+and `verify.sh` then prints this line to the terminal (it is not in the log). The tree it names is the one in its record for that build, `.git/soliscode/verified/03c56ba15e42ffe75b51527c4df3780630e554d6`:
 
 ```
-verify.sh: green. Child projects: 18, all as expected. Recorded for tree 97f33bb08e706c6c531768c6092f1a94e612dbc6.
+verify.sh: green. Child projects: 31, all as expected. Recorded for tree 03c56ba15e42ffe75b51527c4df3780630e554d6.
 ```
 
 `verify.sh` takes no arguments, and refuses to run if `MAVEN_ARGS` is set or `MAVEN_OPTS` (or a JVM options variable) sets a property: anything added to the build would make the record stand for a different build.
@@ -66,9 +66,9 @@ The parent has nothing of its own to test, so its tests are small Maven projects
 
 | Kind | Projects | Passing means |
 |------|----------|---------------|
-| The ones that pass | `passing`, `license-spellings` | Each builds, and every gate ran on it and found nothing. Each adds only what a library adds ([Getting started](02-getting-started.md)). `passing` builds its site too; `license-spellings` shows the licence gate recognising two licence names (`Apache 2.0 License`, `Go License`) |
+| The ones that pass | `passing`, `license-spellings` | Each builds, and every gate ran on it and found nothing. Each adds only what a library adds ([Getting started](02-getting-started.md)). `passing` builds its site too; `license-spellings` shows the licence gate recognising three licence names (`Apache 2.0 License`, `Go License`, and JMH's `GNU General Public License (GPL), version 2, with the Classpath exception`) |
 | [Findings](09-glossary.md#finding) | `checkstyle-finding`, `javadoc-finding`, `license-finding` and the other `*-finding` projects | Its build **failed**, on its own gate, with the message that gate prints |
-| [Setup projects](09-glossary.md#setup-project) | `setup-license-non-osi`, `setup-license-none`, `setup-license-apache`, `setup-license-go` | They built first and were installed into the invoker's test repository, so the licence projects can depend on them |
+| [Setup projects](09-glossary.md#setup-project) | `setup-license-non-osi`, `setup-license-none`, `setup-license-apache`, `setup-license-go`, `setup-license-jmh` | They built first and were installed into the invoker's test repository, so the licence projects can depend on them |
 
 `license-finding`, `license-missing-finding` and `license-spellings` depend on setup projects. To build one of them alone, name the setup projects too: `-Dinvoker.test='setup-*,license-spellings'`. Without them the build can't find its dependency, or finds one an earlier run left in `soliscode-parent-it/target/it-repo`.
 

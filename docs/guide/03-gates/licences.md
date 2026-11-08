@@ -18,6 +18,8 @@ A dependency's POM seldom writes the SPDX identifier. It writes `The Apache Lice
 
 **Since 0.1.3:** two more spellings are recognised: `Apache 2.0 License` (scala-logging uses it) as `Apache-2.0`, and `Go License` (RE2/J, which gRPC brings) as `BSD-3-Clause`, since the Go project's licence is the three-clause BSD licence. A library on 0.1.2 that depends on either fails the gate on these names: move it to 0.1.3, rather than asking for an exception.
 
+**From the next release:** JMH, the OpenJDK benchmark harness, names its licence `GNU General Public License (GPL), version 2, with the Classpath exception`. The gate recognises that name as `GPL-2.0-only`. The Classpath exception only adds permissions to the GPL, so a dependency under it may be used at least as the GPL allows. The gate's report, `THIRD-PARTY.txt`, then lists JMH under `GPL-2.0-only`, without the exception, though the exception still applies to it. Until then, a library on 0.1.3 that depends on JMH fails the gate on this name: move it to the next release when it is made, rather than asking for a [licence exception](#asking-for-an-exception).
+
 ## The lists
 
 The lists are in [soliscode-build-tools](../09-glossary.md#build-tools), under [`soliscode/license/`](../../../soliscode-build-tools/src/main/resources/soliscode/license/):
@@ -70,7 +72,7 @@ A dependency with no licence gets the name `Unknown license`, which is not on th
 
 1. Find the dependency in the `License:` lines, and check where it comes from: `mvn -B dependency:tree` shows which of your dependencies brings it.
 2. If you can do without it, or there is an alternative under an open-source licence, change your dependencies.
-3. If the licence is open source and the gate does not recognise its name (a spelling the merges do not map, such as `BSD License`), or the POM names none, ask for an exception (below).
+3. If the licence is open source and the gate does not recognise its name (a spelling the merges do not map, such as `BSD License`), or the POM names none, ask for an exception (below), unless a newer release of the parent already recognises the name (the **Since** and **From the next release** notes above): then move to that release.
 4. If the licence is not OSI-approved, no exception can let the dependency through. Only OSI-approved licences are allowed. Changing that is the owner's decision, asked for as a rule change ([A rule added, removed or changed](../07-ground-rules.md#a-rule-added-removed-or-changed)).
 
 ## Asking for an exception
