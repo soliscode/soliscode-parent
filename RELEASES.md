@@ -32,6 +32,13 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 0.1.5 — 2026-11-08
+
+Commit `6c28cb2`. Full verify: 35 child projects, all as expected.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.5` (pom) and `com.soliscode:soliscode-build-tools:0.1.5`.
+
+### Changes
 - **The Javadoc gate leaves out JMH's generated classes (T-0009).** JMH's annotation processor writes classes with no doc comments into a `jmh_generated` package beside each benchmark, under `target/generated-sources/annotations`, which the gate read as a source root: a module with JMH benchmarks in its main code failed with a `no comment` warning for each. The gate now leaves every file under a `jmh_generated` directory out of what it documents and checks (`sourceFileExcludes` `**/jmh_generated/**`). Hand-written code, and other generated code (such as SBE codecs from a root build-helper adds), is checked as before, and code that uses a generated class still resolves. The gate guard still refuses any `sourceFileExcludes` but the parent's, a second list included. A child adds nothing; a library moving onto the parent that left `jmh_generated` out of doclint itself (`-Xdoclint/package:-…jmh_generated`) removes that setting, which the guard refuses.
 
 ## 0.1.4 — 2026-11-08
