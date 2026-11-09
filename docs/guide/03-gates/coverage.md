@@ -68,6 +68,8 @@ The check reads the file JaCoCo's agent writes while the tests run. If the tests
 - you run the tests in Maven's own JVM with `-DforkCount=0`, or give `-DargLine=…` on the command line, which replaces the agent. Both are on the list of what never to do;
 - on 0.1.3 and earlier, your POM gives Surefire a plain `<argLine>` in its configuration, which replaces the agent (since 0.1.4 the build refuses it). Put extra test JVM flags in the `argLine` property instead, or write `<argLine>@{argLine} --add-opens …</argLine>`.
 
+**From the next release:** the build also refuses an `<argLine>` without `@{argLine}`, or a `<forkCount>` of 0, written with an attribute (`<argLine combine.self="override">`). On 0.1.4 and 0.1.5 these got past the check.
+
 When the check finds no data, it logs `Skipping JaCoCo execution due to missing execution data file` and passes. If you see that line in a full verify, your tests ran without the agent.
 
 ## What you cannot switch off

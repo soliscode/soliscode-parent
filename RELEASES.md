@@ -32,6 +32,9 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **The gate guard refuses a setting the parent fixes given twice in a gate's execution** (#10). Maven keeps both elements, a second one after the parent's value or one added with `combine.children="append"` on the execution's `<configuration>`, and the plugin reads the last; before this, a child could turn each gate off or demote it this way (`skip`, `haltOnFailure`, a second `compilerArgs` without ErrorProne) and the guard passed. A child that appended a fixed setting to a gate execution this way had that gate changed, and now fails at `validate` with `The <gate> gate's execution <id> repeats a setting soliscode-parent fixes there`. To fix it, remove the second element; to add to a list, put `combine.children="append"` on the list element (`<compilerArgs combine.children="append">`), not on `<configuration>`. The guard's executions `soliscode-guard` and `soliscode-guard-coverage` now run before `soliscode-enforcer` and `soliscode-coverage-minimum`. The list per execution is in `build-and-test.md`, "What a child cannot change", "A repeated setting".
+- **The gate guard refuses Surefire's `forkCount` 0 and an `argLine` without `@{argLine}` with an attribute on the element too** (#10), such as `<forkCount combine.self="override">0</forkCount>`; before this they got past it, and the tests ran without JaCoCo's agent, so the coverage check passed on no data. A child with one of these fails at `validate`; put its JVM flags after `@{argLine}`, or in the `argLine` property.
+
 ## 0.1.5 — 2026-11-08
 
 Commit `6c28cb2`. Full verify: 35 child projects, all as expected.

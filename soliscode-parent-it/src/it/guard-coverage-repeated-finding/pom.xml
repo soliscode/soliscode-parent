@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #10: a child that gets round the coverage gate with a second element, after one that repeats the
+     parent's, in each of its executions: haltOnFailure false in the check, destFile elsewhere in the agent,
+     dataFile elsewhere in the report, and skip true in the minimum's enforcer rule. Maven keeps both, and the
+     plugin reads the last, so the guard refuses a repeated setting, with a message for each execution. Its tests
+     leave a method uncovered, below its 0.90 minimum, which the check would report if it ran. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>guard-coverage-repeated-finding</artifactId>
+  <version>1</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0.90</jacoco.minimum.coverage>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <!-- in build plugins: in pluginManagement Maven merges the child's elements into the parent's one by one and
+       drops the second -->
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-prepare-agent</id>
+            <configuration>
+              <destFile>${project.build.directory}/jacoco.exec</destFile>
+              <destFile>${project.build.directory}/elsewhere.exec</destFile>
+            </configuration>
+          </execution>
+          <execution>
+            <id>soliscode-coverage-report</id>
+            <configuration>
+              <dataFile>${project.build.directory}/jacoco.exec</dataFile>
+              <dataFile>${project.build.directory}/elsewhere.exec</dataFile>
+            </configuration>
+          </execution>
+          <execution>
+            <id>soliscode-coverage-check</id>
+            <configuration>
+              <haltOnFailure>true</haltOnFailure>
+              <haltOnFailure>false</haltOnFailure>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-coverage-minimum</id>
+            <configuration>
+              <skip>false</skip>
+              <skip>true</skip>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
