@@ -70,14 +70,17 @@ Putting any of these in `MAVEN_OPTS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` or `J
 
 Some plugin settings don't turn a gate off; they make it look at less. On 0.1.3 and earlier the gate still ran and still reported success, so nobody reading the build can tell. Don't set any of these, as a property, a `-D`, or in your own plugin configuration.
 
-**Since 0.1.4:** the build fails on each of these, and on the others listed in [build-and-test.md, "What a child cannot change"](../design/reference/build-and-test.md#what-a-child-cannot-change), such as Checkstyle's inline `checkstyleRules`, Javadoc's `sourcepath` and the coverage check's `excludes`.
+**Since 0.1.4:** the build fails on each of these, and on the others listed in [build-and-test.md, "What a child cannot change"](../design/reference/build-and-test.md#what-a-child-cannot-change), such as Checkstyle's inline `checkstyleRules` and Javadoc's `sourcepath`.
 
 | Gate | Settings that narrow it |
 |------|-------------------------|
 | Checkstyle | `includes`, `excludes`, `suppressionsLocation`, `violationIgnore` |
 | The enforcer | `rulesToSkip` |
 | Javadoc | `excludePackageNames`, `skippedModules` |
+| Coverage | `includes`, `excludes` |
 | Licences | `includedTypes`, `missingLicensesFileArtifact` |
+
+**From the next release:** don't put code you write in a package with a part named `generated`, `artiogen` or `jmh_generated`. Those names belong to code generators, and the coverage check leaves those packages out ([Coverage](03-gates/coverage.md#generated-code-is-not-counted)), so your code there would not be measured. Nothing in the build stops it.
 
 Two less obvious ones, both for the licence gate: a plugin of your own that writes files under `target/license/`, and a `<build><directory>` moved outside `target/`. Either can put a licence file in front of the gate before it runs.
 

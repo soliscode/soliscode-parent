@@ -25,7 +25,7 @@
   <properties>
     <!-- JMH's own version: the parent does not manage it -->
     <jmh.version>1.37</jmh.version>
-    <!-- The generated classes count towards coverage and no test runs them; this project is about Javadoc -->
+    <!-- This project is about Javadoc (coverage-generated shows the coverage gate with JMH's classes, #11) -->
     <jacoco.minimum.coverage>0.00</jacoco.minimum.coverage>
   </properties>
 

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <!-- A child that brings its own coverage settings (#7): an older JaCoCo, a zero minimum in an execution of the
-     check's id, a plain argLine in Surefire's configuration, and jacoco.propertyName. Each gives one message. -->
+     check's id, a plain argLine in Surefire's configuration, and jacoco.propertyName. Each gives one message.
+     Changed in #11: an includes in an execution of the report's id, the report's one change, so that the guard's
+     refusal there, new in #11, has a message of its own; and a plain excludes at plugin level, which the
+     parent's list in the executions would otherwise hide from the report and the check (#11). -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -52,7 +55,20 @@
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <exclude>**/Greeter.class</exclude>
+          </excludes>
+        </configuration>
         <executions>
+          <execution>
+            <id>soliscode-coverage-report</id>
+            <configuration>
+              <includes>
+                <include>com/soliscode/it/Greeter.class</include>
+              </includes>
+            </configuration>
+          </execution>
           <execution>
             <id>soliscode-coverage-check</id>
             <configuration>

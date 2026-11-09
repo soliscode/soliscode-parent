@@ -692,6 +692,14 @@
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
+        <!-- Added in #11: a plugin-level configuration, so that the gate guard can read it in every module (an
+             expression over a configuration the module does not have evaluates to nothing and fails the rule).
+             skip is JaCoCo's own default, ${jacoco.skip}, so nothing changes; the check sets its own. The guard
+             refuses a child's includes or excludes here: since the parent's list is in the report's and the
+             check's executions, a plain list here would be lost from both rather than refused. -->
+        <configuration>
+          <skip>${jacoco.skip}</skip>
+        </configuration>
         <executions>
           <!-- Changed in #7: the id was default-prepare-agent -->
           <execution>
@@ -1250,27 +1258,34 @@
                       <regex><![CDATA[(?s)(?!.*<(destFile|propertyName|output)[ >/].*<\1[ >/]).*]]></regex>
                       <regexMessage><![CDATA[The coverage gate's execution soliscode-prepare-agent repeats a setting soliscode-parent fixes there: one of destFile, propertyName, output appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
+                    <!-- Added in #11: the plugin-level configuration, where an includes or excludes of a child's would reach the agent and, merged by position, be lost from the report and the check (build-and-test.md, "Coverage") -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(?:includes|excludes)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate was changed by this project's plugin-level configuration of jacoco-maven-plugin: soliscode-parent refuses includes and excludes there. The parent's executions already leave out the generated packages (**/generated/**, **/artiogen/**, **/jmh_generated/**). Remove this project's includes or excludes (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-coverage-report).configuration</property>
-                      <regex><![CDATA[(?s)(?=.*<dataFile>\Q${project.build.directory}/jacoco.exec\E</dataFile>).*]]></regex>
-                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-report was changed by this project's configuration of jacoco-maven-plugin: soliscode-parent fixes dataFile there, and refuses nothing else. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <!-- Changed in #11: excludes is fixed to the parent's list, generated classes only, in one list, and includes is refused, so that the report shows what the check checks (#6) -->
+                      <regex><![CDATA[(?s)(?=.*<dataFile>\Q${project.build.directory}/jacoco.exec\E</dataFile>)(?=.*<excludes>\s*<exclude>\*\*/generated/\*\*</exclude>\s*<exclude>\*\*/artiogen/\*\*</exclude>\s*<exclude>\*\*/jmh_generated/\*\*</exclude>\s*</excludes>)(?!.*<includes[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-report was changed by this project's configuration of jacoco-maven-plugin: soliscode-parent fixes dataFile and excludes (the generated packages, **/generated/**, **/artiogen/** and **/jmh_generated/**, in one list) there, and refuses includes and any other excludes. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <!-- Added in #10: Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-coverage-report).configuration</property>
-                      <regex><![CDATA[(?s)(?!.*<(dataFile)[ >/].*<\1[ >/]).*]]></regex>
-                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-report repeats a setting soliscode-parent fixes there: dataFile appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?!.*<(dataFile|excludes)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-report repeats a setting soliscode-parent fixes there: one of dataFile, excludes appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-coverage-check).configuration</property>
-                      <regex><![CDATA[(?s)(?=.*<dataFile>\Q${project.build.directory}/jacoco.exec\E</dataFile>)(?=.*<haltOnFailure>true</haltOnFailure>)(?=.*<rules>\s*<rule>\s*<element>BUNDLE</element>\s*<limits>\s*<limit>\s*<counter>LINE</counter>\s*<value>COVEREDRATIO</value>\s*<minimum>\Q${jacoco.minimum.coverage}\E</minimum>\s*</limit>\s*</limits>\s*</rule>\s*</rules>)(?!.*<(?:includes|excludes)[ >/]).*]]></regex>
-                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-check was changed by this project's configuration of jacoco-maven-plugin: soliscode-parent fixes dataFile, haltOnFailure and its one rule, at jacoco.minimum.coverage there, and refuses includes and excludes. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?=.*<dataFile>\Q${project.build.directory}/jacoco.exec\E</dataFile>)(?=.*<haltOnFailure>true</haltOnFailure>)(?=.*<rules>\s*<rule>\s*<element>BUNDLE</element>\s*<limits>\s*<limit>\s*<counter>LINE</counter>\s*<value>COVEREDRATIO</value>\s*<minimum>\Q${jacoco.minimum.coverage}\E</minimum>\s*</limit>\s*</limits>\s*</rule>\s*</rules>)(?=.*<excludes>\s*<exclude>\*\*/generated/\*\*</exclude>\s*<exclude>\*\*/artiogen/\*\*</exclude>\s*<exclude>\*\*/jmh_generated/\*\*</exclude>\s*</excludes>)(?!.*<includes[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-check was changed by this project's configuration of jacoco-maven-plugin: soliscode-parent fixes dataFile, haltOnFailure, its one rule, at jacoco.minimum.coverage, and excludes (the generated packages, **/generated/**, **/artiogen/** and **/jmh_generated/**, in one list) there, and refuses includes and any other excludes. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <!-- Added in #10: Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-coverage-check).configuration</property>
-                      <regex><![CDATA[(?s)(?!.*<(dataFile|haltOnFailure|rules)[ >/].*<\1[ >/]).*]]></regex>
-                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-check repeats a setting soliscode-parent fixes there: one of dataFile, haltOnFailure, rules appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?!.*<(dataFile|haltOnFailure|rules|excludes)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-check repeats a setting soliscode-parent fixes there: one of dataFile, haltOnFailure, rules, excludes appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-coverage-minimum).configuration</property>
@@ -1386,6 +1401,12 @@
                   <!-- literal, the file the coverage check reads, so that -Djacoco.dataFile cannot make the report
                        show other data than the gate checked (#6) -->
                   <dataFile>${project.build.directory}/jacoco.exec</dataFile>
+                  <!-- Added in #11: the check's list (below), so that the report shows what the gate checked (#6) -->
+                  <excludes>
+                    <exclude>**/generated/**</exclude>
+                    <exclude>**/artiogen/**</exclude>
+                    <exclude>**/jmh_generated/**</exclude>
+                  </excludes>
                 </configuration>
               </execution>
               <!-- Changed in #7: the id was check -->
@@ -1402,6 +1423,16 @@
                   <haltOnFailure>true</haltOnFailure>
                   <!-- literal, the file prepare-agent writes, so that -Djacoco.dataFile cannot point elsewhere -->
                   <dataFile>${project.build.directory}/jacoco.exec</dataFile>
+                  <!-- Added in #11: classes a child generates and does not write are left out: SBE's codecs
+                       (packages named generated), Artio's FIX codecs (artiogen) and JMH's classes (jmh_generated).
+                       JaCoCo matches the patterns against class files under target/classes. None of these
+                       generators adds an annotation JaCoCo's own filter skips. The gate guard holds the list to
+                       these three (build-and-test.md, "Coverage"). -->
+                  <excludes>
+                    <exclude>**/generated/**</exclude>
+                    <exclude>**/artiogen/**</exclude>
+                    <exclude>**/jmh_generated/**</exclude>
+                  </excludes>
                   <rules>
                     <rule>
                       <element>BUNDLE</element>
@@ -1715,6 +1746,12 @@
           <!-- literal, the file prepare-agent writes and the coverage check reads, so that -Djacoco.dataFile
                cannot make the site show other data than the gate checked -->
           <dataFile>${project.build.directory}/jacoco.exec</dataFile>
+          <!-- Added in #11: the coverage gate's list, so that the site shows the classes the gate checked -->
+          <excludes>
+            <exclude>**/generated/**</exclude>
+            <exclude>**/artiogen/**</exclude>
+            <exclude>**/jmh_generated/**</exclude>
+          </excludes>
         </configuration>
       </plugin>
     </plugins>
