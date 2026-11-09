@@ -133,16 +133,16 @@ The release commit goes to `origin` with the next push of `main`; the tag stays 
 
 ## Installing a release on another machine
 
-A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed, and the tag is not pushed unless the owner asks. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit d09642d` for 0.1.6):
+A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed, and the tag is not pushed unless the owner asks. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit 0f2e1cc` for 0.1.7):
 
 ```bash
 git clone git@gitlab.com:soliscode/soliscode-parent.git
 cd soliscode-parent
-git checkout d09642d
-mvn -B -Drevision=0.1.6 clean install
+git checkout 0f2e1cc
+mvn -B -Drevision=0.1.7 clean install
 ```
 
-You need read access to the repository on GitLab for the clone. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent` and `soliscode-build-tools` at `0.1.6`. Don't run `release.sh` for it: that makes a new release, `0.1.7`.
+You need read access to the repository on GitLab for the clone. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent` and `soliscode-build-tools` at `0.1.7`. Don't run `release.sh` for it: that makes a new release, `0.1.8`.
 
 ## Changing a version
 
