@@ -47,7 +47,7 @@ or keep the agent explicitly with `@{argLine}`:
 
 **Since 0.1.4:** the build refuses a Surefire `<argLine>` without `@{argLine}`, and a `<forkCount>` of 0.
 
-**From the next release:** it also refuses each of them written with an attribute, such as `<argLine combine.self="override">`.
+**Since 0.1.6:** it also refuses each of them written with an attribute, such as `<argLine combine.self="override">`.
 
 ## Don't turn a gate off
 
@@ -80,7 +80,7 @@ Some plugin settings don't turn a gate off; they make it look at less. On 0.1.3 
 | Coverage | `includes`, `excludes` |
 | Licences | `includedTypes`, `missingLicensesFileArtifact` |
 
-**From the next release:** don't put code you write in a package with a part named `generated`, `artiogen` or `jmh_generated`. Those names belong to code generators, and the coverage check leaves those packages out ([Coverage](03-gates/coverage.md#generated-code-is-not-counted)), so your code there would not be measured. Nothing in the build stops it.
+**Since 0.1.6:** don't put code you write in a package with a part named `generated`, `artiogen` or `jmh_generated`. Those names belong to code generators, and the coverage check leaves those packages out ([Coverage](03-gates/coverage.md#generated-code-is-not-counted)), so your code there would not be measured. Nothing in the build stops it.
 
 Two less obvious ones, both for the licence gate: a plugin of your own that writes files under `target/license/`, and a `<build><directory>` moved outside `target/`. Either can put a licence file in front of the gate before it runs.
 
@@ -97,7 +97,7 @@ A library moved from an older build often brings its own configuration of a plug
 - one of the settings that decides what the gate checks, in an execution with the gate's id (the ids start with `soliscode-`, except ErrorProne's, which is the compiler's `default-compile`, and Surefire's `default-test`, which the coverage gate reads). At plugin level such a setting is ignored: the parent's value in the gate's execution wins (except the enforcer's `skip` and `fail`, which the guard refuses at plugin level too);
 - a setting that narrows a gate (an `excludes`, a suppressions file), anywhere: at plugin level, in an execution, or as a property;
 - another phase for an execution with the gate's id, such as `<phase>none</phase>`, which would unbind the gate;
-- **From the next release:** a setting the parent fixes, given twice in an execution with the gate's id: a second element after one with the parent's value, or one added with `combine.children="append"` on the execution's `<configuration>`. Maven keeps both, and the plugin reads the last, so yours would replace the parent's.
+- **Since 0.1.6:** a setting the parent fixes, given twice in an execution with the gate's id: a second element after one with the parent's value, or one added with `combine.children="append"` on the execution's `<configuration>`. Maven keeps both, and the plugin reads the last, so yours would replace the parent's.
 
 The message names the gate and what to remove. The full list for each gate is in [build-and-test.md, "What a child cannot change"](../design/reference/build-and-test.md#what-a-child-cannot-change).
 
@@ -151,7 +151,7 @@ To fix it, remove your library's version, dependencies and settings for that plu
 
 Lombok also needs its own `provided` dependency, for your code to compile against its annotations.
 
-**From the next release:** put `combine.children="append"` on the list element, as here, never on the execution's `<configuration>`, where the guard refuses it if it adds a setting the parent fixes.
+**Since 0.1.6:** put `combine.children="append"` on the list element, as here, never on the execution's `<configuration>`, where the guard refuses it if it adds a setting the parent fixes.
 
 The guard cannot stop a POM that configures the guard's own executions, `soliscode-guard` and `soliscode-guard-<gate>`; that turns it off, and is against these rules like the others on this page.
 

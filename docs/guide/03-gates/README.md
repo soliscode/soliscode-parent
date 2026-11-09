@@ -15,7 +15,7 @@ Maven runs the gates at three points of the build. It stops at the first gate th
 | Phase | Gates, in the order they run | In which modules |
 |-------|------------------------------|------------------|
 | `validate`, before anything compiles | [The enforcer](enforcer.md), then the check that `jacoco.minimum.coverage` is set | Every module; the coverage setting only in a module with `src/main/java` |
-| | **Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard), before each gate. **From the next release:** first, before the enforcer too | Every module, and each gate's modules |
+| | **Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard), before each gate. **Since 0.1.6:** first, before the enforcer too | Every module, and each gate's modules |
 | | [Checkstyle](checkstyle.md) | A module with `src/main/java` or `src/test/java` |
 | | [Licences](licences.md) | A module with `src/main/java` or `src/test/java` |
 | `compile` | [ErrorProne and NullAway](errorprone-nullaway.md) | A module with an empty `.errorprone` file in its root; main sources only |
@@ -62,7 +62,7 @@ Audit done.
 [INFO] All coverage checks have been met.
 ```
 
-**From the next release:** the gate guard's `soliscode-guard` runs before `soliscode-enforcer`, and `soliscode-guard-coverage` before `soliscode-coverage-minimum`. The sample above, from just before 0.1.4, still shows the enforcer first.
+**Since 0.1.6:** the gate guard's `soliscode-guard` runs before `soliscode-enforcer`, and `soliscode-guard-coverage` before `soliscode-coverage-minimum`. The sample above, from just before 0.1.4, still shows the enforcer first.
 
 ## The gates
 
@@ -82,7 +82,7 @@ The parent fixes, in its own configuration, the switches that would skip a gate 
 
 **Since 0.1.4:** the parent also runs a [gate guard](../09-glossary.md#gate-guard) at `validate`, before each gate (in 0.1.4 and 0.1.5, after the enforcer), which fails the build when your library changes a gate through its own plugin version, plugin dependencies or plugin settings, or a setting that narrows a gate ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). A library moved from another build often brings such settings without meaning to change a gate.
 
-**From the next release:** the guard also refuses a setting the parent fixes when your POM gives it twice in a gate's execution ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)).
+**Since 0.1.6:** the guard also refuses a setting the parent fixes when your POM gives it twice in a gate's execution ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)).
 
 The gates keep every SolisCode library to one standard. A switch that one library could turn off would make that standard optional.
 

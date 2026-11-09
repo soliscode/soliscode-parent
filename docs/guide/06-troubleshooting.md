@@ -144,7 +144,7 @@ See [The enforcer](03-gates/enforcer.md).
 …
 ```
 
-**From the next release:** the guard also refuses a setting the parent fixes that appears twice in a gate's execution. Your POM can do that with a second element, such as a second `<skip>`, or with `combine.children="append"` on the execution's `<configuration>`. Maven keeps both elements, and the plugin reads the last one, yours. From `guard-javadoc-repeated-finding`, which turns the Javadoc gate off with a second `<skip>true</skip>`:
+**Since 0.1.6:** the guard also refuses a setting the parent fixes that appears twice in a gate's execution. Your POM can do that with a second element, such as a second `<skip>`, or with `combine.children="append"` on the execution's `<configuration>`. Maven keeps both elements, and the plugin reads the last one, yours. From `guard-javadoc-repeated-finding`, which turns the Javadoc gate off with a second `<skip>true</skip>`:
 
 ```
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-guard) on project guard-javadoc-repeated-finding: 
@@ -154,7 +154,7 @@ See [The enforcer](03-gates/enforcer.md).
 
 **Fix.** Remove what the message names from your POM: the plugin's `<version>` (or the property, such as `maven-checkstyle-plugin.version`), its `<dependencies>`, the setting at plugin level or in an execution with the gate's id, or the property. To run extra checks of your own, add an execution with an id of your own, with everything it needs inside it ([Ground rules](07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). If you need the gate itself changed, ask for it ([Ground rules](07-ground-rules.md#asking-for-a-change)).
 
-**From the next release:** for a repeated setting, remove the second element. If `combine.children="append"` is on `<configuration>`, remove it, or put it on the list you add to (`<compilerArgs combine.children="append">`).
+**Since 0.1.6:** for a repeated setting, remove the second element. If `combine.children="append"` is on `<configuration>`, remove it, or put it on the list you add to (`<compilerArgs combine.children="append">`).
 
 ## A Checkstyle finding
 

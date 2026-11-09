@@ -22,7 +22,7 @@ Since 0.1.4, the module's site has the same report, as "JaCoCo" in `target/site/
 
 ## Generated code is not counted
 
-**From the next release:** the check and both reports leave out the classes in any package with a part named `generated`, `artiogen` or `jmh_generated`. A library on 0.1.5 or earlier still has them counted.
+**Since 0.1.6:** the check and both reports leave out the classes in any package with a part named `generated`, `artiogen` or `jmh_generated`. A library on 0.1.5 or earlier still has them counted.
 
 Those are the packages that code generators write into: SBE's codecs (`…codec.sbe.generated`), Artio's FIX codecs (`…artiogen`) and the classes JMH writes for each benchmark (`…jmh_generated`). Your library doesn't write or test that code, so counting it would pull the ratio far below what your own code reaches. Everything else is measured as before, wherever its source is.
 
@@ -39,7 +39,7 @@ What this means for you:
 
 - **Don't put code you write in a package with one of these names.** It would not be measured. Nothing stops you, so it is on the list of what never to do ([Ground rules](../07-ground-rules.md#dont-narrow-what-a-gate-checks)).
 - **Don't add your own `excludes` for generated code.** The parent already leaves it out, and the build refuses an `excludes` of your own (below).
-- **If your minimum was set with generated classes counted**, your ratio rises from the next release. You can raise `jacoco.minimum.coverage` to what your own code reaches.
+- **If your minimum was set with generated classes counted**, your ratio rises from 0.1.6. You can raise `jacoco.minimum.coverage` to what your own code reaches.
 - **A generator that writes into another package** still has its classes counted, unless it marks them with an annotation whose name contains `Generated` and that is kept in the class file (as Immutables does, and Lombok with `lombok.addLombokGeneratedAnnotation = true`), which JaCoCo leaves out on its own. Ask for the generator's package to be added ([Asking for a change](../07-ground-rules.md#asking-for-a-change)).
 
 ## What a failure looks like
@@ -90,7 +90,7 @@ The check reads the file JaCoCo's agent writes while the tests run. If the tests
 - you run the tests in Maven's own JVM with `-DforkCount=0`, or give `-DargLine=…` on the command line, which replaces the agent. Both are on the list of what never to do;
 - on 0.1.3 and earlier, your POM gives Surefire a plain `<argLine>` in its configuration, which replaces the agent (since 0.1.4 the build refuses it). Put extra test JVM flags in the `argLine` property instead, or write `<argLine>@{argLine} --add-opens …</argLine>`.
 
-**From the next release:** the build also refuses an `<argLine>` without `@{argLine}`, or a `<forkCount>` of 0, written with an attribute (`<argLine combine.self="override">`). On 0.1.4 and 0.1.5 these got past the check.
+**Since 0.1.6:** the build also refuses an `<argLine>` without `@{argLine}`, or a `<forkCount>` of 0, written with an attribute (`<argLine combine.self="override">`). On 0.1.4 and 0.1.5 these got past the check.
 
 When the check finds no data, it logs `Skipping JaCoCo execution due to missing execution data file` and passes. If you see that line in a full verify, your tests ran without the agent.
 
@@ -100,7 +100,7 @@ The parent fixes the switch that would make the check only warn (`jacoco.haltOnF
 
 **Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard) fails the build when your library sets its own JaCoCo version, puts an `includes` or `excludes` in the check's execution or at plugin level, or a `<minimum>` of its own in the check's execution, sets `jacoco.propertyName` or `jacoco.output`, gives Surefire an `<argLine>` without `@{argLine}`, or runs the tests with `forkCount` 0 ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The executions are now called `soliscode-prepare-agent`, `soliscode-coverage-report` and `soliscode-coverage-check` (`default-prepare-agent`, `report` and `check` on 0.1.3 and earlier).
 
-**From the next release:** the guard also refuses an `includes` or an `excludes` of your own in the report's execution, `soliscode-coverage-report`, so that the report shows what the check checked, and it refuses a second `excludes` list in either. The check and the report keep the parent's list of generated packages, and nothing else.
+**Since 0.1.6:** the guard also refuses an `includes` or an `excludes` of your own in the report's execution, `soliscode-coverage-report`, so that the report shows what the check checked, and it refuses a second `excludes` list in either. The check and the report keep the parent's list of generated packages, and nothing else.
 
 ## See also
 
