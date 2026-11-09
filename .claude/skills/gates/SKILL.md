@@ -25,7 +25,7 @@ Never pass `-Dinvoker.skip`, `-DskipTests`, `-Djacoco.skip`, `-Dcheckstyle.skip`
 3. **Commands**:
 
    ```bash
-   # The full verify, from clean: the enforcer, the build-tools jar, and the forty-six child projects, each
+   # The full verify, from clean: the enforcer, the build-tools jar, and the forty-seven child projects, each
    # building against this build's parent and soliscode-build-tools. verify.sh writes its own log and,
    # when green, the record release.sh needs. About four minutes; the first run downloads plugins.
    scripts/verify.sh > <log> 2>&1; echo "exit $?"

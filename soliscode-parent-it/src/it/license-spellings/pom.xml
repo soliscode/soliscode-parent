@@ -5,7 +5,8 @@
      (installed by setup-license-apache and setup-license-go) name their licences as scala-logging and RE2/J do,
      Apache 2.0 License and Go License, which the parent's merges map to Apache-2.0 and BSD-3-Clause (#5). A third,
      license-jmh (setup-license-jmh), names its licence as JMH does, GPL version 2 with the Classpath exception,
-     which they map to GPL-2.0-only (#8). Its build passes. -->
+     which they map to GPL-2.0-only (#8). A fourth, license-oshi (setup-license-oshi), names its licence as OSHI
+     does, SPDX-License-Identifier: MIT, which they map to MIT (#12). Its build passes. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -49,6 +50,13 @@
     <dependency>
       <groupId>com.soliscode.it</groupId>
       <artifactId>license-jmh</artifactId>
+      <version>1</version>
+      <type>pom</type>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>license-oshi</artifactId>
       <version>1</version>
       <type>pom</type>
       <scope>test</scope>

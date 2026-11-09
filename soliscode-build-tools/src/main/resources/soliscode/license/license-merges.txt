@@ -17,8 +17,11 @@
 # mapped to the licence, once a dependency needs it: what the dependency may be used under is that licence and
 # more. GNU General Public License (GPL), version 2, with the Classpath exception is JMH's name (jmh-parent 1.37)
 # for SPDX GPL-2.0-only WITH Classpath-exception-2.0, so it is GPL-2.0-only (#8).
+#
+# SPDX-License-Identifier: MIT is an SPDX tag line, which names one licence by its identifier. OSHI's parent POM
+# (oshi-parent 6.8.0, which oshi-core inherits) gives it as the licence's name, with OSI's MIT page as its URL (#12).
 Apache-2.0|Apache 2|Apache 2.0|Apache 2.0 License|Apache License 2.0|Apache License Version 2.0|Apache License, Version 2.0|Apache License, version 2.0|Apache Software License - Version 2.0|Apache Software License 2.0|Apache Software License, Version 2.0|Apache-2.0 License|Apache License v2.0|ASF 2.0|ASL 2.0|The Apache License, Version 2.0|The Apache Software License, Version 2.0|The Apache Software License, version 2.0|http://www.apache.org/licenses/LICENSE-2.0|https://www.apache.org/licenses/LICENSE-2.0|http://www.apache.org/licenses/LICENSE-2.0.txt|https://www.apache.org/licenses/LICENSE-2.0.txt
-MIT|MIT License|MIT license|The MIT License|The MIT License (MIT)|MIT-License|Expat License
+MIT|MIT License|MIT license|The MIT License|The MIT License (MIT)|MIT-License|Expat License|SPDX-License-Identifier: MIT
 MIT-0|MIT No Attribution|MIT-0 License
 BSD-2-Clause|BSD 2-Clause|BSD 2-Clause License|BSD-2-Clause License|The BSD 2-Clause License|2-Clause BSD License|Simplified BSD License|The 2-Clause BSD License
 BSD-3-Clause|BSD 3-Clause|BSD 3-Clause License|BSD-3-Clause License|The BSD 3-Clause License|3-Clause BSD License|The 3-Clause BSD License|New BSD License|The New BSD License|Revised BSD License|Modified BSD License|BSD 3-clause New License|Eclipse Distribution License - v 1.0|Eclipse Distribution License v. 1.0|EDL 1.0|Go License

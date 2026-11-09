@@ -71,7 +71,7 @@ All commands run from the repository root. Detail and pitfalls are in [`build-an
 Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older.
 
 ```bash
-scripts/verify.sh                 # the full verify from clean: build-tools, then the forty-six child projects; recorded for release.sh
+scripts/verify.sh                 # the full verify from clean: build-tools, then the forty-seven child projects; recorded for release.sh
 mvn -B verify                     # the same build, unrecorded
 mvn -B -Dinvoker.test=passing verify   # one child project (the name of its directory under soliscode-parent-it/src/it/)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that depends on a setup artifact: license-finding, license-missing-finding, license-spellings
@@ -96,7 +96,7 @@ A child that inherits the parent gets each of these: each is a **gate, not an ad
 | JaCoCo `check`, line coverage at least the module's `jacoco.minimum.coverage`, classes in `generated`, `artiogen` and `jmh_generated` packages left out (#11), at `verify` | a module with `src/main/java`, which must set the property | Built, #1 (`coverage-finding`); generated classes #11 (`coverage-generated`, `coverage-generated-finding`, `guard-coverage-excludes-finding`, `guard-coverage-excludes-twice-finding`) |
 | Maven enforcer: Java 25, Maven 3.9, dependency convergence, no duplicate classes, no `system`-scope dependency (#3, since the licence gate cannot check one), and `jacoco.minimum.coverage` set where there is main code, at `validate` | every module | Built, #1 (`enforcer-finding`); the scope ban #3 (`system-scope-finding`) |
 | The gate guard: a child's own version, plugin dependency, deciding or narrowing setting of a gate, as configuration or property, fails, naming the gate, at `validate` | every module, and beside each gate's profile | Built, #7 (`guard-*-finding`, `checkstyle-own-execution`, `guard-allowed`); a fixed setting given twice #10 (`guard-*-repeated-finding`) |
-| Licences: every dependency, in every scope, under an OSI-approved licence named in its POM, by license-maven-plugin 2.6.0 `add-third-party`, with the lists from soliscode-build-tools, at `validate` | a module with `src/main/java` or `src/test/java` | Built, #3 (`license-finding`, `license-missing-finding`); the spellings `Apache 2.0 License` and `Go License` #5, JMH's GPL-2.0 with the Classpath exception #8 (`license-spellings`) |
+| Licences: every dependency, in every scope, under an OSI-approved licence named in its POM, by license-maven-plugin 2.6.0 `add-third-party`, with the lists from soliscode-build-tools, at `validate` | a module with `src/main/java` or `src/test/java` | Built, #3 (`license-finding`, `license-missing-finding`); the spellings `Apache 2.0 License` and `Go License` #5, JMH's GPL-2.0 with the Classpath exception #8, OSHI's `SPDX-License-Identifier: MIT` #12 (`license-spellings`) |
 | OWASP dependency-check, advisory, `-P dependency-check` with `NVD_API_KEY` | on request | Built, #1; not run here, since it needs the key |
 
 What a child must add itself (its `.mvn/jvm.config`, each module's `.errorprone` and `jacoco.minimum.coverage`, its own `revision`, `.flattened-pom.xml` in its `.gitignore`) is in `build-and-test.md`, "What a child adds". The child projects add exactly that.

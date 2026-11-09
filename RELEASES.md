@@ -32,6 +32,8 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **The licence gate recognises OSHI's licence name (T-0012).** `SPDX-License-Identifier: MIT`, the name `com.github.oshi:oshi-parent:6.8.0` gives OSHI's licence (`oshi-core` inherits it), an SPDX tag line naming one licence, is mapped to `MIT`. A dependency that names it no longer fails the gate; `THIRD-PARTY.txt` lists it as `MIT`. A child adds nothing.
+
 ## 0.1.6 — 2026-11-09
 
 Commit `d09642d`. Full verify: 46 child projects, all as expected.
