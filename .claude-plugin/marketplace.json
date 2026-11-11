@@ -1,6 +1,6 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "soliscode-0.1.8",
+  "name": "soliscode-main",
   "description": "The Claude Code plugin the SolisCode libraries share, released with com.soliscode:soliscode-parent. The name is soliscode-main on main and soliscode-0.1.N on the tag v0.1.N (docs/design/reference/claude-plugin.md).",
   "owner": {
     "name": "SolisCode",
