@@ -143,7 +143,7 @@ A child on `0.1-SNAPSHOT` names `soliscode-main` at `ref` `main`. The release ap
 - Adding the same marketplace name again at another tag changes nothing ("already on disk"), and a project-scope install then takes the version of the copy already there: two projects at different tags under one name both got `0.1.1`.
 - With a name per release (`soliscode-0.1.3`, `soliscode-0.1.4`), two projects install side by side, each its own version, each recorded with its project's path.
 
-Not checked: that a session registers a marketplace declared in a project's settings by itself, which Claude Code's documentation says it does once the folder is trusted. The commands below work either way.
+Checked at the release of 0.1.8, against GitLab, which serves the repository publicly since then: the two commands below, at `v0.1.8`, install the plugin `0.1.8` in a trial library, and its session hook matches a library on `0.1.8` and reports one whose `<parent>` is `0.1.7`. Not checked: that a session registers a marketplace declared in a project's settings by itself, which Claude Code's documentation says it does once the folder is trusted. The commands below work either way.
 
 **The commands** that move a person's install to the pinned release, from the child's root, then a restart:
 
@@ -163,7 +163,7 @@ They change nothing for another project. The install of the release before stays
 
 ## What a child adds to use the plugin
 
-Built (#13), for the task in each child's project that moves it onto the plugin. The first release with the plugin is the one after `0.1.7`; a child on an earlier parent moves its `<parent>` first, and takes what each release since says ([`RELEASES.md`](../../../RELEASES.md)). The child:
+Built (#13), for the task in each child's project that moves it onto the plugin. The first release with the plugin is `0.1.8`; a child on an earlier parent moves its `<parent>` first, and takes what each release since says ([`RELEASES.md`](../../../RELEASES.md)). The child:
 1. Adds to `.claude/settings.json` the marketplace and the enabled plugin ("Versions"), and removes its `hooks` block: the hooks it names are the plugin's now, and a block left in place runs a missing script, whose exit 2 refuses every edit and command.
 2. Removes its copies: `.claude/hooks/protect-generated.py` and `guard-maven-settings.py`, `.claude/review-standard.md`, `.claude/agents/code-reviewer.md` and `design-reviewer.md`, and `.claude/skills/proceed`, `commit-and-merge`, `gitlab-task` and `codex-review`. It keeps its `gates` and `release` skills and its `deny` rules.
 3. Adds `.claude/soliscode-project.md` ("The project file"), with what its removed copies held of its own: the GitLab values and labels, the documents to read, the review focus.

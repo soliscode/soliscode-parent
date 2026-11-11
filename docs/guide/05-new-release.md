@@ -11,12 +11,12 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    <parent>
      <groupId>com.soliscode</groupId>
      <artifactId>soliscode-parent</artifactId>
-     <version>0.1.7</version>
+     <version>0.1.8</version>
      <relativePath/>
    </parent>
    ```
 
-   **From the next release:** if your library uses the [plugin](09-glossary.md#plugin) for Claude Code, move its pin in `.claude/settings.json` (and the path in `AGENTS.md`) to the same release in the same commit, and install it again ([Move the pin with your parent](10-claude-code.md#move-the-pin-with-your-parent)).
+   **Since 0.1.8:** if your library uses the [plugin](09-glossary.md#plugin) for Claude Code, move its pin in `.claude/settings.json` (and the path in `AGENTS.md`) to the same release in the same commit, and install it again ([Move the pin with your parent](10-claude-code.md#move-the-pin-with-your-parent)).
 
 3. Build from clean, so that every gate sees all of your code:
 
@@ -33,6 +33,8 @@ Moving from 0.1.4 to 0.1.5: a library adds nothing. A module with JMH benchmarks
 Moving from 0.1.5 to 0.1.6: a library adds nothing, unless its POM sets an `includes` or `excludes` for the coverage report or gives a gate's setting twice, which the gate guard now refuses ([A gate was changed by your POM](06-troubleshooting.md#a-gate-was-changed-by-your-pom)). The coverage check no longer counts generated classes, so a module with SBE, Artio or JMH classes may raise its `jacoco.minimum.coverage` ([Coverage](03-gates/coverage.md#generated-code-is-not-counted)).
 
 Moving from 0.1.6 to 0.1.7: a library adds nothing. A dependency on OSHI (`com.github.oshi:oshi-core`), whose licence is named `SPDX-License-Identifier: MIT`, now passes the licence gate ([Licences](03-gates/licences.md#what-osi-approved-means-here)).
+
+Moving from 0.1.7 to 0.1.8: the build is unchanged, and a library adds nothing for it. 0.1.8 is the first release with the shared Claude Code [plugin](09-glossary.md#plugin): a library developed with Claude Code can turn it on, pinned to 0.1.8 ([Claude Code: the shared plugin](10-claude-code.md)). `-Djacoco.minimum.coverage` on the command line joins the list of what needs your approval ([Ground rules](07-ground-rules.md#dont-skip-the-tests-or-the-coverage-check)).
 
 ## Reading RELEASES.md
 
@@ -93,7 +95,7 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 
 ## A release, not 0.1-SNAPSHOT
 
-Use a release, such as `0.1.7`, in your `<parent>`.
+Use a release, such as `0.1.8`, in your `<parent>`.
 
 `0.1-SNAPSHOT` is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
 

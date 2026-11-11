@@ -277,7 +277,7 @@ Built (#1). A child that inherits the parent gets every gate. In its own reposit
    <parent>
      <groupId>com.soliscode</groupId>
      <artifactId>soliscode-parent</artifactId>
-     <version>0.1.7</version>
+     <version>0.1.8</version>
      <relativePath/>
    </parent>
    ```

@@ -2,7 +2,7 @@
 
 This guide helps you build a SolisCode library on the shared parent POM: set it up, understand what each check does, and fix a build that fails.
 
-It describes release **0.1.7** of `com.soliscode:soliscode-parent`. A change made since, not yet in a release, is marked **From the next release:** where the guide describes it. A change that came with a release is marked **Since 0.1.N:**, for a library still on an older one.
+It describes release **0.1.8** of `com.soliscode:soliscode-parent`. A change made since, not yet in a release, is marked **From the next release:** where the guide describes it. A change that came with a release is marked **Since 0.1.N:**, for a library still on an older one.
 
 ## Who it is for
 

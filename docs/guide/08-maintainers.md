@@ -109,9 +109,9 @@ The hooks start Maven, so don't commit while another build is running.
 
 A release is made only when the [project owner](09-glossary.md#owner) asks for one, or a task's acceptance list does; never just because a task merged. It is installed into `~/.m2`, recorded in `RELEASES.md` and tagged, with nothing deployed.
 
-**From the next release:** the tag also holds the Claude Code [plugin](09-glossary.md#plugin) at the release's version, and `release.sh` pushes the tag to GitLab, so that a library can pin the plugin to it. Until 1.0.0 the Maven artifacts stay in `~/.m2`; from 1.0.0 a release will also deploy them to a remote repository.
+**Since 0.1.8:** the tag also holds the Claude Code [plugin](09-glossary.md#plugin) at the release's version, and `release.sh` pushes the tag to GitLab, so that a library can pin the plugin to it. Until 1.0.0 the Maven artifacts stay in `~/.m2`; from 1.0.0 a release will also deploy them to a remote repository.
 
-1. Be on `main`, with a clean working copy (`git status --porcelain` prints nothing), and no other build running. **From the next release:** `claude` must be on the `PATH`, and `git push origin` must work without a prompt, since the script validates the plugin and pushes the tag.
+1. Be on `main`, with a clean working copy (`git status --porcelain` prints nothing), and no other build running. `claude` must be on the `PATH`, and `git push origin` must work without a prompt, since the script validates the plugin and pushes the tag.
 2. Run `scripts/verify.sh` on that tree, if it has no green record yet. `release.sh` refuses to release a tree without one.
 3. Write the release's changes, as Markdown bullets without a heading, to a file outside the repository: a file inside it leaves the working copy unclean, and `release.sh` refuses that. Start from the bullets under `## Unreleased` in `RELEASES.md`.
 4. Run:
@@ -122,7 +122,7 @@ A release is made only when the [project owner](09-glossary.md#owner) asks for o
 
    `--trailer` is optional, and may be given more than once; each adds a trailer line to the release commit. The project gives every commit its `Co-Authored-By:` line this way.
 
-The script picks the version (`0.1.N`, one past the highest `v0.1.*` tag), builds and installs it from clean with every child project run again, writes its entry in `RELEASES.md`, commits `Release 0.1.N` and tags `v0.1.N`. **From the next release:** that commit also sets the plugin's version and marketplace name to the release, a second commit, `Start 0.1-SNAPSHOT after 0.1.N`, sets them back for `main`, and the script pushes the tag. The entry it wrote for 0.1.2 begins:
+The script picks the version (`0.1.N`, one past the highest `v0.1.*` tag), builds and installs it from clean with every child project run again, writes its entry in `RELEASES.md`, commits `Release 0.1.N` and tags `v0.1.N`. Since 0.1.8, that commit also sets the plugin's version and marketplace name to the release, a second commit, `Start 0.1-SNAPSHOT after 0.1.N`, sets them back for `main`, and the script pushes the tag. The entry it wrote for 0.1.2 begins:
 
 ```markdown
 ## 0.1.2 — 2026-11-08
@@ -132,20 +132,20 @@ Commit `7735ead`. Full verify: 14 child projects, all as expected.
 Install coordinates: `com.soliscode:soliscode-parent:0.1.2` (pom) and `com.soliscode:soliscode-build-tools:0.1.2`.
 ```
 
-The release commit goes to `origin` with the next push of `main`. **From the next release:** the script pushes the tag; then the `release` skill updates the guide and README for the new release in a commit of its own, and pushes `main`. A library moves to the release by changing the version in its `<parent>` ([Moving to a new release](05-new-release.md)), and its plugin pin with it ([Claude Code](10-claude-code.md)).
+The script pushes the tag; then the `release` skill updates the guide and README for the new release in a commit of its own, and pushes `main`. A library moves to the release by changing the version in its `<parent>` ([Moving to a new release](05-new-release.md)), and its plugin pin with it ([Claude Code](10-claude-code.md)).
 
 ## Installing a release on another machine
 
-A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed, and the tag is not pushed unless the owner asks. **From the next release:** the tag is on GitLab, so you can check it out there (`git checkout v0.1.N`). To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit 0f2e1cc` for 0.1.7):
+A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit 7fedbf2` for 0.1.8):
 
 ```bash
 git clone git@gitlab.com:soliscode/soliscode-parent.git
 cd soliscode-parent
-git checkout 0f2e1cc
-mvn -B -Drevision=0.1.7 clean install
+git checkout 7fedbf2
+mvn -B -Drevision=0.1.8 clean install
 ```
 
-You need read access to the repository on GitLab for the clone. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent` and `soliscode-build-tools` at `0.1.7`. Don't run `release.sh` for it: that makes a new release, `0.1.8`.
+The repository is public: over SSH, as above, you need a GitLab key; `git clone https://gitlab.com/soliscode/soliscode-parent.git` needs no login. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent` and `soliscode-build-tools` at `0.1.8`. Don't run `release.sh` for it: that makes a new release, `0.1.9`.
 
 ## Changing a version
 

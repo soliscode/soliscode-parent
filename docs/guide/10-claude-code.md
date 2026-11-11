@@ -2,7 +2,7 @@
 
 This page helps you turn on the SolisCode plugin for Claude Code in your library, pin it to your parent's release, and move the pin when you move to a new release.
 
-**From the next release:** the plugin is new, and comes with the first release after 0.1.7. A library on 0.1.7 or earlier has no plugin to pin. Move your `<parent>` to that release first ([Moving to a new release](05-new-release.md)).
+**Since 0.1.8:** the plugin is new in 0.1.8. A library on 0.1.7 or earlier has no plugin to pin. Move your `<parent>` to 0.1.8 or later first ([Moving to a new release](05-new-release.md)).
 
 ## What the plugin is
 
@@ -72,12 +72,14 @@ You do this once, in the change that moves your library onto the plugin. Use you
    claude plugin install soliscode@soliscode-0.1.N --scope project
    ```
 
-   Then restart Claude Code. These commands were tried before the first release with the plugin, on a copy of the parent's repository served from the machine itself, under a trial tag `v0.1.3` made on that copy (the real 0.1.3 has no plugin); the GitLab address above has not been run yet. The output was:
+   Then restart Claude Code. For 0.1.8, in a trial library, they printed:
 
    ```
-   ✔ Successfully added marketplace: soliscode-0.1.3 (declared in user settings)
-   Installing plugin "soliscode@soliscode-0.1.3"...✔ Successfully installed plugin: soliscode@soliscode-0.1.3 (scope: project)
+   ✔ Successfully added marketplace: soliscode-0.1.8 (declared in user settings)
+   Installing plugin "soliscode@soliscode-0.1.8"...✔ Successfully installed plugin: soliscode@soliscode-0.1.8 (scope: project)
    ```
+
+   The parent's repository is public, so the commands need no GitLab login.
 
    "Declared in user settings" is expected: `marketplace add` also records the marketplace in your own Claude Code settings, beside the project's. The install is for this library alone (`scope: project`).
 
