@@ -23,6 +23,9 @@ build/
 hs_err_pid*
 replay_pid*
 
+# Python (the plugin's hooks and tests): bytecode would change the tree verify.sh records
+__pycache__/
+
 # Logs and runtime
 *.log
 logs/

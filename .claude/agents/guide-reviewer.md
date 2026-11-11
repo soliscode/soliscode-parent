@@ -16,7 +16,7 @@ You are the guide reviewer for soliscode-parent, the parent POM and build-tools 
 ## Read first
 
 - `.claude/skills/guide/SKILL.md`: the guide's audience, style rules, page layout and how its output samples are captured. Those rules are the bar.
-- `.claude/review-standard.md`: the format of a finding and what a review must not do.
+- `claude-plugin/review-standard.md`, the soliscode plugin's review standard: the format of a finding and what a review must not do.
 - `CLAUDE.md`, and the design document each page leans on (`docs/design/reference/build-and-test.md` for most), to check what the page says.
 - The page or pages you are given, and the pages they link to.
 

@@ -10,6 +10,8 @@ A few ways around a gate get past the parent's fixed switches, because Maven off
 
 They apply to any build whose result you report as passing: before a merge, before a release of your library, and whenever you say "the build is green". A reviewer will ask you to remove any of them.
 
+**From the next release:** if you work with Claude Code and the shared [plugin](09-glossary.md#plugin), its approval hook asks you before Claude runs a command with one of the command-line flags on this page, and shows you the rule. Approve it only if you mean to ([Claude Code: the shared plugin](10-claude-code.md)). It can't see your POM: the gate guard and the review cover what is there.
+
 ## Don't skip the tests or the coverage check
 
 The coverage gate checks the data that JaCoCo's agent writes while the tests run. With no data, it logs `Skipping JaCoCo execution due to missing execution data file.` and passes without checking anything.
@@ -22,6 +24,7 @@ The coverage gate checks the data that JaCoCo's agent writes while the tests run
 | `-Dmaven.test.failure.ignore=true` | A failing test no longer fails the build. |
 | `-DforkCount=0`, or `-DargLine=…` on the command line | The tests run without JaCoCo's agent, so coverage passes on no data. **Since 0.1.4:** the build refuses both. |
 | `-Djacoco.haltOnFailure=false` | Would make the coverage check report instead of fail. The parent fixes it, but setting it still says you meant to. |
+| `-Djacoco.minimum.coverage=…` on the command line | Lowers the line coverage your module must keep, for that build, down to `0`. **From the next release:** on the approval list, so the plugin's approval hook asks you before Claude runs it, as for the flags above. |
 
 `-DskipTests` is fine in a build that doesn't claim the gates passed, such as `mvn -B -DskipTests install` to put a module in your local repository and try something out.
 

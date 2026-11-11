@@ -1,0 +1,100 @@
+# Claude Code: the shared plugin
+
+This page helps you turn on the SolisCode plugin for Claude Code in your library, pin it to your parent's release, and move the pin when you move to a new release.
+
+**From the next release:** the plugin is new, and comes with the first release after 0.1.7. A library on 0.1.7 or earlier has no plugin to pin. Move your `<parent>` to that release first ([Moving to a new release](05-new-release.md)).
+
+## What the plugin is
+
+The SolisCode libraries are developed with [Claude Code](https://claude.com/claude-code). Each library used to keep its own copy of the same Claude Code files: the skills that run a task from the issue to the merge, the code and design reviewers, the hooks that guard the build, and the rules in `CLAUDE.md`. The copies drifted apart. Now they are one Claude Code [plugin](09-glossary.md#plugin), `soliscode`, kept in the parent's repository and released with the [parent](09-glossary.md#parent) at the same [release](09-glossary.md#release).
+
+| The plugin gives you | What it does |
+|----------------------|--------------|
+| `soliscode:proceed`, `soliscode:commit-and-merge`, `soliscode:gitlab-task`, `soliscode:codex-review` | The task workflow: you say "proceed with #12" or "commit and merge", and Claude works the GitLab issue to a merge |
+| `soliscode:code-reviewer`, `soliscode:design-reviewer` | The reviewer agents that check a design or a branch first, before the review by OpenAI's Codex |
+| Two hooks that refuse | An edit to build output (`target/`, generated sources, `.flattened-pom.xml`), and a command that could show or change your Maven settings file |
+| A hook that asks you | Before a command with a flag on the shared approval list ([Ground rules](07-ground-rules.md)), such as `-DskipTests` in a verify or `-Dcheckstyle.skip`. Claude Code shows you the command and the rule, and you approve or refuse it. A flag that only your `CLAUDE.md` lists is not asked about: that rule still holds, but nothing checks it |
+| A hook at session start | Loads the shared rules, and the path and GitLab values of your project file, and checks that the plugin's release is your parent's |
+
+Your library keeps its own `gates` and `release` skills: they build and release your library, which no other library does the same way.
+
+## Turn it on
+
+You do this once, in the change that moves your library onto the plugin. Use your parent's release wherever this page says `0.1.N`.
+
+1. **Pin the plugin** in `.claude/settings.json`, beside your `permissions`:
+
+   ```json
+   {
+     "extraKnownMarketplaces": {
+       "soliscode-0.1.N": {
+         "source": {"source": "git", "url": "https://gitlab.com/soliscode/soliscode-parent.git", "ref": "v0.1.N"}
+       }
+     },
+     "enabledPlugins": {"soliscode@soliscode-0.1.N": true}
+   }
+   ```
+
+   Keep your `deny` rules on the Maven settings file: a plugin cannot carry them. Remove the `hooks` block: those hooks are the plugin's now. A `hooks` block left behind names scripts you are about to delete, and Claude Code then refuses every edit and command, because each hook fails.
+2. **Remove your copies** of what the plugin now holds:
+
+   ```bash
+   git rm .claude/hooks/protect-generated.py .claude/hooks/guard-maven-settings.py \
+     .claude/review-standard.md .claude/agents/code-reviewer.md .claude/agents/design-reviewer.md
+   git rm -r .claude/skills/proceed .claude/skills/commit-and-merge .claude/skills/gitlab-task .claude/skills/codex-review
+   ```
+
+   Two skills with the same job would both match "proceed with #12", so the copies go in the same change.
+3. **Add your project file**, `.claude/soliscode-project.md`. The shared skills read your library's own values from it. Start from the parent's, [`.claude/soliscode-project.md`](../../.claude/soliscode-project.md), and fill each section with what your removed copies said of your library:
+
+   | Section | What goes in it |
+   |---------|-----------------|
+   | front matter | `gitlab-project: soliscode/<your-library>` and `gitlab-project-id: <its ID>` |
+   | Project | What your library is, in a sentence |
+   | Labels | Your issue labels besides `workflow::`, and when each is used |
+   | Other projects | The other SolisCode projects' GitLab paths and IDs |
+   | Decisions that are the user's | Your own examples |
+   | Design | What to read before a change, and where a task's design is written |
+   | Implement | How a bug is reproduced, what a change comes with, which documents to keep in step |
+   | Review focus | What a reviewer reads first, looks for, and may run |
+
+4. **Trim your `CLAUDE.md`** to what is your library's own: its modules, build, gates and approval list. The task rules, the review rounds and the advice on clearing the context come from the plugin's [`rules.md`](../../claude-plugin/rules.md) now. Add this paragraph near the top:
+
+   ```markdown
+   The task workflow, the reviewers and the shared rules come from the soliscode plugin (pinned in `.claude/settings.json`), whose session hook adds the rules, and the path and GitLab values of `.claude/soliscode-project.md`, to the context. If no `soliscode:` skill is available, or the shared rules are not in the context, stop and tell the user to install the plugin before doing anything else.
+   ```
+
+5. **Point `AGENTS.md` at the plugin's copy**, so that Codex reads the same review standard. The copy is the directory `~/.claude/plugins/marketplaces/soliscode-0.1.N/claude-plugin/`; name in it `review-standard.md`, `rules.md` and `agents/`, and name your own `.claude/soliscode-project.md`. The parent's [`AGENTS.md`](../../AGENTS.md) is a model, with `claude-plugin/` where yours has the directory above.
+6. **Install it.** Turning a plugin on in `.claude/settings.json` does not install it, so each person who works on the library runs, once, from the library's root:
+
+   ```bash
+   claude plugin marketplace add https://gitlab.com/soliscode/soliscode-parent.git#v0.1.N
+   claude plugin install soliscode@soliscode-0.1.N --scope project
+   ```
+
+   Then restart Claude Code. These commands were tried before the first release with the plugin, on a copy of the parent's repository served from the machine itself, under a trial tag `v0.1.3` made on that copy (the real 0.1.3 has no plugin); the GitLab address above has not been run yet. The output was:
+
+   ```
+   ✔ Successfully added marketplace: soliscode-0.1.3 (declared in user settings)
+   Installing plugin "soliscode@soliscode-0.1.3"...✔ Successfully installed plugin: soliscode@soliscode-0.1.3 (scope: project)
+   ```
+
+   "Declared in user settings" is expected: `marketplace add` also records the marketplace in your own Claude Code settings, beside the project's. The install is for this library alone (`scope: project`).
+
+## Move the pin with your parent
+
+Your parent's release appears in four places now: the `<parent>` version in your POM, and the marketplace's name, its `ref` and the enabled plugin in `.claude/settings.json`. Change all four in one commit, with the path in `AGENTS.md`, when you [move to a new release](05-new-release.md). Then run the two commands of step 6 again with the new release, and restart Claude Code.
+
+Each release has a marketplace of its own name, `soliscode-0.1.N`, so two libraries on different releases on one machine each keep their own copy, and moving one does not move the other. In each library you moved, `claude plugin uninstall soliscode@soliscode-0.1.<old> --scope project`, from its root, removes the old install; once no library on the machine names that release, `claude plugin marketplace remove soliscode-0.1.<old>` removes its copy. These two have not been run against the plugin yet.
+
+A library on `0.1-SNAPSHOT` names `soliscode-main` at `ref` `main`, and installs it with `claude plugin marketplace add https://gitlab.com/soliscode/soliscode-parent.git#main` and `claude plugin install soliscode@soliscode-main --scope project`. It stays on the commit it installed until `claude plugin marketplace update soliscode-main` and `claude plugin update soliscode@soliscode-main --scope project` fetch a newer one; then restart Claude Code ([claude-plugin.md](../design/reference/claude-plugin.md#versions-the-pin-and-the-check)).
+
+## When the versions differ
+
+At every session start, the plugin compares your parent's release with its own, and checks that `.claude/settings.json` and `AGENTS.md` name that release. If they differ, Claude Code shows you a message saying what differs and the commands to run, and Claude is told to do nothing else until you fix it. The usual cause is a `<parent>` moved without the pin, or a pin moved without running the two commands.
+
+## See also
+
+- [Moving to a new release](05-new-release.md)
+- [Ground rules and asking for changes](07-ground-rules.md): the approval list the plugin's hook asks about
+- [claude-plugin.md](../design/reference/claude-plugin.md): the plugin in full, with [what a library adds](../design/reference/claude-plugin.md#what-a-child-adds-to-use-the-plugin) and [the version check](../design/reference/claude-plugin.md#versions-the-pin-and-the-check)

@@ -130,3 +130,27 @@ The coverage gate's guard also reads Surefire's `default-test` execution, which 
 ## 6. Releases
 
 Built (#1). Both artifacts share the reactor's `${revision}`, so a release installs `soliscode-parent` and `soliscode-build-tools` at the same `0.1.N`. [build-and-test.md](../reference/build-and-test.md), "Releases", gives the procedure.
+
+## 7. The Claude Code plugin
+
+Built (#13). The Claude Code assets the SolisCode libraries share (four skills, two reviewer agents, four hooks, the review standard and the rules every `CLAUDE.md` held in common) are a Claude Code plugin, `soliscode`, in `claude-plugin/`, listed by the marketplace in `.claude-plugin/marketplace.json`. It is versioned and released with the parent: the tag `v0.1.N` covers the parent POM, soliscode-build-tools and the plugin; on the tag the plugin's version is `0.1.N` and the marketplace is named `soliscode-0.1.N`, so that projects on different releases have a copy each. On `main` the plugin has no version, and is `0.1-SNAPSHOT`, and the marketplace is `soliscode-main`.
+
+```mermaid
+graph LR
+  child[a child repository]
+  settings[its .claude/settings.json]
+  pom[its pom.xml parent version]
+  tag[tag v0.1.N of soliscode-parent]
+  plugin[the soliscode plugin]
+  hook[the session hook]
+  child -- holds --> settings
+  child -- holds --> pom
+  settings -- names the marketplace at --> tag
+  tag -- holds --> plugin
+  plugin -- runs at session start --> hook
+  hook -- compares --> pom
+```
+
+A child names the marketplace at the tag of its parent version in its checked-in `.claude/settings.json`, enables the plugin, and keeps its own values (its GitLab project and labels, what to read before a change, what a review looks for) in `.claude/soliscode-project.md`. The plugin's session hook compares the parent version in the child's `pom.xml` with the plugin's version, and on a mismatch tells Claude and the user to fix the pin before going on. This repository loads the plugin from its working copy (`claude --plugin-dir claude-plugin`), so a task that changes a gate and the skill that drives it tests both before a release. Moving each child onto the plugin is a task in that child's project.
+
+The plugin is not a Maven artifact: nothing in the build reads it, and the build of soliscode-build-tools is unchanged. [claude-plugin.md](../reference/claude-plugin.md) has the layout, what is shared and what stays each project's own, the project file, the hooks, the pin and the check, and the release steps.

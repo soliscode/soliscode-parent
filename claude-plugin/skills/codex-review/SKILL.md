@@ -1,6 +1,6 @@
 ---
 name: codex-review
-description: Review a task's design, or its branch before merging, in two stages to one standard (.claude/review-standard.md) — the stand-in (design-reviewer or code-reviewer agent, Opus at high effort) until it approves, then Codex once on the approved version, again only after changes in behaviour; verify each finding and post the rounds to the task's issue. Use for every task's design review before its code is written, and every branch review before "commit and merge".
+description: Review a task's design, or its branch before merging, in two stages to one standard (the soliscode plugin's review-standard.md and the project's review focus) — the stand-in (soliscode:design-reviewer or soliscode:code-reviewer agent, Opus at high effort) until it approves, then Codex once on the approved version, again only after changes in behaviour; verify each finding and post the rounds to the task's issue. Use for every task's design review before its code is written, and every branch review before "commit and merge".
 argument-hint: "design | code  [#N]"
 ---
 
@@ -12,19 +12,26 @@ The two reviews:
 
 | Review | When | Stand-in | Codex |
 |--------|------|----------|-------|
-| **Design** | Once the design documents for a task are written (`docs/design/`), before its code | `design-reviewer` | `codex exec` with the design reviewer's brief |
-| **Code** | Once the work is done and the gates pass, before "commit and merge" | `code-reviewer` | `codex review` |
+| **Design** | Once the design documents for a task are written (where the project file's "Design" says), before its code | `soliscode:design-reviewer` | `codex exec` with the design reviewer's brief |
+| **Code** | Once the work is done and the gates pass, before "commit and merge" | `soliscode:code-reviewer` | `codex review` |
 
-Both hold `.claude/review-standard.md`; Codex reaches it, `CLAUDE.md` and the rules through `AGENTS.md`.
+Both hold one standard: the plugin's review standard, `${CLAUDE_PLUGIN_ROOT}/review-standard.md`, and the project file's "Review focus", `.claude/soliscode-project.md`. Codex reaches them, `CLAUDE.md` and the shared rules through the project's `AGENTS.md`.
+
+**Paths in each brief.** A subagent sees neither this skill's text nor the session's context, and an agent's file is not given the plugin's path, so every brief, to the stand-in and to Codex, names these absolute paths:
+- the review standard: `${CLAUDE_PLUGIN_ROOT}/review-standard.md`;
+- the shared rules: `${CLAUDE_PLUGIN_ROOT}/rules.md`;
+- the reviewer's own brief, for Codex: `${CLAUDE_PLUGIN_ROOT}/agents/design-reviewer.md` or `code-reviewer.md`;
+- the project file: `.claude/soliscode-project.md`, at the project's root.
 
 ## Stage 1: the stand-in, until it approves
 
-Run the agent with `effort: "high"` (the agents are Opus at high effort; pass it anyway). High, not max: max-effort rounds use the token limits too fast (the user's decision).
+Run the agent (`soliscode:design-reviewer` or `soliscode:code-reviewer`) with `effort: "high"` (the agents are Opus at high effort; pass it anyway). High, not max: max-effort rounds use the token limits too fast (the user's decision).
 
 **The first round's brief** is tight, so that the reviewer does not re-derive what the task has settled. It gives:
+- the paths above;
 - the task's issue number and its acceptance criteria;
 - the cause and the fix, in a few lines;
-- the change set (`git diff main` and the untracked files for code; the files under `docs/design/` for a design), the files that matter in it, and the risks to check hard;
+- the change set (`git diff main` and the untracked files for code; the design's files for a design), the files that matter in it, and the risks to check hard;
 - what the change leaves out on purpose, and why;
 - which gates and tests are already green;
 - while another build is going, that it must not run Maven.
@@ -37,7 +44,7 @@ Verify every finding against the code or the documents before acting: a reviewer
 
 Post each round, findings and resolutions, to the task's issue (`glab issue note N`).
 
-A finding outside the task is filed as a task of its own (`gitlab-task`) and linked, on the user's ask, or where the task's acceptance list asks for it.
+A finding outside the task is filed as a task of its own (`soliscode:gitlab-task`) and linked, on the user's ask, or where the task's acceptance list asks for it.
 
 ## Stage 2: Codex, once, on the approved version
 
@@ -52,12 +59,12 @@ codex review --base main < /dev/null \
   > "<scratchpad>/codex-review-<branch>.md" 2> "<scratchpad>/codex-review-<branch>.log"
 ```
 
-Some Codex versions take no prompt with `--base` or `--uncommitted` ("cannot be used with '[PROMPT]'"), so the review standard reaches it through `AGENTS.md` alone. Its findings, and a usage-limit error, are in the transcript (standard error) as well as on standard output: read both.
+Some Codex versions take no prompt with `--base` or `--uncommitted` ("cannot be used with '[PROMPT]'"), so the review standard reaches it through `AGENTS.md` alone, which names the plugin's copy (in soliscode-parent, `claude-plugin/`; in a child, `~/.claude/plugins/marketplaces/soliscode-<release>/claude-plugin/`). Its findings, and a usage-limit error, are in the transcript (standard error) as well as on standard output: read both.
 
 **Design review.**
 
 ```bash
-codex exec "Review the design change in <files> for task #N as the brief in .claude/agents/design-reviewer.md says, and end with a verdict." \
+codex exec "Review the design change in <files> for task #N as the brief in ${CLAUDE_PLUGIN_ROOT}/agents/design-reviewer.md says, to the review standard in ${CLAUDE_PLUGIN_ROOT}/review-standard.md and the project file .claude/soliscode-project.md, and end with a verdict." \
   < /dev/null > "<scratchpad>/codex-design-<branch>.md" 2> "<scratchpad>/codex-design-<branch>.log"
 ```
 

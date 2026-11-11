@@ -6,7 +6,7 @@ It describes release **0.1.7** of `com.soliscode:soliscode-parent`. A change mad
 
 ## Who it is for
 
-- **You build or maintain a SolisCode library** (soliscode-test, soliscode-common, soliscode-quant, or a new one). Start with chapters 1 and 2, then keep chapters 3 and 6 at hand for when a build fails.
+- **You build or maintain a SolisCode library** (soliscode-test, soliscode-common, soliscode-quant, or a new one). Start with chapters 1 and 2, then keep chapters 3 and 6 at hand for when a build fails. If you work on it with Claude Code, chapter 10 sets up the shared plugin.
 - **You maintain the parent itself.** Chapter 8 is for you; it points into the design documents, which hold the full detail.
 
 You need to know Java and Maven. You don't need to know how the parent is built.
@@ -29,6 +29,7 @@ You need to know Java and Maven. You don't need to know how the parent is built.
 7. [Ground rules and asking for changes](07-ground-rules.md): what never to do, and how to ask for an exception or a new rule.
 8. [For maintainers of the parent](08-maintainers.md): building, testing and releasing the parent.
 9. [Glossary](09-glossary.md): the words this guide uses.
+10. [Claude Code: the shared plugin](10-claude-code.md): turn on the SolisCode plugin for Claude Code, and pin it to your release.
 
 ## Where the detail is
 

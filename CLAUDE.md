@@ -2,7 +2,7 @@
 
 soliscode-parent: the shared parent POM (`com.soliscode:soliscode-parent`) and build-tools jar (`com.soliscode:soliscode-build-tools`) of the SolisCode Java libraries, `soliscode-test`, `soliscode-common` and `soliscode-quant`. Every child builds with the same versions, plugins and gates, kept here in one place. The project has no Java code of its own. It replaced the old `org.soliscode:soliscode-parent` 1.0.x (Java 23, semantic-release, a CI deploy) in #1, which moved the build from soliscode-quant's root POM (the user's decision on soliscode/soliscode-quant#6). It is developed with Claude Code, with Codex reviewing; [`AGENTS.md`](AGENTS.md) points Codex at this file.
 
-Built (#1): the parent POM, the build-tools jar, the child projects that test them, the scripts and git hooks, and local releases. **Don't describe a gate or anything else as existing without checking the POMs**: each design document marks its parts Built, Partly built or Designed, and this file does the same (the user guide does not: it describes `main`, the `guide` skill says how).
+Built (#1): the parent POM, the build-tools jar, the child projects that test them, the scripts and git hooks, and local releases. Built (#13): the Claude Code plugin `soliscode` (`claude-plugin/`) and its marketplace (`.claude-plugin/`), released with the parent at the same tag. **Don't describe a gate or anything else as existing without checking the POMs**: each design document marks its parts Built, Partly built or Designed, and this file does the same (the user guide does not: it describes `main`, the `guide` skill says how).
 
 ## Where things are
 
@@ -11,73 +11,52 @@ Built (#1): the parent POM, the build-tools jar, the child projects that test th
 | [`docs/design/system/constitution.md`](docs/design/system/constitution.md) | What the project is, its goals, scope, rules and anti-patterns. **Read before changing the build**, with `architecture.md`. |
 | [`docs/design/system/architecture.md`](docs/design/system/architecture.md) | The modules, how soliscode-build-tools is built without itself, how a child uses the parent |
 | [`docs/guide/`](docs/guide/README.md) | The user guide, for people: setting a library up on the parent, each gate, fixing a failed build, and a chapter for maintainers. The `guide` skill says how it is written and kept current |
-| [`docs/design/reference/`](docs/design/reference/) | `build-and-test.md` (commands, each gate, the child projects, **what a child adds**, releases, the git hooks), `dependency-management.md` (every version, changing one) |
+| [`docs/design/reference/`](docs/design/reference/) | `build-and-test.md` (commands, each gate, the child projects, **what a child adds**, releases, the git hooks), `dependency-management.md` (every version, changing one), `claude-plugin.md` (the plugin, the pin, what a child adds to use it) |
 | [`RELEASES.md`](RELEASES.md) | The version scheme, and each release's entry; `## Unreleased` collects what tasks change for children |
 | `pom.xml` | The parent POM: every version, the gates, the profiles, the site |
 | `soliscode-build-tools/` | The jar of `soliscode/checkstyle.xml`, `soliscode/javadoc/stylesheet.css` and the licence gate's lists under `soliscode/license/` |
 | `soliscode-parent-it/` | The child projects under `src/it/`, built by the invoker: `passing`, and at least one `*-finding` per gate |
+| `claude-plugin/`, `.claude-plugin/marketplace.json` | The Claude Code plugin the SolisCode projects share: skills, reviewer agents, hooks, the review standard and the shared rules; its marketplace ([`claude-plugin.md`](docs/design/reference/claude-plugin.md)) |
+| `.claude/soliscode-project.md` | This project's values for the plugin: the GitLab project, labels, what to read, the review focus |
 
 When the docs and the POMs disagree, the POMs say what exists; fix the doc in the task that finds it, or say why not.
 
 ## Claude Code setup
 
-- **Skills** (`.claude/skills/`):
-  - `proceed`: a task from start to ready-to-merge.
-  - `commit-and-merge`.
-  - `gitlab-task`: the task workflow in full.
-  - `gates`.
-  - `codex-review`.
-  - `release`: only on the user's `/release`, or where a task's acceptance list asks for a release.
-  - `guide`: writing or updating the user guide under `docs/guide/`.
-- **Agents** (`.claude/agents/`): `design-reviewer`, `code-reviewer` and `guide-reviewer`. All are read-only, run on Opus at high effort, and review to [`.claude/review-standard.md`](.claude/review-standard.md), the standard Codex reviews to as well; `guide-reviewer` reads guide pages as a newcomer would, to the `guide` skill's rules.
-- **Reviews** (the `codex-review` skill). Every task's design is reviewed before it is built, and every branch before "commit and merge".
-  - The stand-in agent goes first, and runs again until it approves.
-  - Codex then reviews the approved version once. It reviews again only if its findings lead to changes in behaviour, which the stand-in checks first.
-  - If Codex is at its limit, the stand-in's approval is enough to merge.
-  - To spend fewer tokens: the first round gets a tight brief, later rounds resume the same reviewer on what changed since, and a documentation-only fix waits for the next round.
-  - Run the stand-ins at effort high, not max: max-effort rounds use the usage limits too fast.
-- **Hooks** (`.claude/hooks/`, set in `.claude/settings.json`): edits under `target/` and `generated-sources/` and to `.flattened-pom.xml` are refused, and so are shell commands that name both `.m2` and `settings` (in any order, with any command), print the effective settings, or refer to `~/.m2` itself or to anything in it outside `repository/` (a recursive grep, a glob, a `cd`, a `find`, an `rm`): `~/.m2/settings.xml` must not be printed, changed or removed. Commands on `~/.m2/repository/...` pass. A command that needs to mention both for another reason is refused too; rephrase it, or use the Edit tool for a file that mentions them.
-- **Settings:** `.claude/settings.json` holds only the schema, the hooks and `deny` rules. Personal allows go in `.claude/settings.local.json`. It is git-ignored, with `.claude/scheduled_tasks.lock`, `.claude/worktrees/` and `.mcp.json`.
+**Start Claude Code from the root with `claude --plugin-dir claude-plugin`.** The shared skills, the reviewer agents, the approval hook and the rules every SolisCode project shares are the Claude Code plugin `soliscode` in `claude-plugin/` (#13; [`claude-plugin.md`](docs/design/reference/claude-plugin.md)), which this repository loads from its working copy, so that a change to it is tried before a release (`/reload-plugins` picks up an edit). Its session hook adds the shared rules (`claude-plugin/rules.md`), and the path and GitLab values of the project file (`.claude/soliscode-project.md`), to the context at every start, resume, clear and compaction. **If no `soliscode:` skill is available, or the shared rules are not in the context, stop and tell the user to restart that way before doing anything else.** Where this file departs from a shared rule, this file wins.
+
+- **The plugin** (`claude-plugin/`):
+  - skills `soliscode:proceed` (a task from start to ready-to-merge), `soliscode:commit-and-merge`, `soliscode:gitlab-task` (the task workflow in full) and `soliscode:codex-review` (the reviews);
+  - agents `soliscode:design-reviewer` and `soliscode:code-reviewer`, read-only, on Opus at high effort, reviewing to `claude-plugin/review-standard.md` and the project file's "Review focus", as Codex does;
+  - hooks: the session hook (the shared rules, the project file, and here, a check that the plugin was loaded from `claude-plugin/`), the two refusing hooks below, and the approval hook, which asks the user before a command on the approval list ("The gates a child gets", below).
+- **This project's own** (`.claude/`): the skills `gates`, `release` (only on the user's `/release`, or where a task's acceptance list asks for a release) and `guide` (writing or updating the user guide under `docs/guide/`); the agent `guide-reviewer`, which reads guide pages as a newcomer would, to the `guide` skill's rules; the project file, `.claude/soliscode-project.md` (the GitLab project and labels, what to read before a change, what a review looks for here).
+- **Hooks that refuse** (`claude-plugin/hooks/`, wired in `.claude/settings.json` from the working copy, so they run without `--plugin-dir` too): edits under `target/` and `generated-sources/` and to `.flattened-pom.xml` are refused, and so are shell commands that name both `.m2` and `settings` (in any order, with any command), print the effective settings, or refer to `~/.m2` itself or to anything in it outside `repository/` (a recursive grep, a glob, a `cd`, a `find`, an `rm`): `~/.m2/settings.xml` must not be printed, changed or removed. Commands on `~/.m2/repository/...` pass. A command that needs to mention both for another reason is refused too; rephrase it, or use the Edit tool for a file that mentions them. A hook script that is moved or removed while `.claude/settings.json` names it refuses every call (its exit 2): change the settings first.
+- **Settings:** `.claude/settings.json` holds only the schema, the hooks and `deny` rules; it declares no marketplace and enables no plugin, so a released plugin is not loaded beside the working copy. Personal allows go in `.claude/settings.local.json`. It is git-ignored, with `.claude/scheduled_tasks.lock`, `.claude/worktrees/` and `.mcp.json`.
 - **Never** print or change `~/.m2/settings.xml`: it holds credentials, and Maven reads it without being told to. Never commit `.claude/settings.local.json` or `.mcp.json`.
 
 ## Tasks (GitLab issues)
 
-Tasks are issues in [`soliscode/soliscode-parent`](https://gitlab.com/soliscode/soliscode-parent/-/issues) (project ID `72688995`). GitLab is reached with `glab` only, not an MCP server, and a task lands on `main` as one squash commit.
-- **Numbering.** Issue #N is task `T-N`, padded to four digits (#7 is T-0007). Call tasks by issue number (#7) when talking to the user; the T-tag goes in titles, branch names and commit messages.
-- **Status.** Status is a `workflow::planned`, `workflow::in-progress` or `workflow::blocked` label on an open issue; done is closed. The `gitlab-task` skill has the procedure and the labels.
-
-The rules:
-- **Commit only when the user asks.** "Proceed with #N" means the `proceed` skill: do the task and stop before committing. "Commit and merge" means the `commit-and-merge` skill.
-- **One branch per task**, `T-####-<kebab-slug>` off `main`, made before the first edit, design-only tasks included, never reused. Its child tasks (GitLab Tasks under its issue) are done on it too. Only `main` is pushed (`git push origin main`).
-- **Ship the whole acceptance list.** Don't split a filed task, defer listed work to a follow-up, call it out of scope, or close with a box unticked. If it looks too large for one session, say so before starting, say what makes it large, and ask. Don't quote effort estimates. A regression the work exposes is fixed in the task.
-- **The task's title and opening paragraph say what it is.** If a later section seems to say otherwise, ask.
-- **A blocked task** (`workflow::blocked`) is not started without the user's word. Say what blocks it.
-- **Decisions that are the user's go to the user**, with a recommended option first. That includes a new managed dependency, a gate made stricter or looser, a Checkstyle rule added or removed, and a change that a child must act on when it moves to the next release (a new required property or file, a removed profile).
-- **GitLab work items are the only work tracker.** A task is an issue. A step of a task worth tracking on its own (a review round, a decision, a measurement to redo) is a child task under it, never a list in a document. Work on a task may file child tasks under it for its own steps without asking; a new task waits for the user's ask, and so does anything in a child's project.
-
-## Context
-
-Recommend clearing the context (`/clear`, or a new session) in one line of the closing report; never clear it yourself. The points:
-- after a task merges and its issue is closed, before the next task starts (the issue, this file, the skills and the docs carry what the next task needs);
-- after a release;
-- before a task in an unrelated area, even mid-session;
-- when the session has been compacted and a new task is about to start;
-- never in the middle of a task: its review rounds, its test runs and its merge belong to one context.
+Tasks are issues in [`soliscode/soliscode-parent`](https://gitlab.com/soliscode/soliscode-parent/-/issues) (project ID `72688995`). The shared rules (`claude-plugin/rules.md`) hold how tasks are numbered, labelled, branched, worked, reviewed and merged, and when to recommend clearing the context. What is this project's own:
+- **What is pushed:** `main`, and since #13, each release's tag (`v0.1.N`), which `release.sh` pushes so that a child can fetch the plugin at it.
+- **Decisions that are the user's** include a new managed dependency, a gate made stricter or looser, a Checkstyle rule added or removed, an entry added to or removed from the approval list below, and a change that a child must act on when it moves to the next release (a new required property or file, a removed profile). The project file lists them too.
+- **Anything in a child's project** (soliscode-test, soliscode-common, soliscode-quant) waits for the user's ask, the task that moves a child onto the plugin included.
 
 ## Build and test
 
 All commands run from the repository root. Detail and pitfalls are in [`build-and-test.md`](docs/design/reference/build-and-test.md); the `gates` skill says which to run. **Never run two Maven builds at once**: they share `target/` and `~/.m2`.
 
-Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older.
+Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older. Since #13 the full verify also needs `claude` (Claude Code) on the `PATH`, to validate the plugin.
 
 ```bash
-scripts/verify.sh                 # the full verify from clean: build-tools, then the forty-seven child projects; recorded for release.sh
+scripts/verify.sh                 # the full verify from clean: the plugin's tests, build-tools, then the forty-seven child projects; recorded for release.sh
 mvn -B verify                     # the same build, unrecorded
 mvn -B -Dinvoker.test=passing verify   # one child project (the name of its directory under soliscode-parent-it/src/it/)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that depends on a setup artifact: license-finding, license-missing-finding, license-spellings
 mvn -B install                    # install 0.1-SNAPSHOT of the parent and build-tools into ~/.m2, for a child to try
 mvn -B install && mvn -B site     # this project's site: the site unpacks soliscode-build-tools, so install it first
 scripts/install-git-hooks.sh      # once per clone: the pre-commit and pre-push hooks
+scripts/test-plugin.sh            # the plugin alone: validate it and run its hooks' tests (verify.sh runs it first)
+claude --plugin-dir claude-plugin # Claude Code, with the plugin from the working copy
 ```
 
 `mvn -B install` changes what every child on this machine builds with when it uses `0.1-SNAPSHOT`; a child on a release (`0.1.N`) is not affected.
@@ -101,7 +80,7 @@ A child that inherits the parent gets each of these: each is a **gate, not an ad
 
 What a child must add itself (its `.mvn/jvm.config`, each module's `.errorprone` and `jacoco.minimum.coverage`, its own `revision`, `.flattened-pom.xml` in its `.gitignore`) is in `build-and-test.md`, "What a child adds". The child projects add exactly that.
 
-Never use the following without the user's approval in the current session (approval on another task doesn't carry over), here or in a child project:
+Never use the following without the user's approval in the current session (approval on another task doesn't carry over), here or in a child project. Since #13 the plugin's approval hook asks the user, through the permission prompt, before a command that uses an entry of this list; their answer is the approval for that command, and an entry the hook cannot see (a POM's configuration, a command built from a variable) is still under the rule ([`claude-plugin.md`](docs/design/reference/claude-plugin.md), "The approval hook"):
 - `-Dinvoker.skip=true` in a verify
 - `-DskipTests` or `-Djacoco.skip=true` in a full verify (they leave the coverage check nothing to check)
 - `-Dcheckstyle.skip=true`, `-Dmaven.javadoc.skip=true`, `-Denforcer.skip=true`, even where the parent fixes them
@@ -113,6 +92,7 @@ Never use the following without the user's approval in the current session (appr
 - `-Dmaven.test.skip=true` (`-DskipTests` is fine outside a full verify, such as a child's install gate)
 - `-Dmaven.test.failure.ignore=true` in a gate
 - `-Djacoco.haltOnFailure=false`
+- `-Djacoco.minimum.coverage` on the command line, which lowers the coverage gate (added by the user's decision on #13)
 - a `<SuppressionSingleFilter>` for one file in `checkstyle.xml`
 - hand-written code in a package named `jmh_generated`, which the Javadoc gate leaves out as JMH's (#9), or in a package with a part named `generated` or `artiogen`, which the coverage gate leaves out with `jmh_generated` as generated (#11)
 
@@ -132,5 +112,6 @@ The parent has no property that turns a gate off or lowers it; don't add one. It
 - **Scripts:** Bash with `set -euo pipefail`, the Apache 2.0 header, and a usage line.
 - **Licence:** Apache 2.0 (`LICENSE.txt`).
 - **Mermaid:** no semicolons in diagrams (node text, edge labels, `Note over`); Mermaid reads `;` as a statement end.
-- **Commits:** stage explicitly (no `git add -A`, `git commit -a` or bare `git stash`), and end the message with the `Co-Authored-By:` trailer.
+- **Commits:** as the shared rules say (stage explicitly, the `Co-Authored-By:` trailer).
+- **The plugin:** a hook is Python run with `python3 -I`, never blocks on an event it cannot read, and has tests in `claude-plugin/tests/`; shared text names a shared skill or agent with its `soliscode:` prefix, and a value only one project has goes in that project's project file.
 - **What a child sees differently** (a version, a gate, a required property or file) goes under `## Unreleased` in `RELEASES.md`, and into the user guide's page for it (`docs/guide/`, the `guide` skill), in the task that changes it.

@@ -38,6 +38,10 @@ The person who owns the soliscode-parent project. The owner decides on the chang
 
 The parent POM, `com.soliscode:soliscode-parent`: the shared build every SolisCode library inherits, with its versions, plugins and gates. See [What the parent gives you](01-what-the-parent-gives-you.md).
 
+## Plugin
+
+The Claude Code plugin `soliscode`: the skills, reviewers, hooks and shared rules the SolisCode libraries use with Claude Code, kept in the parent's repository and released with the parent at the same version. A library pins it to its parent's release. See [Claude Code: the shared plugin](10-claude-code.md).
+
 ## Release
 
 A numbered version of the parent and build-tools, `0.1.N`, installed into your local Maven repository, recorded in `RELEASES.md` and tagged. A release never changes once made, so a library that names one always builds the same way. See [Moving to a new release](05-new-release.md).

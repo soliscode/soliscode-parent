@@ -16,6 +16,8 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    </parent>
    ```
 
+   **From the next release:** if your library uses the [plugin](09-glossary.md#plugin) for Claude Code, move its pin in `.claude/settings.json` (and the path in `AGENTS.md`) to the same release in the same commit, and install it again ([Move the pin with your parent](10-claude-code.md#move-the-pin-with-your-parent)).
+
 3. Build from clean, so that every gate sees all of your code:
 
    ```bash

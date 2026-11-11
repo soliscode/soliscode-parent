@@ -14,8 +14,10 @@
 # limitations under the License.
 
 # Makes a local release, 0.1.N, of the parent POM and soliscode-build-tools
-# (docs/design/reference/build-and-test.md, "release.sh"; RELEASES.md). Installs them into ~/.m2, writes its entry in RELEASES.md, commits "Release 0.1.N" and tags v0.1.N.
-# Nothing is pushed.
+# and the Claude Code plugin (docs/design/reference/build-and-test.md, "release.sh"; claude-plugin.md,
+# "Releases"; RELEASES.md). Installs the Maven artifacts into ~/.m2, writes its entry in RELEASES.md, commits "Release 0.1.N" and tags v0.1.N.
+# The plugin's manifests carry the release's version and marketplace name on the tag, and go back to
+# main's (no version, soliscode-main) in a second commit. Only the tag is pushed.
 #
 # Usage: scripts/release/release.sh --changes <file> [--trailer <line>]
 #   <file> holds the release's changes as Markdown bullets, without a heading.
@@ -56,6 +58,23 @@ source "$root/scripts/lib/records.sh"
 [[ "$(git symbolic-ref --short -q HEAD || true)" == "main" ]] || die "not on main"
 [[ -z "$(git status --porcelain)" ]] || die "the working copy is not clean (git status)"
 
+# The plugin's manifests as main has them: no version, and the marketplace soliscode-main.
+plugin_json=claude-plugin/.claude-plugin/plugin.json
+marketplace_json=.claude-plugin/marketplace.json
+python3 -I - "$plugin_json" "$marketplace_json" <<'EOF' || die "the plugin's manifests are not as main has them (claude-plugin.md, \"Releases\")"
+import json, sys
+plugin, marketplace = (json.load(open(p, encoding="utf-8")) for p in sys.argv[1:])
+problems = []
+if "version" in plugin:
+    problems.append(f"{sys.argv[1]} has a version, {plugin['version']}; on main it has none")
+if marketplace.get("name") != "soliscode-main":
+    problems.append(f"{sys.argv[2]} is named {marketplace.get('name')}; on main it is soliscode-main")
+if any("version" in e for e in marketplace.get("plugins") or []):
+    problems.append(f"{sys.argv[2]} gives the plugin a version")
+if problems:
+    sys.exit("release.sh: " + "; ".join(problems))
+EOF
+
 # 2. The version: one past the highest v0.1.<digits> tag. The old v1.0.* tags are not counted.
 last=$(git tag --list 'v0.1.*' --sort=-v:refname | grep -E '^v0\.1\.[0-9]+$' | head -1 || true)
 if [[ -z "$last" ]]; then
@@ -85,12 +104,35 @@ if grep -qE '\\Q\\E\\Q\$\{[A-Za-z]' .flattened-pom.xml; then
     die "the installed POM, .flattened-pom.xml, still holds a gate guard marker (\\Q\\E\\Q\${...}); the literal step did not run"
 fi
 
-# 5. The entry in RELEASES.md. From here, a failure restores RELEASES.md from HEAD.
+# 5. The entry in RELEASES.md, and the plugin's manifests at the release. From here, a failure restores
+# all three from HEAD.
 restore() {
-    echo "release.sh: failed; restoring RELEASES.md from HEAD" >&2
-    git checkout HEAD -- RELEASES.md
+    echo "release.sh: failed; restoring RELEASES.md and the plugin's manifests from HEAD" >&2
+    git checkout HEAD -- RELEASES.md "$plugin_json" "$marketplace_json"
 }
 trap restore ERR INT TERM
+
+python3 -I - "$plugin_json" "$marketplace_json" "$version" <<'EOF'
+import json, sys
+plugin_path, marketplace_path, version = sys.argv[1:]
+plugin = json.load(open(plugin_path, encoding="utf-8"))
+plugin["version"] = version
+open(plugin_path, "w", encoding="utf-8").write(json.dumps(plugin, indent=2, ensure_ascii=False) + "\n")
+marketplace = json.load(open(marketplace_path, encoding="utf-8"))
+marketplace["name"] = f"soliscode-{version}"
+open(marketplace_path, "w", encoding="utf-8").write(json.dumps(marketplace, indent=2, ensure_ascii=False) + "\n")
+EOF
+# The release's manifests validate with no warning, and test-plugin.sh checks that the marketplace's name
+# agrees with the plugin's version. The check below adds the one comparison nothing else makes: the parent
+# POM just installed is this version too (plugin.json's is the one written above, compared for clarity).
+scripts/test-plugin.sh
+installed=$(python3 -I -c 'import sys, xml.etree.ElementTree as ET; r = ET.parse(".flattened-pom.xml").getroot(); print(r.findtext("{http://maven.apache.org/POM/4.0.0}version") or "")')
+plugin_version=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("version", ""))' "$plugin_json")
+if [[ "$installed" != "$version" || "$plugin_version" != "$version" ]]; then
+    restore
+    trap - ERR INT TERM
+    die "the versions differ: the release is $version, the installed parent POM $installed, the plugin $plugin_version"
+fi
 
 python3 -I - "$root/RELEASES.md" "$changes" "$version" "$(date +%Y-%m-%d)" "$short" "$projects" <<'EOF'
 import re, sys
@@ -120,7 +162,7 @@ open(path, "w", encoding="utf-8").write(text.rstrip("\n") + "\n")
 EOF
 
 # 6. Commit and tag, locally.
-git add RELEASES.md
+git add RELEASES.md "$plugin_json" "$marketplace_json"
 if [[ -n "$trailers" ]]; then
     git commit -q -m "Release $version" -m "$trailers"
 else
@@ -131,4 +173,19 @@ release_commit=$(git rev-parse HEAD)
 if ! git tag -a "$tag" -m "Release $version" "$release_commit"; then
     die "the release commit is made, but tagging failed. Tag it by hand: git tag -a $tag -m \"Release $version\" $release_commit"
 fi
-echo "release.sh: released $version (commit $(git rev-parse --short HEAD), tag $tag), built from $commit. Nothing pushed."
+
+# 7. main goes on as 0.1-SNAPSHOT: the plugin's manifests as they were before the release.
+git show "$commit:$plugin_json" > "$plugin_json"
+git show "$commit:$marketplace_json" > "$marketplace_json"
+git add "$plugin_json" "$marketplace_json"
+start="Start 0.1-SNAPSHOT after $version"
+if ! { if [[ -n "$trailers" ]]; then git commit -q -m "$start" -m "$trailers"; else git commit -q -m "$start"; fi; }; then
+    die "$tag is made, but the commit that takes main back to 0.1-SNAPSHOT failed. Make it by hand: git show $commit:$plugin_json > $plugin_json && git show $commit:$marketplace_json > $marketplace_json && git add $plugin_json $marketplace_json && git commit -m \"$start\"; then push the tag: git push origin refs/tags/$tag"
+fi
+
+# 8. Push the tag alone, so that a child can fetch the plugin at it. The two commits reach origin with
+# the next push of main.
+if ! git push origin "refs/tags/$tag"; then
+    die "$version is released and main is back at 0.1-SNAPSHOT, but pushing the tag failed. Push it by hand: git push origin refs/tags/$tag"
+fi
+echo "release.sh: released $version (commit $(git rev-parse --short "$release_commit"), tag $tag, pushed), built from $commit; main is back at 0.1-SNAPSHOT ($(git rev-parse --short HEAD))."

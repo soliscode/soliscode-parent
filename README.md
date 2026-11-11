@@ -2,7 +2,7 @@
 
 The shared build of the SolisCode Java libraries: a parent POM, `com.soliscode:soliscode-parent`, and the jar of files its gates read, `com.soliscode:soliscode-build-tools`. A library that inherits the parent builds with Java 25, the same plugin and library versions as the others, and every gate: Checkstyle, Javadoc, ErrorProne and NullAway, a coverage check, the Maven enforcer, and a licence check.
 
-Releases are local: `0.1.N`, installed into `~/.m2` ([RELEASES.md](RELEASES.md)).
+Releases are local: `0.1.N`, installed into `~/.m2` ([RELEASES.md](RELEASES.md)). From the next release, each release's tag also holds the Claude Code plugin the SolisCode libraries share, `soliscode`, and is pushed to GitLab so a library can pin the plugin to it ([Claude Code: the shared plugin](docs/guide/10-claude-code.md)).
 
 **New here? Read the [user guide](docs/guide/README.md)**: how to put a library on the parent, what each check does, and how to fix a build that fails.
 

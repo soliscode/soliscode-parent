@@ -22,6 +22,7 @@ description: Write or update the user guide under docs/guide/ — the Markdown g
 | `07-ground-rules.md` | 7. Ground rules and asking for changes |
 | `08-maintainers.md` | 8. For maintainers of the parent |
 | `09-glossary.md` | 9. Glossary |
+| `10-claude-code.md` | 10. Claude Code: the shared plugin (turning it on in a library, the pin, moving it) |
 
 ## How to write it
 

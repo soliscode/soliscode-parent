@@ -1,21 +1,43 @@
 """Change a task issue's description without touching anything else in it.
 
-Run from the repository root:
+Run from the project's root, whose .claude/soliscode-project.md names the GitLab project
+(its front matter's "gitlab-project"):
 
-  python3 -I .claude/skills/gitlab-task/scripts/issue_body.py show <N>
+  python3 -I issue_body.py show <N>
       print the description
-  python3 -I .claude/skills/gitlab-task/scripts/issue_body.py tick <N>
+  python3 -I issue_body.py tick <N>
       tick every acceptance box ("- [ ]" to "- [x]"); print how many
-  python3 -I .claude/skills/gitlab-task/scripts/issue_body.py outcome <N> <file>
+  python3 -I issue_body.py outcome <N> <file>
       append the file's text as the closing "Outcome" paragraph
 
+The script is the soliscode plugin's, at ${CLAUDE_PLUGIN_ROOT}/skills/gitlab-task/scripts/issue_body.py.
 Only "- [ ]" becomes "- [x]", inside code blocks too; every other byte stays. Uses glab's stored login.
 """
 import json
+import os
 import subprocess
 import sys
+import urllib.parse
 
-PROJECT = "soliscode%2Fsoliscode-parent"
+PROJECT_FILE = os.path.join(".claude", "soliscode-project.md")
+
+
+def gitlab_project() -> str:
+    """The URL-encoded GitLab project path from the project file's front matter."""
+    try:
+        with open(PROJECT_FILE, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        sys.exit(f"issue_body.py: no {PROJECT_FILE} here; run it from the project's root")
+    if not lines or lines[0].strip() != "---":
+        sys.exit(f"issue_body.py: {PROJECT_FILE} has no front matter")
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        key, _, value = line.partition(":")
+        if key.strip() == "gitlab-project" and value.strip():
+            return urllib.parse.quote(value.strip(), safe="")
+    sys.exit(f"issue_body.py: {PROJECT_FILE} names no gitlab-project")
 
 
 def glab(*args: str) -> str:
@@ -26,11 +48,11 @@ def glab(*args: str) -> str:
 
 
 def description(n: str) -> str:
-    return json.loads(glab(f"projects/{PROJECT}/issues/{n}"))["description"] or ""
+    return json.loads(glab(f"projects/{gitlab_project()}/issues/{n}"))["description"] or ""
 
 
 def put(n: str, text: str) -> None:
-    glab("-X", "PUT", f"projects/{PROJECT}/issues/{n}", "-f", f"description={text}")
+    glab("-X", "PUT", f"projects/{gitlab_project()}/issues/{n}", "-f", f"description={text}")
 
 
 def main() -> None:

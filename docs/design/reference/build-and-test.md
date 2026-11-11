@@ -6,6 +6,7 @@ How to build and test this project, what each gate a child gets is, what a child
 
 - Maven 3.9 or later.
 - Built (#1): JDK 25 on the `PATH`, with no toolchains entry. The enforcer refuses an older JDK or Maven, here and in every child.
+- Built (#13): `claude` (Claude Code) on the `PATH`, for the full verify, which validates the Claude Code plugin first, and for a release. Python 3.10 or later, for the scripts and the plugin's hooks.
 - Never print or change `~/.m2/settings.xml`. It holds credentials, and Maven reads it without being told to.
 
 ## Commands
@@ -20,6 +21,8 @@ mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that depends on a
 mvn -B install                          # install 0.1-SNAPSHOT of the parent and build-tools into ~/.m2
 mvn -B site                             # this project's site, once soliscode-build-tools is installed
 scripts/install-git-hooks.sh            # once per clone
+scripts/test-plugin.sh                  # the Claude Code plugin alone: validate it, run its hooks' tests (#13)
+claude --plugin-dir claude-plugin       # Claude Code with the plugin from the working copy (#13)
 ```
 
 `mvn -B install` changes what every child on this machine builds with when it uses `0.1-SNAPSHOT`. A child on a release (`0.1.N`) is not affected. The full verify takes about four minutes; the first run on a machine downloads the plugins the child projects use.
@@ -262,7 +265,7 @@ Advisory, on request: `NVD_API_KEY=<key> mvn -B -P dependency-check -DskipTests 
 
 ### Flags never to use
 
-Without the user's approval in the current session, here or in a child: `-Dinvoker.skip=true` in a verify, `-DskipTests` or `-Djacoco.skip=true` in a full verify, `-Dcheckstyle.skip=true`, `-Dmaven.javadoc.skip=true`, `-Denforcer.skip=true` (fixed in the gates, but never used), a property, `-D` or plugin configuration that narrows a gate (Checkstyle's `includes`, `excludes`, `suppressionsLocation`, `violationIgnore`; the enforcer's `rulesToSkip`; Javadoc's `excludePackageNames`, `skippedModules`; the licence plugin's `includedTypes`, `missingLicensesFileArtifact`, or a licence list or exception of the child's own), a plugin of a child's own that writes under `target/license/`, or a `<build><directory>` outside `target/`, a `system`-scope dependency, `-P '!error-prone'`, `'!checkstyle-main'`, `'!checkstyle-test'`, `'!coverage'`, `'!license-main'` or `'!license-test'`, or an ErrorProne option that turns a check off or demotes it, `-DforkCount=0`, a command-line `-DargLine`, `-Denforcer.rules`, `-Denforcer.skipRules` or `-Drules` (the gate guard refuses each since #7), a version, plugin dependency or setting of a gate's plugin in a child or an execution of a gate's id (refused by the guard since #7), a child's configuration of the guard's own executions, `-Dmaven.test.skip=true`, `-Dmaven.test.failure.ignore=true` in a gate, `-Djacoco.haltOnFailure=false`, a `<SuppressionSingleFilter>` for one file in `checkstyle.xml`, hand-written code in a package named `jmh_generated`, which the Javadoc gate leaves out as JMH's (#9; no rule refuses it, by the user's decision), and hand-written code in a package with a part named `generated`, `artiogen` or `jmh_generated`, which the coverage gate leaves out as generated (#11; no rule refuses it). `-DskipTests` is fine for a child's install gate. The parent has no property that demotes a check, and none is added.
+Without the user's approval in the current session, here or in a child: `-Dinvoker.skip=true` in a verify, `-DskipTests` or `-Djacoco.skip=true` in a full verify, `-Dcheckstyle.skip=true`, `-Dmaven.javadoc.skip=true`, `-Denforcer.skip=true` (fixed in the gates, but never used), a property, `-D` or plugin configuration that narrows a gate (Checkstyle's `includes`, `excludes`, `suppressionsLocation`, `violationIgnore`; the enforcer's `rulesToSkip`; Javadoc's `excludePackageNames`, `skippedModules`; the licence plugin's `includedTypes`, `missingLicensesFileArtifact`, or a licence list or exception of the child's own), a plugin of a child's own that writes under `target/license/`, or a `<build><directory>` outside `target/`, a `system`-scope dependency, `-P '!error-prone'`, `'!checkstyle-main'`, `'!checkstyle-test'`, `'!coverage'`, `'!license-main'` or `'!license-test'`, or an ErrorProne option that turns a check off or demotes it, `-DforkCount=0`, a command-line `-DargLine`, `-Denforcer.rules`, `-Denforcer.skipRules` or `-Drules` (the gate guard refuses each since #7), a version, plugin dependency or setting of a gate's plugin in a child or an execution of a gate's id (refused by the guard since #7), a child's configuration of the guard's own executions, `-Dmaven.test.skip=true`, `-Dmaven.test.failure.ignore=true` in a gate, `-Djacoco.haltOnFailure=false`, a `<SuppressionSingleFilter>` for one file in `checkstyle.xml`, hand-written code in a package named `jmh_generated`, which the Javadoc gate leaves out as JMH's (#9; no rule refuses it, by the user's decision), and hand-written code in a package with a part named `generated`, `artiogen` or `jmh_generated`, which the coverage gate leaves out as generated (#11; no rule refuses it), and `-Djacoco.minimum.coverage` on the command line, which lowers the coverage gate (added by the user's decision on #13). `-DskipTests` is fine for a child's install gate. The parent has no property that demotes a check, and none is added. Built (#13): the Claude Code plugin's approval hook asks the user before a command that uses one of these, and the user's answer is the approval for that command ([claude-plugin.md](claude-plugin.md), "The approval hook").
 
 ## What a child adds
 
@@ -306,6 +309,8 @@ Extra JVM flags for a child's tests (an `--add-opens`, say) go in the `argLine` 
 
 What a child does not add: the Checkstyle rules, the Javadoc stylesheet, plugin versions, `maven.compiler.release`, or any Surefire, Javadoc or JaCoCo configuration.
 
+For Claude Code, a child that uses the shared plugin (Built, #13) adds what [claude-plugin.md](claude-plugin.md), "What a child adds to use the plugin", lists: the marketplace pinned to its parent's release in `.claude/settings.json`, `.claude/soliscode-project.md`, and its trimmed `CLAUDE.md` and `AGENTS.md`. The build does not need it.
+
 ## Tests in a child
 
 Built (#1), inherited from soliscode-quant: Surefire 3.6.1 with the JUnit 5 tree reporter 2.2.0 (which works with JUnit 6) runs the classes named `**/*Test.java` and no others; JUnit runs no abstract class. So a test class ends in `Test`, an abstract base class of tests that ends in `Test` begins with `Abstract`, and a helper that is not a test does not end in `Test`. A test method has a plain camelCase name, with the readable sentence in `@DisplayName` (Built, #2: "Method names, in test code too", above).
@@ -316,7 +321,7 @@ Built (#1). The version scheme is in [RELEASES.md](../../../RELEASES.md). The re
 
 ### The record of a green build
 
-`scripts/verify.sh` takes no arguments. It refuses to run if `MAVEN_ARGS` is set, since Maven would add it to the build, or if `MAVEN_OPTS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` or `JDK_JAVA_OPTIONS` sets a property, which the JVM would pass to Maven; `release.sh` refuses the same. The invoker's skip settings are literal in `soliscode-parent-it`, so `invoker.skip` skips no child project by any route. It runs the full verify from clean, `mvn -B clean verify`, with its log in `$(git rev-parse --git-common-dir)/soliscode/verify.log` (outside `target/`, which the `clean` deletes), and, if the build is green, records it:
+`scripts/verify.sh` takes no arguments. It refuses to run if `MAVEN_ARGS` is set, since Maven would add it to the build, or if `MAVEN_OPTS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` or `JDK_JAVA_OPTIONS` sets a property, which the JVM would pass to Maven; `release.sh` refuses the same. The invoker's skip settings are literal in `soliscode-parent-it`, so `invoker.skip` skips no child project by any route. It runs the Claude Code plugin's tests first, `scripts/test-plugin.sh` (#13; [claude-plugin.md](claude-plugin.md), "Tests"), and then the full verify from clean, `mvn -B clean verify`, both with their log in `$(git rev-parse --git-common-dir)/soliscode/verify.log` (outside `target/`, which the `clean` deletes), and, if the build is green, records it:
 - **Key:** the tree of the working copy when the build started: every tracked file, and every untracked file `.gitignore` does not exclude. The script names it with `git write-tree` from a temporary index (`git read-tree HEAD`, then `git add -A`), so the real index is not touched.
 - **Where:** `$(git rev-parse --git-common-dir)/soliscode/verified/<tree>`, inside `.git`: local to the clone, shared by its worktrees, never committed.
 - **What:** the date, the commit `HEAD` was at, and the number of child projects. A build is recorded only if every child project under `soliscode-parent-it/src/it/` has a `BUILD-<project>.xml` with `result="success"`: a project that did not run, or did not behave as expected, leaves nothing recorded.
@@ -327,14 +332,17 @@ A branch's green verify counts for its squash merge on `main` when the merge's t
 ### `release.sh`
 
 `scripts/release/release.sh --changes <file> [--trailer <line>]...`. `<file>` holds the release's changes as bullets, in the entry format's style, without a heading; the script adds `### Changes`, and refuses a file with a heading line. It runs with `set -euo pipefail`:
-1. Refuses unless it runs on `main` with a clean working copy (`git status --porcelain` empty), and `<file>` exists and is not empty.
+1. Refuses unless it runs on `main` with a clean working copy (`git status --porcelain` empty), and `<file>` exists and is not empty. Since #13, refuses too unless the plugin's manifests are as `main` has them: `plugin.json` with no `version`, the marketplace named `soliscode-main`, giving the plugin no version.
 2. Finds the version: `0.1.N`, one past the highest tag of the form `v0.1.<digits>`, or `0.1.1` if there is none. The old `v1.0.*` tags are not counted. Refuses if `v0.1.N` exists.
 3. Refuses unless a record of a green build exists for `HEAD`'s tree, and says to run `scripts/verify.sh`.
 4. Builds and installs the release from clean: `mvn -B -Drevision=0.1.N clean install`. The child projects run again, against `0.1.N`, so the artifacts installed are the ones just tested. If the build fails, nothing has been written but `target/` and perhaps some of the release's artifacts in `~/.m2`, which a re-run overwrites.
 5. Writes the release's entry to `RELEASES.md`: the version and date, `HEAD`'s commit, the number of child projects from the record, the install coordinates, and `### Changes` followed by the contents of `<file>`. The entry takes the place of the `## Unreleased` section's contents (up to the next `## ` heading or the end), and an empty `## Unreleased` stays above it, so the next tasks' changes go there and entries stay newest first; without an `## Unreleased`, the entry goes above the newest release's entry. The line "No release has been made yet." is removed.
-6. Commits `RELEASES.md` alone as `Release 0.1.N`, with the `--trailer` lines given (each `--trailer <line>` adds one line to the commit's trailer paragraph; the `release` skill passes the session's `Co-Authored-By:`), through the pre-commit hook, which runs no Maven for it; then tags that commit `v0.1.N`, annotated. Nothing is pushed.
+   Since #13, it also writes the plugin's version, `0.1.N`, into `claude-plugin/.claude-plugin/plugin.json` and the marketplace's name, `soliscode-0.1.N`, into `.claude-plugin/marketplace.json`, runs `scripts/test-plugin.sh` on them (validation with no warning allowed, and the name agreeing with the version), and refuses the release unless the plugin's version and the installed parent POM's (`.flattened-pom.xml`) are both `0.1.N`.
+6. Commits `RELEASES.md` and, since #13, the two manifests as `Release 0.1.N`, with the `--trailer` lines given (each `--trailer <line>` adds one line to the commit's trailer paragraph; the `release` skill passes the session's `Co-Authored-By:`), through the pre-commit hook, which runs no Maven for it; then tags that commit `v0.1.N`, annotated.
+7. Built (#13): commits the two manifests again as they were at the commit it built, as `Start 0.1-SNAPSHOT after 0.1.N`, with the same trailers, so `main` goes on with no plugin version and the marketplace `soliscode-main`.
+8. Built (#13): pushes the tag alone, `git push origin refs/tags/v0.1.N`, so that a child can fetch the plugin at it. The two commits reach GitLab with the next push of `main`, which the `release` skill makes after the guide's commit. The pre-push hook checks only `main`.
 
-Failures: if step 5 or the commit fails, or the script is interrupted then, a trap restores `RELEASES.md` from `HEAD`, so a re-run starts clean. If the tag fails after the commit, the script prints the `git tag -a` command to run by hand.
+Failures: if step 5 or the commit fails, or the script is interrupted then, a trap restores `RELEASES.md` and, since #13, the two manifests from `HEAD`, so a re-run starts clean. If the tag fails after the commit, the script prints the `git tag -a` command to run by hand; if step 7 or 8 fails, the tag exists, a re-run refuses it, and the script prints the commands for what is left.
 
 ## Git hooks
 
@@ -360,4 +368,4 @@ Every full verify builds the site of the child project `passing` and checks thre
 ## What the build does not have
 
 - No CI pipeline (`.gitlab-ci.yml`): the gates run locally (constitution section 4.2).
-- No deployment to a remote repository and no signing: releases are installed in `~/.m2` only.
+- No deployment to a remote repository and no signing: before 1.0.0 the Maven artifacts are installed in `~/.m2` only, and only the release's tag is pushed (#13). From 1.0.0 a release also deploys them to a remote repository (the user's decision on #13), which is a task of its own.

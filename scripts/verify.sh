@@ -14,7 +14,8 @@
 # limitations under the License.
 
 # The full verify, from clean, and the record of it that release.sh needs
-# (docs/design/reference/build-and-test.md, "The record of a green build").
+# (docs/design/reference/build-and-test.md, "The record of a green build"). The Claude Code plugin's
+# tests run first (scripts/test-plugin.sh), so the record stands for the plugin too.
 #
 # Usage: scripts/verify.sh        (no arguments)
 
@@ -39,9 +40,14 @@ log="$records/verify.log"
 
 tree=$(working_tree)
 commit=$(git rev-parse HEAD)
-echo "verify.sh: mvn -B clean verify, for tree $tree (HEAD $commit); log in $log"
+echo "verify.sh: the plugin's tests, then mvn -B clean verify, for tree $tree (HEAD $commit); log in $log"
 
-if ! mvn -B clean verify > "$log" 2>&1; then
+if ! "$root/scripts/test-plugin.sh" > "$log" 2>&1; then
+    cat "$log" >&2
+    die "the plugin's tests failed; nothing recorded. Log: $log"
+fi
+
+if ! mvn -B clean verify >> "$log" 2>&1; then
     grep -E '\[ERROR\]|The build exited|FAILED' "$log" | head -30 >&2 || true
     die "the build failed; nothing recorded. Log: $log"
 fi
