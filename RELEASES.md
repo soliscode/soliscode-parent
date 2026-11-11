@@ -33,6 +33,13 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 0.1.8 — 2026-11-11
+
+Commit `7fedbf2`. Full verify: 47 child projects, all as expected.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.8` (pom) and `com.soliscode:soliscode-build-tools:0.1.8`.
+
+### Changes
 - **The Claude Code skills, reviewers, hooks and shared rules come as a plugin, `soliscode`, released with the parent (T-0013).** The tag of each release from this one on holds the plugin at the release's version, in a marketplace named `soliscode-<release>`. A library turns it on in the task that moves it onto the plugin: in `.claude/settings.json` it names the marketplace `soliscode-<release>` (a `git` source, `https://gitlab.com/soliscode/soliscode-parent.git`, at `ref` `v<release>`) and enables `soliscode@soliscode-<release>`, and removes its `hooks` block; it removes its copies of `protect-generated.py`, `guard-maven-settings.py`, `review-standard.md`, the `code-reviewer` and `design-reviewer` agents and the `proceed`, `commit-and-merge`, `gitlab-task` and `codex-review` skills; it adds `.claude/soliscode-project.md` with its GitLab project, labels, documents to read and review focus; it trims its `CLAUDE.md` to what is its own and points its `AGENTS.md` at the plugin's copy; and each person runs `claude plugin marketplace add https://gitlab.com/soliscode/soliscode-parent.git#v<release>` and `claude plugin install soliscode@soliscode-<release> --scope project` once. From then on, the `<parent>` version and the plugin pin move together, in one commit; the plugin's session hook says so when they differ. The plugin also brings a hook that asks the user before a command on the approval list (`-DskipTests` in a verify, `-Dcheckstyle.skip`, a gate's profile turned off, and the rest), and `-Djacoco.minimum.coverage` on the command line joins that list. The build is unchanged: a library that does not turn the plugin on builds as before. The user guide's page [Claude Code: the shared plugin](docs/guide/10-claude-code.md) walks through it.
 
 ## 0.1.7 — 2026-11-09
