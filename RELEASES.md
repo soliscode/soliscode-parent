@@ -33,6 +33,8 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **The plugin's session hook reports a plugin loaded from a working copy of soliscode-parent (T-0014).** A child whose `soliscode` plugin comes from a clone of this repository, by `--plugin-dir <clone>/claude-plugin` or because a clone on the same machine was set up for the Claude desktop app and took the marketplace name `soliscode-main` (one per user, the one added last wins), is told it does not match: to start Claude Code without `--plugin-dir`, or else to run the two install commands again. A child on a release from GitLab is not affected. The user guide's Claude Code page also says how to use the plugin in the desktop app: nothing new for a child on a release.
+
 ## 0.1.8 — 2026-11-11
 
 Commit `7fedbf2`. Full verify: 47 child projects, all as expected.

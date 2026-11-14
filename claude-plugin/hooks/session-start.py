@@ -7,7 +7,10 @@ check", says what is compared:
   plugin's version (plugin.json's "version", or 0.1-SNAPSHOT without one), and the marketplace its
   .claude/settings.json and AGENTS.md name against soliscode-<version> (soliscode-main at ref main for
   0.1-SNAPSHOT, at ref v<version> otherwise);
-- in soliscode-parent itself: that the plugin was loaded from the working copy's claude-plugin/.
+- in soliscode-parent itself: that the plugin was loaded from the working copy's claude-plugin/, and,
+  at startup, that a session in a git worktree did not get the plugin of the clone it was made from;
+- in a child: also that the plugin is not a soliscode-parent working copy's (by --plugin-dir, or by a
+  clone's desktop setup that took the marketplace name soliscode-main).
 A mismatch is put first in the context, with an instruction to tell the user and do nothing else
 until it is fixed, and shown to the user as a message. The hook never fails a session start.
 """
@@ -26,7 +29,7 @@ def read(path: str) -> str | None:
     try:
         with open(path, encoding="utf-8") as f:
             return f.read()
-    except OSError:
+    except (OSError, ValueError):  # a missing file, or one that is not UTF-8 (or a path with a NUL)
         return None
 
 
@@ -90,6 +93,95 @@ def commands(version: str) -> str:
             f"`claude plugin install soliscode@{name} --scope project`, and restart Claude Code")
 
 
+def working_copy(plugin_root: str) -> str | None:
+    """The soliscode-parent working copy whose claude-plugin/ is the plugin's root, if it is one.
+
+    A root under plugins/cache/ or plugins/marketplaces/ is an install, never a working copy: a git
+    marketplace's clone (~/.claude/plugins/marketplaces/soliscode-0.1.N/) has this repository's pom.xml
+    beside claude-plugin/ too.
+    """
+    root = os.path.realpath(plugin_root)
+    if marketplace_of(plugin_root) or marketplace_of(root):  # as given, and resolved: ~/.claude/plugins may be a link
+        return None
+    clone = os.path.dirname(root)
+    coords = coordinates(clone)
+    if coords and coords[0] == "com.soliscode" and coords[1] == "soliscode-parent":
+        return clone
+    return None
+
+
+def marketplace_of(plugin_root: str) -> str | None:
+    """The marketplace named in a root under plugins/cache/<marketplace>/ or plugins/marketplaces/<marketplace>/."""
+    parts = os.path.normpath(plugin_root).split(os.sep)
+    for i in range(len(parts) - 2):
+        if parts[i] == "plugins" and parts[i + 1] in ("cache", "marketplaces"):
+            return parts[i + 2]
+    return None
+
+
+def linked_worktree(workspace: str, clone: str) -> bool:
+    """Whether the git checkout holding <workspace> is a linked worktree of <clone>.
+
+    The nearest .git at or above the workspace is a file whose gitdir: (absolute, or relative to the
+    file's directory, as git's worktree.useRelativePaths writes it) lies under <clone>/.git/worktrees/.
+    """
+    d = os.path.realpath(workspace)
+    while True:
+        dot_git = os.path.join(d, ".git")
+        if os.path.isdir(dot_git):
+            return False
+        if os.path.isfile(dot_git):
+            m = re.search(r"^\s*gitdir:\s*(.+?)\s*$", read(dot_git) or "", re.M)
+            if not m:
+                return False
+            gitdir = os.path.realpath(os.path.join(d, m.group(1)))  # join keeps an absolute path as it is
+            worktrees = os.path.realpath(os.path.join(clone, ".git", "worktrees"))
+            return gitdir.startswith(worktrees + os.sep)
+        parent = os.path.dirname(d)
+        if parent == d:
+            return False
+        d = parent
+
+
+SETUP = ("in a terminal, restart Claude Code from the repository's root with: claude --plugin-dir "
+         "claude-plugin; in the desktop app, from the clone's root on main, run `claude plugin marketplace "
+         "add \"$PWD\" --scope local` and `claude plugin install soliscode@soliscode-main --scope local`, "
+         "then restart the session")
+
+
+def check_own(project_dir: str, plugin_root: str, version: str, event: dict) -> tuple[list[str], str]:
+    """soliscode-parent itself: the plugin must be the working copy's (docs: "The desktop app")."""
+    clone = working_copy(plugin_root)
+    workspace = event.get("cwd") or project_dir
+    try:
+        in_worktree = (bool(clone) and event.get("source") in (None, "startup")
+                       and isinstance(workspace, str) and linked_worktree(workspace, clone))
+    except (OSError, ValueError):  # an odd cwd or .git file is not a worktree; never lose the rules over it
+        in_worktree = False
+    if in_worktree:
+        return ([f"this session is in a git worktree, {workspace}, but the plugin was loaded from the clone "
+                 f"it was made from, {os.path.join(clone, 'claude-plugin')}, whose edits are not this "
+                 f"worktree's"],
+                "in the desktop app, open the clone itself, without a worktree; in a terminal, run "
+                "claude --plugin-dir claude-plugin in the worktree")
+    expected = os.path.realpath(os.path.join(project_dir, "claude-plugin"))
+    if os.path.realpath(plugin_root) == expected:
+        return [], ""
+    if clone:
+        return ([f"in soliscode-parent the plugin must be loaded from this working copy, {expected}, but this "
+                 f"session loaded it from another working copy of soliscode-parent, {clone} (by --plugin-dir, or "
+                 f"because its desktop setup took the marketplace name soliscode-main, which one user has once)"], SETUP)
+    problem = (f"in soliscode-parent the plugin must be loaded from the working copy, {expected}, but this "
+               f"session loaded soliscode {version} from {plugin_root}")
+    market = marketplace_of(plugin_root) or (None if version == SNAPSHOT else f"soliscode-{version}")
+    if market and market != "soliscode-main":
+        return [problem], (f"disable the release for this repository with `claude plugin disable "
+                           f"soliscode@{market} --scope local`, then: " + SETUP)
+    return [problem], ("if Claude Code was started with --plugin-dir naming another directory, restart it "
+                       "without; otherwise the marketplace name soliscode-main now points elsewhere (a child's "
+                       "git copy of main, or another clone); " + SETUP)
+
+
 def mapping(value) -> dict:
     """The value if it is a JSON object, else an empty one: a malformed setting is a mismatch, not a crash."""
     return value if isinstance(value, dict) else {}
@@ -134,9 +226,11 @@ def check_child(project_dir: str, parent_version: str, version: str) -> list[str
 
 def main() -> None:
     try:
-        json.load(sys.stdin)
+        event = json.load(sys.stdin)
     except ValueError:
-        pass
+        event = None
+    if not isinstance(event, dict):
+        event = {}  # the event is used only for its cwd and source; never fail a session start on it
     project_dir = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
     plugin_root = os.environ.get("CLAUDE_PLUGIN_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     version = plugin_version(plugin_root)
@@ -144,14 +238,16 @@ def main() -> None:
     problems, fix = [], ""
     coords = coordinates(project_dir)
     if coords and coords[0] == "com.soliscode" and coords[1] == "soliscode-parent":
-        expected = os.path.realpath(os.path.join(project_dir, "claude-plugin"))
-        if os.path.realpath(plugin_root) != expected:
-            problems.append(f"in soliscode-parent the plugin must be loaded from the working copy, "
-                            f"{expected}, but this session loaded it from {plugin_root}")
-            fix = "restart Claude Code from the repository's root with: claude --plugin-dir claude-plugin"
+        problems, fix = check_own(project_dir, plugin_root, version, event)
     elif coords and coords[2] == "com.soliscode" and coords[3] == "soliscode-parent" and coords[4]:
         try:
             problems = check_child(project_dir, coords[4], version)
+            clone = working_copy(plugin_root)
+            if clone:  # by --plugin-dir, or by a clone's desktop setup on 0.1-SNAPSHOT
+                problems.append(f"the plugin was loaded from a working copy of soliscode-parent, "
+                                f"{os.path.join(clone, 'claude-plugin')} (by --plugin-dir, or by a clone's desktop "
+                                f"setup that took the marketplace name soliscode-main), not from the release "
+                                f"the project pins")
         except Exception as e:  # report the check's own failure as a mismatch, and still add the rules
             problems = [f"the plugin's pin could not be checked ({type(e).__name__}: {e})"]
         if problems:
@@ -159,6 +255,8 @@ def main() -> None:
             fix = (f"in .claude/settings.json, name the marketplace {name} at ref {ref} and enable "
                    f"soliscode@{name}, with the <parent> version, in one commit; point AGENTS.md at "
                    f"~/.claude/plugins/marketplaces/{name}/claude-plugin/; then run {commands(coords[4])}")
+            if working_copy(plugin_root):
+                fix = "if Claude Code was started with --plugin-dir, restart it without; otherwise " + fix
 
     parts = []
     if problems:

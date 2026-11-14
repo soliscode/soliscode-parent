@@ -83,6 +83,16 @@ You do this once, in the change that moves your library onto the plugin. Use you
 
    "Declared in user settings" is expected: `marketplace add` also records the marketplace in your own Claude Code settings, beside the project's. The install is for this library alone (`scope: project`).
 
+## In the Claude desktop app
+
+The desktop app's Code sessions use the plugin you install with `claude` in a terminal, so a library needs nothing extra for it:
+
+1. If your library is not on the plugin yet, do the steps of [Turn it on](#turn-it-on) first. If it already is, run only the two commands of step 6, in a terminal, from the library's root. They need Claude Code's command-line tool, `claude`, on your `PATH` ([installing Claude Code](https://code.claude.com/docs/en/setup)); the desktop app alone doesn't give you that.
+2. In the desktop app, start a local Code session on the library's folder.
+3. Check the session: the four `soliscode:` skills and the two reviewer agents are there, and no message says the plugin does not match.
+
+The desktop app cannot start Claude Code with extra options such as `--plugin-dir`. You don't need any: a library takes the plugin from its release, through the pin in `.claude/settings.json`.
+
 ## Move the pin with your parent
 
 Your parent's release appears in four places now: the `<parent>` version in your POM, and the marketplace's name, its `ref` and the enabled plugin in `.claude/settings.json`. Change all four in one commit, with the path in `AGENTS.md`, when you [move to a new release](05-new-release.md). Then run the two commands of step 6 again with the new release, and restart Claude Code.
@@ -94,6 +104,11 @@ A library on `0.1-SNAPSHOT` names `soliscode-main` at `ref` `main`, and installs
 ## When the versions differ
 
 At every session start, the plugin compares your parent's release with its own, and checks that `.claude/settings.json` and `AGENTS.md` name that release. If they differ, Claude Code shows you a message saying what differs and the commands to run, and Claude is told to do nothing else until you fix it. The usual cause is a `<parent>` moved without the pin, or a pin moved without running the two commands.
+
+**From the next release:** the check also reports a plugin loaded from a working copy of the parent's repository instead of a release. That happens in two ways:
+
+- **With `--plugin-dir` pointed at a clone of the parent.** Start Claude Code without it.
+- **On `0.1-SNAPSHOT`, when you have also set up a clone of the parent for the desktop app**, under the same user account ([For maintainers](08-maintainers.md#working-in-the-claude-desktop-app)). Claude Code keeps one marketplace named `soliscode-main` per user, and the source added last is used for every project that names it. The library and that clone can't both work under one account: run the pair of commands for the one you are working on, and the other reports a mismatch until its own commands are run again.
 
 ## See also
 

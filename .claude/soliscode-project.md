@@ -35,7 +35,7 @@ Read `docs/design/system/constitution.md` and `architecture.md` before changing 
 - For a bug, reproduce it first: a child project under `soliscode-parent-it/src/it/` whose build shows it, kept as a test. A change to what a child inherits (a gate, a version, a profile) gets a child project that shows it, passing or failing as it should. A change to a plugin hook gets a test in `claude-plugin/tests/`.
 - Keep the docs that describe what changed in step, marking what is built and what is only designed.
 - If what a child sees changed, add it under `## Unreleased` in `RELEASES.md`, and update the user guide too (the `guide` skill: every page that names it, with real output, the change marked `**From the next release:**`), run the guide's link check, and review the changed pages with the `guide-reviewer` agent until it approves.
-- A change to the plugin is tried in this session with `/reload-plugins` (the plugin is loaded from `claude-plugin/` with `claude --plugin-dir claude-plugin`).
+- A change to the plugin is tried in this session with `/reload-plugins`, or in the desktop app at the next session start (the plugin is loaded from `claude-plugin/`, with `claude --plugin-dir claude-plugin` in a terminal, or from the local install in the desktop app: `claude-plugin.md`, "The desktop app").
 
 ## Review focus
 

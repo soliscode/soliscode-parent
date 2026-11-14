@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import sys
+import shutil
 import tempfile
 import unittest
 
@@ -206,6 +207,24 @@ OWN_POM = """<project xmlns="http://maven.apache.org/POM/4.0.0">
 """
 
 
+REPO = os.path.dirname(PLUGIN)
+PLUGIN_DIR_HOOK = os.path.join(REPO, ".claude", "hooks", "plugin-dir.py")
+
+
+@unittest.skipUnless(os.path.isfile(PLUGIN_DIR_HOOK), "soliscode-parent's own hook, only in its working copy")
+class PluginDir(unittest.TestCase):
+    def test_names_both_loads_and_the_release_to_disable(self):
+        for event in ('{"hook_event_name": "SessionStart", "source": "startup"}', "not json", ""):
+            with self.subTest(event=event):
+                r = subprocess.run([sys.executable, "-I", PLUGIN_DIR_HOOK], input=event, text=True,
+                                   capture_output=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                for words in ("claude --plugin-dir claude-plugin", "--scope local",
+                              "claude plugin install soliscode@soliscode-main --scope local", "without a worktree",
+                              "claude plugin disable soliscode@soliscode-0.1.N --scope local"):
+                    self.assertIn(words, r.stdout)
+
+
 class SessionStart(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -333,7 +352,129 @@ class SessionStart(unittest.TestCase):
         os.makedirs(project)
         with open(os.path.join(project, "pom.xml"), "w") as f:
             f.write(OWN_POM)
-        self.assertMismatch(self.start(project, self.plugin()), "claude --plugin-dir claude-plugin")
+        self.assertMismatch(self.start(project, self.plugin()), "claude --plugin-dir claude-plugin",
+                            "claude plugin install soliscode@soliscode-main --scope local")
+
+    def own(self, name="parent") -> str:
+        """A soliscode-parent working copy with its plugin at claude-plugin/."""
+        project = os.path.join(self.root, name)
+        os.makedirs(os.path.join(project, ".git", "worktrees"), exist_ok=True)
+        with open(os.path.join(project, "pom.xml"), "w") as f:
+            f.write(OWN_POM)
+        self.plugin(where=os.path.join(project, "claude-plugin"))
+        return project
+
+    def worktree(self, clone: str, relative=False) -> str:
+        """A linked worktree of <clone> under its .claude/worktrees/, as git and Claude Code make one."""
+        tree = os.path.join(clone, ".claude", "worktrees", "t1")
+        os.makedirs(tree)
+        gitdir = os.path.join(clone, ".git", "worktrees", "t1")
+        os.makedirs(gitdir)
+        with open(os.path.join(tree, "pom.xml"), "w") as f:
+            f.write(OWN_POM)
+        with open(os.path.join(tree, ".git"), "w") as f:
+            f.write("gitdir: " + (os.path.relpath(gitdir, tree) if relative else gitdir) + "\n")
+        return tree
+
+    def start_event(self, project: str, plugin: str, **event) -> dict:
+        r = run("session-start.py", {"hook_event_name": "SessionStart", "source": "startup", **event},
+                env={"CLAUDE_PROJECT_DIR": project, "CLAUDE_PLUGIN_ROOT": plugin})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def test_soliscode_parent_with_a_release_names_it_and_the_disable(self):
+        project = self.own()
+        cache = os.path.join(self.root, "home", ".claude", "plugins", "cache", "soliscode-0.1.8", "soliscode",
+                             "0.1.8")
+        out = self.start(project, self.plugin("0.1.8", where=cache))
+        self.assertMismatch(out, "soliscode 0.1.8", cache, "claude plugin disable soliscode@soliscode-0.1.8 --scope local",
+                            "claude --plugin-dir claude-plugin", "--scope local")
+
+    def test_soliscode_parent_with_a_git_copy_of_main_gets_no_disable(self):
+        project = self.own()
+        cache = os.path.join(self.root, "home", ".claude", "plugins", "cache", "soliscode-main", "soliscode",
+                             "5077c967cdbe")
+        out = self.start(project, self.plugin(where=cache))
+        self.assertMismatch(out, "soliscode-main now points elsewhere", "claude plugin marketplace add")
+        self.assertNotIn("claude plugin disable", out["systemMessage"])
+
+    def test_soliscode_parent_with_another_clones_plugin(self):
+        project, other = self.own(), self.own("other")
+        out = self.start(project, os.path.join(other, "claude-plugin"))
+        self.assertMismatch(out, "another working copy of soliscode-parent", other)
+        self.assertNotIn("claude plugin disable", out["systemMessage"])
+
+    def test_worktree_with_the_project_dir_at_the_clone(self):
+        # the desktop app's documented shape: CLAUDE_PROJECT_DIR stays the clone, the event's cwd is the worktree
+        clone = self.own()
+        for relative in (False, True):
+            with self.subTest(relative=relative):
+                tree = self.worktree(clone, relative)
+                out = self.start_event(clone, os.path.join(clone, "claude-plugin"), cwd=os.path.join(tree, "src"))
+                self.assertMismatch(out, "git worktree", "without a worktree")
+                shutil.rmtree(tree)
+                shutil.rmtree(os.path.join(clone, ".git", "worktrees", "t1"))
+
+    def test_worktree_with_the_project_dir_at_the_worktree(self):
+        # claude -w in a terminal: CLAUDE_PROJECT_DIR is the worktree, the plugin the clone's local install
+        clone = self.own()
+        tree = self.worktree(clone)
+        self.assertMismatch(self.start_event(tree, os.path.join(clone, "claude-plugin"), cwd=tree), "git worktree")
+
+    def test_worktree_with_its_own_plugin_dir_matches(self):
+        clone = self.own()
+        tree = self.worktree(clone)
+        self.plugin(where=os.path.join(tree, "claude-plugin"))
+        self.assertMatches(self.start_event(tree, os.path.join(tree, "claude-plugin"), cwd=tree))
+
+    def test_worktree_is_checked_at_startup_only(self):
+        clone = self.own()
+        tree = self.worktree(clone)
+        for source in ("resume", "clear", "compact"):
+            with self.subTest(source=source):
+                self.assertMatches(self.start_event(clone, os.path.join(clone, "claude-plugin"), source=source,
+                                                    cwd=tree))
+
+    def test_unreadable_git_file_or_odd_cwd_keeps_the_rules(self):
+        clone = self.own()
+        tree = self.worktree(clone)
+        with open(os.path.join(tree, ".git"), "wb") as f:
+            f.write(b"gitdir: \xff\xfe\n")
+        for cwd in (tree, "a\u0000b", 7, ["x"]):
+            with self.subTest(cwd=cwd):
+                self.assertMatches(self.start_event(clone, os.path.join(clone, "claude-plugin"), cwd=cwd))
+
+    def test_soliscode_parent_on_the_clone_matches_with_a_cwd(self):
+        clone = self.own()
+        self.assertMatches(self.start_event(clone, os.path.join(clone, "claude-plugin"), cwd=clone))
+
+    def test_child_with_a_working_copy_plugin_is_a_mismatch(self):
+        clone = self.own()
+        for parent in ("0.1-SNAPSHOT", "0.1.8"):
+            with self.subTest(parent=parent):
+                out = self.start(self.child(parent), os.path.join(clone, "claude-plugin"))
+                self.assertMismatch(out, "working copy of soliscode-parent", clone, "started with --plugin-dir, restart it without")
+
+    def test_child_with_a_release_from_the_cache_or_a_marketplace_clone_matches(self):
+        plugins = os.path.join(self.root, "home", ".claude", "plugins")
+        marketplace = os.path.join(plugins, "marketplaces", "soliscode-0.1.8")
+        cached = os.path.join(plugins, "cache", "soliscode-0.1.8", "soliscode")
+        for where in (marketplace, cached):  # a pom.xml beside each root, so only the install rule keeps it out
+            os.makedirs(where)
+            with open(os.path.join(where, "pom.xml"), "w") as f:
+                f.write(OWN_POM)  # a git marketplace's clone holds this repository's pom.xml beside claude-plugin/
+        # ~/.claude/plugins as a link to a store of another name: only the path as given says plugins/
+        store = os.path.join(self.root, "cc-store", "marketplaces", "soliscode-0.1.8")
+        os.makedirs(store)
+        with open(os.path.join(store, "pom.xml"), "w") as f:
+            f.write(OWN_POM)
+        linked = os.path.join(self.root, "linkhome", ".claude")
+        os.makedirs(linked)
+        os.symlink(os.path.join(self.root, "cc-store"), os.path.join(linked, "plugins"))
+        for root in (os.path.join(cached, "0.1.8"), os.path.join(marketplace, "claude-plugin"),
+                     os.path.join(linked, "plugins", "marketplaces", "soliscode-0.1.8", "claude-plugin")):
+            with self.subTest(root=root):
+                self.assertMatches(self.start(self.child("0.1.8"), self.plugin("0.1.8", where=root)))
 
     def test_malformed_settings_are_a_mismatch_and_keep_the_rules(self):
         project = self.child("0.1.8")

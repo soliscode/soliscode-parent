@@ -23,6 +23,7 @@ mvn -B site                             # this project's site, once soliscode-bu
 scripts/install-git-hooks.sh            # once per clone
 scripts/test-plugin.sh                  # the Claude Code plugin alone: validate it, run its hooks' tests (#13)
 claude --plugin-dir claude-plugin       # Claude Code with the plugin from the working copy (#13)
+claude plugin marketplace add "$PWD" --scope local && claude plugin install soliscode@soliscode-main --scope local   # once per clone, on main: the same for the Claude desktop app (#14; claude-plugin.md, "The desktop app")
 ```
 
 `mvn -B install` changes what every child on this machine builds with when it uses `0.1-SNAPSHOT`. A child on a release (`0.1.N`) is not affected. The full verify takes about four minutes; the first run on a machine downloads the plugins the child projects use.

@@ -170,7 +170,38 @@ A gate's rules change only by the owner's decision. Once it is agreed:
 - **Tasks are GitLab issues** in [soliscode/soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues). Issue #7 is task `T-0007`; its branch is `T-0007-<short-name>`, made from `main`, and it lands on `main` as one squash commit.
 - **The work is done with Claude Code**, following [`CLAUDE.md`](../../CLAUDE.md), the shared [plugin](09-glossary.md#plugin) in `claude-plugin/` and the skills under `.claude/skills/`, and **reviewed by Codex**: every task's design before it is built, and every branch before it merges, first by a reviewer agent and then by Codex.
 - A commit is made only when the owner asks for it.
-- **Start Claude Code with the plugin from your working copy**: `claude --plugin-dir claude-plugin`, from the repository's root. The parent loads its own copy, not a release, so that a change to a skill or hook is tried with the change to the gate it drives; `/reload-plugins` picks up an edit. `scripts/test-plugin.sh` validates the plugin and runs its hooks' tests, and the full verify runs it first.
+- **Start Claude Code with the plugin from your working copy**: `claude --plugin-dir claude-plugin`, from the repository's root. The parent loads its own copy, not a release, so that a change to a skill or hook is tried with the change to the gate it drives; `/reload-plugins` picks up an edit. In the Claude desktop app, which can't pass `--plugin-dir`, set up your clone once as the next section says. `scripts/test-plugin.sh` validates the plugin and runs its hooks' tests, and the full verify runs it first.
+
+## Working in the Claude desktop app
+
+The desktop app can't start Claude Code with `--plugin-dir`, so you install the plugin from your clone instead, once. You need Claude Code's command-line tool, `claude`, on your `PATH` for this.
+
+1. In a terminal, from the root of your clone, on `main` or a task branch (not a release tag, whose marketplace has the release's name), run:
+
+   ```bash
+   claude plugin marketplace add "$PWD" --scope local
+   claude plugin install soliscode@soliscode-main --scope local
+   ```
+
+   On a clone of the repository they printed:
+
+   ```
+   Adding marketplace…✔ Successfully added marketplace: soliscode-main (declared in local settings)
+   Installing plugin "soliscode@soliscode-main"...✔ Successfully installed plugin: soliscode@soliscode-main (scope: local)
+   ```
+
+2. In the desktop app, start a local Code session on the clone's folder, not in a worktree. It must be the folder you ran the commands in: the install is for that folder alone, and a session on another clone, an older one say, gets no `soliscode:` skills.
+3. Check the session: the four `soliscode:` skills and the two reviewer agents are there, and no message says the plugin does not match.
+
+The commands enable the plugin in `.claude/settings.local.json`, which git ignores. They also record the marketplace `soliscode-main` in your own Claude Code configuration (`~/.claude/plugins/`), for every project you open. Claude Code reads the plugin straight from your `claude-plugin/` folder, so an edit, committed or not, shows at the next session start, with nothing to install again.
+
+When something is wrong, the session hook shows a message saying what, and Claude does nothing else until it is fixed:
+
+- **A worktree.** A session in a git worktree gets the plugin of the clone the worktree was made from, not the worktree's own edits. Open the clone itself, or run `claude --plugin-dir claude-plugin` in the worktree from a terminal.
+- **One clone per person.** Claude Code keeps one marketplace named `soliscode-main` per user, and the source added last is used everywhere. A second clone set up the same way takes the name over. So does a library on `0.1-SNAPSHOT` that installs `main` from GitLab, and your setup takes it back from that library, which then reports a mismatch. Run the two commands again for the one you are working on.
+- **A released plugin in the way.** If you also enabled a release of the plugin for every project (`soliscode@soliscode-0.1.N`, in your user settings), it can load here instead of your working copy. Its own message may say only to restart with `--plugin-dir`. In the desktop app, run `claude plugin disable soliscode@soliscode-0.1.N --scope local` from the clone's root instead, then start a new session.
+
+`--plugin-dir` still works in a terminal, and takes the place of the install for that session, so the plugin is never loaded twice.
 
 ## Where the detail is
 
