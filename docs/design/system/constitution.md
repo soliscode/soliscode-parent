@@ -15,16 +15,17 @@ When a document and the POMs disagree, the POMs say what exists. A change that f
 
 ## 2. What the system is
 
-Built (#1). The shared build of the SolisCode Java libraries, in two artifacts:
+Built (#1). The shared build of the SolisCode Java libraries, in two artifacts, and from #17 a third:
 
 | Artifact | What |
 |----------|------|
 | `com.soliscode:soliscode-parent` (pom) | The parent POM: every plugin and third-party version, Java 25, the enforcer, Checkstyle, Javadoc, ErrorProne and NullAway, the coverage check, the licence gate (#3), OWASP dependency-check, flatten and the `${revision}` version, Surefire's configuration, and the site |
 | `com.soliscode:soliscode-build-tools` (jar) | The files the parent's gates read: the Checkstyle rules, the Javadoc stylesheet, and the licence gate's lists (#3) |
+| `com.soliscode:soliscode-architecture` (jar; Built, #17) | The architecture gate's ArchUnit rules, which the parent runs in every module with main code, and the building blocks a library's own rules may use |
 
 Built (#13): with them, at the same tag, the Claude Code plugin `soliscode` (`claude-plugin/`, listed by `.claude-plugin/marketplace.json`): the skills, reviewer agents, hooks and rules the children share ([architecture.md](architecture.md), section 7).
 
-Its children are `soliscode-test`, `soliscode-common` and `soliscode-quant`, each in a repository of its own, each with `soliscode-parent` as its parent (the user's decision of 2026-11-05, soliscode/soliscode-quant#6: a shared parent POM and a build-tools jar, not a copy of the root POM in each repository). The project has no Java code of its own. It is released locally, since `0.1.1`, and since #13 its release tags are pushed, so that a child can fetch the plugin at its release; [RELEASES.md](../../../RELEASES.md) has the version scheme and each release.
+Its children are `soliscode-test`, `soliscode-common` and `soliscode-quant`, each in a repository of its own, each with `soliscode-parent` as its parent (the user's decision of 2026-11-05, soliscode/soliscode-quant#6: a shared parent POM and a build-tools jar, not a copy of the root POM in each repository). Until #17 the project had no Java code of its own; since #17 it has the code that implements a gate, the architecture rules, and no other (section 4.2). It is released locally, since `0.1.1`, and since #13 its release tags are pushed, so that a child can fetch the plugin at its release; [RELEASES.md](../../../RELEASES.md) has the version scheme and each release.
 
 It replaces `org.soliscode:soliscode-parent` 1.0.x (Java 23, semantic-release, a CI deploy to the GitLab registry, a resources jar with `checkstyle.xml`), whose tags `v1.0.0`–`v1.0.5` stay (#1).
 
@@ -39,10 +40,10 @@ It replaces `org.soliscode:soliscode-parent` 1.0.x (Java 23, semantic-release, a
 ## 4. Scope
 
 ### 4.1 Built
-The two artifacts in section 2; the child projects that test them (`soliscode-parent-it`); `scripts/verify.sh`, `scripts/release/release.sh` and the git hooks; the Claude Code setup (`CLAUDE.md`). All by #1. Built (#13): the Claude Code plugin and its marketplace ([architecture.md](architecture.md), section 7).
+The artifacts in section 2; the child projects that test them (`soliscode-parent-it`); `scripts/verify.sh`, `scripts/release/release.sh` and the git hooks; the Claude Code setup (`CLAUDE.md`). All by #1. Built (#13): the Claude Code plugin and its marketplace ([architecture.md](architecture.md), section 7).
 
 ### 4.2 Not goals
-- Java code: a library of shared code belongs in `soliscode-common`, not here.
+- Java code other than what implements a gate: a library of shared code belongs in `soliscode-common`, not here, even code the libraries' tests share. Code that implements a gate (since #17, the architecture rules) is allowed here, so that a rule and the gate that runs it are released together, at the same version (the user's decision on #17). Such code passes the gates a child's code does, and its module builds without the jar it builds ([architecture.md](architecture.md), section 3).
 - A deploy to a remote repository before 1.0.0, or CI. Releases are local, and the gates run on the developer's machine (the user's decision, soliscode/soliscode-quant#6); only the release tags are pushed (#13). From 1.0.0 a release deploys to a remote repository (the user's decision on #13), which is a task of its own.
 - Managing the SolisCode libraries' own versions: each is released on its own, and a child names the versions of the others it uses.
 - Settings for one child: what only one child needs goes in its own POM.
@@ -51,7 +52,7 @@ The two artifacts in section 2; the child projects that test them (`soliscode-pa
 
 - Java 25 and Maven 3.9 or later (Built, #1; the enforcer refuses older, here and in every child).
 - Plugins and dependencies come from Maven Central only. Nothing depends on a path outside this repository or on another local project.
-- The build of soliscode-build-tools never needs the jar it builds ([architecture.md](architecture.md), section 3).
+- The build of soliscode-build-tools never needs the jar it builds, and the build of soliscode-architecture never depends on itself (#17; [architecture.md](architecture.md), section 3).
 
 ## 6. Rules every change keeps
 
@@ -64,7 +65,7 @@ The two artifacts in section 2; the child projects that test them (`soliscode-pa
 
 ## 7. Gates
 
-`CLAUDE.md`, "The gates a child gets", lists the gates a child inherits, with their state and the flags never to use. In short, all Built: Checkstyle, Javadoc, ErrorProne and NullAway, the JaCoCo coverage check and the Maven enforcer (#1), and the licence gate (#3), with OWASP dependency-check as an advisory on request. This project's own gate is the full verify, which builds the fifty child projects, and since #13 first validates the Claude Code plugin and runs its hooks' tests, so that it needs `claude` on the `PATH`.
+`CLAUDE.md`, "The gates a child gets", lists the gates a child inherits, with their state and the flags never to use. In short, all Built: Checkstyle, Javadoc, ErrorProne and NullAway, the JaCoCo coverage check and the Maven enforcer (#1), and the licence gate (#3), with OWASP dependency-check as an advisory on request; and Built (#17), the architecture gate, ArchUnit rules every library keeps, from soliscode-architecture. This project's own gate is the full verify, which builds the rules jar with its tests and the sixty-four child projects, and since #13 first validates the Claude Code plugin and runs its hooks' tests, so that it needs `claude` on the `PATH`.
 
 ## 8. Anti-patterns
 

@@ -36,6 +36,8 @@ Moving from 0.1.6 to 0.1.7: a library adds nothing. A dependency on OSHI (`com.g
 
 Moving from 0.1.7 to 0.1.8: the build is unchanged, and a library adds nothing for it. 0.1.8 is the first release with the shared Claude Code [plugin](09-glossary.md#plugin): a library developed with Claude Code can turn it on, pinned to 0.1.8 ([Claude Code: the shared plugin](10-claude-code.md)). `-Djacoco.minimum.coverage` on the command line joins the list of what needs your approval ([Ground rules](07-ground-rules.md#dont-skip-the-tests-or-the-coverage-check)).
 
+**From the next release:** a library adds nothing, but two gates check more, and you fix what they find: [Checkstyle](03-gates/checkstyle.md) limits how complex and long a method may be, and a new [architecture gate](03-gates/architecture.md) checks the main code, which must be in `com.soliscode` or `org.soliscode`. The release's entries in `RELEASES.md` count the findings in soliscode-test, soliscode-common and soliscode-quant. A library that resolves a version of `slf4j-api` other than 2.0.19 manages it itself ([Architecture](03-gates/architecture.md#what-you-cannot-change)).
+
 ## Reading RELEASES.md
 
 Releases are listed newest first. Each entry has the version, its date, and a list of changes. Each change starts with a sentence in bold that says what you will see, followed by what to do about it. A change you must act on says so: a method to rename, a dependency to replace, a property to add.

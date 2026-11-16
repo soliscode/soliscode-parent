@@ -6,7 +6,7 @@ argument-hint: "[verify]"
 
 # Run the gates
 
-This project has no Java code of its own, so its gates are the child projects under `soliscode-parent-it/src/it/`, built by the invoker plugin at `integration-test`: `passing` must pass every gate (and its site must use the build-tools stylesheet), and each `*-finding` project must fail on its own gate, which its `verify.groovy` checks. A child project that fails, or a gate that does not fire, is a failure, like a compile error.
+This project's only Java code is the architecture rules (`soliscode-architecture`, with unit tests and the gates of its own, #17), so its gates are the child projects under `soliscode-parent-it/src/it/`, built by the invoker plugin at `integration-test`: `passing` must pass every gate (and its site must use the build-tools stylesheet), and each `*-finding` project must fail on its own gate, which its `verify.groovy` checks. A child project that fails, or a gate that does not fire, is a failure, like a compile error.
 
 Never pass `-Dinvoker.skip`, `-DskipTests`, `-Djacoco.skip`, `-Dcheckstyle.skip`, `-Dmaven.javadoc.skip`, `-Denforcer.skip`, `-P '!error-prone'` or an ErrorProne option that demotes or turns off a check, `-Dmaven.test.skip`, `-Dmaven.test.failure.ignore` or `-Djacoco.haltOnFailure=false` to the verify, and add no property to the parent that turns a gate off or lowers it, unless the user approves it in this session.
 
@@ -21,13 +21,13 @@ Never pass `-Dinvoker.skip`, `-DskipTests`, `-Djacoco.skip`, `-Dcheckstyle.skip`
    |---|---|
    | Markdown, `.claude/**` only | Nothing from Maven; check links (for the user guide, `python3 -I .claude/skills/guide/scripts/check_links.py docs/guide`), and that the commands `CLAUDE.md`, `build-and-test.md` and the guide give still exist |
 | `claude-plugin/**`, `.claude-plugin/**` | `scripts/test-plugin.sh` (validates the plugin and runs its hooks' tests, in seconds); then `/reload-plugins` and try what changed in this session. The full verify runs it too |
-   | `pom.xml`, `soliscode-build-tools/**`, `soliscode-parent-it/**`, `scripts/**` | The full verify |
+   | `pom.xml`, `.mvn/**`, `soliscode-build-tools/**`, `soliscode-architecture/**`, `soliscode-parent-it/**`, `scripts/**` | The full verify |
 
 3. **Commands**:
 
    ```bash
-   # The full verify, from clean: the plugin's tests, the enforcer, the build-tools jar, and the fifty child projects, each
-   # building against this build's parent and soliscode-build-tools. verify.sh writes its own log and,
+   # The full verify, from clean: the plugin's tests, the enforcer, the build-tools jar, the rules jar, and the sixty-four child projects, each
+   # building against this build's parent, soliscode-build-tools and soliscode-architecture. verify.sh writes its own log and,
    # when green, the record release.sh needs. About four minutes; the first run downloads plugins.
    scripts/verify.sh > <log> 2>&1; echo "exit $?"
    tail -3 <log>; grep -E 'Passed:|BUILD|ERROR|The build exited' "$(git rev-parse --git-common-dir)/soliscode/verify.log" | tail -20

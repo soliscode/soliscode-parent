@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Makes a local release, 0.1.N, of the parent POM and soliscode-build-tools
+# Makes a local release, 0.1.N, of the parent POM, soliscode-build-tools and soliscode-architecture
 # and the Claude Code plugin (docs/design/reference/build-and-test.md, "release.sh"; claude-plugin.md,
 # "Releases"; RELEASES.md). Installs the Maven artifacts into ~/.m2, writes its entry in RELEASES.md, commits "Release 0.1.N" and tags v0.1.N.
 # The plugin's manifests carry the release's version and marketplace name on the tag, and go back to
@@ -142,8 +142,9 @@ changes = open(changes_path, encoding="utf-8").read().strip()
 entry = (
     f"## {version} — {date}\n\n"
     f"Commit `{commit}`. Full verify: {projects} child projects, all as expected.\n\n"
-    f"Install coordinates: `com.soliscode:soliscode-parent:{version}` (pom) and "
-    f"`com.soliscode:soliscode-build-tools:{version}`.\n\n"
+    f"Install coordinates: `com.soliscode:soliscode-parent:{version}` (pom), "
+    f"`com.soliscode:soliscode-build-tools:{version}` and "
+    f"`com.soliscode:soliscode-architecture:{version}`.\n\n"
     f"### Changes\n{changes}\n\n"
 )
 text = text.replace("No release has been made yet.\n\n", "", 1)

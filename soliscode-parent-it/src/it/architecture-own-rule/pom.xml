@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #17: a child with an ArchUnit rule of its own, its api apart from its impl, in its tests, with
+     archunit-junit5 at the version the parent manages and an archunit.properties of its own in its test
+     resources. Its rule runs in default-test with its other tests, and the shared rules in the gate's
+     execution, which does not see that file. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>architecture-own-rule</artifactId>
+  <version>1</version>
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.tngtech.archunit</groupId>
+      <artifactId>archunit-junit5</artifactId>
+      <!-- at the version the parent manages -->
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

@@ -36,7 +36,7 @@ mvn -B verify
 [INFO] BUILD SUCCESS
 ```
 
-This is the [verify](09-glossary.md#verify) that counts. A build that stops earlier, at `test` or `compile`, skips the Javadoc gate and the coverage check, the last two above. [Getting started](02-getting-started.md#the-first-build) shows the whole output, and what each gate's line means.
+This is the [verify](09-glossary.md#verify) that counts. A build that stops earlier, at `test` or `compile`, skips the Javadoc gate and the coverage check, the last two above. **From the next release:** it also skips the [architecture gate](03-gates/architecture.md), which runs at `prepare-package`. [Getting started](02-getting-started.md#the-first-build) shows the whole output, and what each gate's line means.
 
 ### One test
 
@@ -82,6 +82,8 @@ Otherwise, tell Surefire to let the other modules run no tests:
 ```bash
 mvn -B -Dtest=WorldGreeterTest -Dsurefire.failIfNoSpecifiedTests=false test
 ```
+
+**From the next release:** `-Dtest` picks among your own tests only. The [architecture gate](03-gates/architecture.md) runs after them, at `prepare-package`, with all its rules, so `mvn test` does not run it.
 
 ### The licence check
 
@@ -180,6 +182,7 @@ The parent sets the version of each library below. Name them without a `<version
 | JUnit (`org.junit.jupiter:junit-jupiter` and the rest of JUnit's BOM) | 6.1.3 | test, or compile in a test library |
 | OpenTest4J (`org.opentest4j:opentest4j`) | 1.3.0 | test, or compile in a test library |
 | AssertJ (`org.assertj:assertj-core`) | 3.27.7 | test |
+| ArchUnit (`com.tngtech.archunit:archunit-junit5`, and `archunit`) | **From the next release:** 1.5.1 | test, for [rules of your own](03-gates/architecture.md#adding-rules-of-your-own) |
 
 A test library, such as soliscode-test, ships test code to its users, so it uses JUnit and OpenTest4J at compile scope.
 

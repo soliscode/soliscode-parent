@@ -45,7 +45,9 @@ IN_VERIFY = {
     "jacoco.skip": "-Djacoco.skip in a full verify leaves the coverage check nothing to check",
     "jacoco.check.skip": "a full verify never passes -Djacoco.check.skip",
 }
-GATE_PROFILES = {"error-prone", "checkstyle-main", "checkstyle-test", "coverage", "license-main", "license-test"}
+GATE_PROFILES = {
+    "error-prone", "checkstyle-main", "checkstyle-test", "coverage", "license-main", "license-test", "architecture",
+}
 JVM_OPTIONS = ("MAVEN_OPTS", "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS")
 DEMOTE = re.compile(r"-XepAllErrorsAsWarnings|-XepDisableAllChecks|-Xep:[\w.]+:(?:WARN|OFF)\b")
 RUNS_BUILD = re.compile(r"(?:^|/)(?:mvn|mvnw|mvnd|mvnDebug|verify\.sh|release\.sh)$")

@@ -13,8 +13,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# When a commit changes a build file (a POM, soliscode-build-tools, the child projects), packages the
-# parent and soliscode-build-tools: the POMs parse, the enforcer passes and the jar builds. The child
+# When a commit changes a build file (a POM, .mvn, soliscode-build-tools, soliscode-architecture, the child
+# projects), packages the parent, soliscode-build-tools and soliscode-architecture: the POMs parse, the enforcer
+# passes, and the jars build, the rules jar with its tests and gates. The child
 # projects are left to the full verify, which takes minutes. On success it records the staged tree,
 # which pre-push looks for (docs/design/reference/build-and-test.md, "Git hooks").
 
@@ -27,7 +28,7 @@ source "$root/scripts/lib/records.sh"
 records="$(records_dir)/pre-commit"
 mkdir -p "$records"
 
-build_files=(pom.xml .mvn soliscode-build-tools soliscode-parent-it)
+build_files=(pom.xml .mvn soliscode-build-tools soliscode-architecture soliscode-parent-it)
 build=false
 
 # HEAD with no record (a --no-verify commit being amended, the first commit after the hooks are
@@ -54,8 +55,8 @@ if [[ -n "$(git diff --cached --name-only -- "${build_files[@]}")" ]]; then
 fi
 
 if $build; then
-    echo "pre-commit: packaging the parent and soliscode-build-tools"
-    mvn -B -q -pl .,soliscode-build-tools -Djacoco.skip=true package
+    echo "pre-commit: packaging the parent, soliscode-build-tools and soliscode-architecture"
+    mvn -B -q -pl .,soliscode-build-tools,soliscode-architecture -Djacoco.skip=true package
 fi
 
 touch "$records/$(git write-tree)"

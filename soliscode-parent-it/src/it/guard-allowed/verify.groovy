@@ -4,6 +4,9 @@ def log = new File(basedir, 'build.log').text
 assert log.contains('--- enforcer:3.7.0:enforce (soliscode-guard-error-prone) @ guard-allowed ---') : 'the guard did not run'
 assert log.contains('You have 0 Checkstyle violations.') : 'Checkstyle did not run'
 assert log.contains('Tests run: 1, Failures: 0') : 'the test did not run'
+// Added in #17: the architecture gate ran its eight rules, past Surefire's plugin-level settings for this project's tests
+assert log.contains('--- surefire:3.6.1:test (soliscode-architecture) @ guard-allowed ---') : 'the architecture gate did not run'
+assert log.contains('Tests run: 8, Failures: 0, Errors: 0, Skipped: 0') : 'the architecture gate did not run its eight rules'
 assert log.contains('All coverage checks have been met.') : 'the coverage check did not run'
 assert new File(basedir, 'target/jacoco.exec').exists() : 'the tests ran without the JaCoCo agent'
 assert new File(basedir, 'target/reports/apidocs/index.html').exists() : 'Javadoc did not run'

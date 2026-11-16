@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #17: a child whose main code uses AssertJ, JUnit and a class from a tests jar, and whose test
+     package uses JUnit, which is allowed. maven.test.dependency.excludes names the tests jar, which the gate's
+     execution overrides. The architecture gate fails it on noTestCodeInMain alone, naming the three. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>architecture-test-code-finding</artifactId>
+  <version>1</version>
+  <properties>
+    <jacoco.minimum.coverage>0.00</jacoco.minimum.coverage>
+    <!-- takes the tests jar off default-test's class path; the gate's execution overrides it -->
+    <maven.test.dependency.excludes>com.soliscode.it:architecture-test-jar</maven.test.dependency.excludes>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>architecture-test-jar</artifactId>
+      <version>1</version>
+      <type>test-jar</type>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

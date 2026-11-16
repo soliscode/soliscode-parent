@@ -47,9 +47,11 @@
   </developers>
 
   <!-- Modules are not inherited: a child sees only the parent POM. soliscode-build-tools is built before the
-       modules that read it, because the gates' plugins depend on it. -->
+       modules that read it, because the gates' plugins depend on it. Added in #17: soliscode-architecture, the
+       architecture gate's rules, which reads soliscode-build-tools through Checkstyle and the licence plugin. -->
   <modules>
     <module>soliscode-build-tools</module>
+    <module>soliscode-architecture</module>
     <module>soliscode-parent-it</module>
   </modules>
 
@@ -91,6 +93,9 @@
 
     <!-- test dependency versions -->
     <assertj-core.version>3.27.7</assertj-core.version>
+    <!-- Added in #17: ArchUnit, the architecture gate's engine (build-and-test.md, "Architecture"); the gate guard
+         compares every ArchUnit artifact a module resolves with this version, as a literal -->
+    <archunit.version>1.5.1</archunit.version>
 
     <!-- plugin versions -->
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
@@ -156,6 +161,18 @@
         <groupId>org.opentest4j</groupId>
         <artifactId>opentest4j</artifactId>
         <version>${opentest4j.version}</version>
+      </dependency>
+      <!-- Added in #17: the architecture gate runs the shared rules with archunit-junit5; a child's own rules use
+           it, or the core, archunit, at the same version -->
+      <dependency>
+        <groupId>com.tngtech.archunit</groupId>
+        <artifactId>archunit</artifactId>
+        <version>${archunit.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.tngtech.archunit</groupId>
+        <artifactId>archunit-junit5</artifactId>
+        <version>${archunit.version}</version>
       </dependency>
       <dependency>
         <groupId>org.junit</groupId>
@@ -331,6 +348,9 @@
                  (soliscode-test, quant-test) carries the parameterized-test API at compile scope for its users -->
             <ignoredUnusedDeclaredDependencies>
               <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter</ignoredUnusedDeclaredDependency>
+              <!-- Added in #17: the architecture gate's rules, which its execution runs and the module's code
+                   does not use -->
+              <ignoredUnusedDeclaredDependency>com.soliscode:soliscode-architecture</ignoredUnusedDeclaredDependency>
             </ignoredUnusedDeclaredDependencies>
             <ignoredNonTestScopedDependencies>
               <ignoredNonTestScopedDependency>org.junit.jupiter:junit-jupiter-params</ignoredNonTestScopedDependency>
@@ -1445,6 +1465,161 @@
                       </limits>
                     </rule>
                   </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- Added in #17: the architecture gate, in each module with main code (build-and-test.md, "Architecture"):
+         the shared ArchUnit rules of soliscode-architecture, run on the module's own main classes by a Surefire
+         execution of the parent's own, after the module's tests. The rules jar is a test dependency, at the
+         reactor's revision, written in place as soliscode-build-tools is. soliscode-architecture itself has no
+         src/main/java, so this profile, which would make it depend on itself, does not run there
+         (architecture.md, section 3). -->
+    <profile>
+      <id>architecture</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/main/java</exists>
+        </file>
+      </activation>
+      <dependencies>
+        <dependency>
+          <groupId>com.soliscode</groupId>
+          <artifactId>soliscode-architecture</artifactId>
+          <version>${revision}</version>
+          <scope>test</scope>
+        </dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- The gate guard for the architecture gate: Surefire's version and dependencies, the execution's
+                   phase and settings, and the versions of the rules jar and of ArchUnit (architecture.md,
+                   section 5) -->
+              <execution>
+                <id>soliscode-guard-architecture</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-surefire-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${maven-surefire-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The architecture gate's plugin version was changed: soliscode-parent sets maven-surefire-plugin \Q\E\Q${maven-surefire-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.apache.maven.plugins:maven-surefire-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-surefire-plugin).dependencies</property>
+                      <regex><![CDATA[\[Dependency \{groupId=me\.fabriciorby, artifactId=maven-surefire-junit5-tree-reporter, version=\Q\E\Q${maven-surefire-junit5-tree-reporter.version}\E, type=jar\}\]]]></regex>
+                      <regexMessage><![CDATA[The architecture gate's plugin dependencies were changed: soliscode-parent gives maven-surefire-plugin the JUnit 5 tree reporter alone, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-surefire-plugin).executionsAsMap(soliscode-architecture).phase</property>
+                      <regex><![CDATA[prepare-package]]></regex>
+                      <regexMessage><![CDATA[The architecture gate's execution soliscode-architecture was moved out of its phase by this project's POM: soliscode-parent binds it to prepare-package. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-surefire-plugin).executionsAsMap(soliscode-architecture).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<test>com\.soliscode\.architecture\.SolisCodeArchitectureTest</test>)(?=.*<dependenciesToScan>\s*<dependency>com\.soliscode:soliscode-architecture</dependency>\s*</dependenciesToScan>)(?=.*<testClassesDirectory>\Q${project.build.directory}/soliscode-architecture\E</testClassesDirectory>)(?=.*<classesDirectory>\Q${project.build.directory}/soliscode-architecture\E</classesDirectory>)(?=.*<failIfNoTests>true</failIfNoTests>)(?=.*<failIfNoSpecifiedTests>true</failIfNoSpecifiedTests>)(?=.*<testFailureIgnore>false</testFailureIgnore>)(?=.*<skipExec>false</skipExec>)(?=.*<groups>soliscode-architecture</groups>)(?=.*<excludedGroups>soliscode-architecture-none</excludedGroups>)(?=.*<includeJUnit5Engines>\s*<includeJUnit5Engine>archunit</includeJUnit5Engine>\s*</includeJUnit5Engines>)(?=.*<excludeJUnit5Engines>\s*<excludeJUnit5Engine>junit-vintage</excludeJUnit5Engine>\s*</excludeJUnit5Engines>)(?=.*<promoteUserPropertiesToSystemProperties>false</promoteUserPropertiesToSystemProperties>)(?=.*<systemPropertyVariables combine\.self="override">\s*<soliscode\.architecture\.classes>\Q${project.build.outputDirectory}\E</soliscode\.architecture\.classes>\s*</systemPropertyVariables>)(?=.*<properties combine\.self="override">\s*<configurationParameters>junit\.platform\.execution\.dryRun\.enabled=false</configurationParameters>\s*</properties>)(?=.*<classpathDependencyExcludes combine\.self="override"\s*/>)(?=.*<classpathDependencyScopeExclude combine\.self="override"\s*/>)(?=.*<additionalClasspathElements combine\.self="override"\s*/>)(?=.*<additionalClasspathDependencies combine\.self="override"\s*/>).*]]></regex>
+                      <regexMessage><![CDATA[The architecture gate's execution soliscode-architecture was changed by this project's configuration of maven-surefire-plugin: soliscode-parent fixes test, dependenciesToScan, testClassesDirectory, classesDirectory, failIfNoTests, failIfNoSpecifiedTests, testFailureIgnore, skipExec, groups, excludedGroups, includeJUnit5Engines, excludeJUnit5Engines, promoteUserPropertiesToSystemProperties, systemPropertyVariables, properties and the four class path settings there. Remove this project's setting from an execution of that id; settings for this project's own tests belong at plugin level or in default-test, which this execution overrides (docs/design/reference/build-and-test.md in soliscode-parent, "Architecture").]]></regexMessage>
+                    </requireProperty>
+                    <!-- Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-surefire-plugin).executionsAsMap(soliscode-architecture).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(test|dependenciesToScan|testClassesDirectory|classesDirectory|failIfNoTests|failIfNoSpecifiedTests|testFailureIgnore|skipExec|groups|excludedGroups|includeJUnit5Engines|excludeJUnit5Engines|promoteUserPropertiesToSystemProperties|systemPropertyVariables|soliscode\.architecture\.classes|properties|configurationParameters|classpathDependencyExcludes|classpathDependencyScopeExclude|additionalClasspathElements|additionalClasspathDependencies)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The architecture gate's execution soliscode-architecture repeats a setting soliscode-parent fixes there: one of test, dependenciesToScan, testClassesDirectory, classesDirectory, failIfNoTests, failIfNoSpecifiedTests, testFailureIgnore, skipExec, groups, excludedGroups, includeJUnit5Engines, excludeJUnit5Engines, promoteUserPropertiesToSystemProperties, systemPropertyVariables, soliscode.architecture.classes, properties, configurationParameters, classpathDependencyExcludes, classpathDependencyScopeExclude, additionalClasspathElements, additionalClasspathDependencies appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.dependencies</property>
+                      <regex><![CDATA[(?s)(?=.*Dependency \{groupId=com\.soliscode, artifactId=soliscode-architecture, version=\Q${revision}\E, type=jar\})(?!.*artifactId=soliscode-architecture,.*artifactId=soliscode-architecture,).*]]></regex>
+                      <regexMessage><![CDATA[The architecture gate's rules were changed by this project's dependencies: soliscode-parent adds soliscode-architecture ${revision}, once. Remove this project's own dependency on soliscode-architecture (docs/design/reference/build-and-test.md in soliscode-parent, "Architecture").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.dependencies</property>
+                      <regex><![CDATA[(?s)(?!.*groupId=com\.tngtech\.archunit, artifactId=[^,]*, version=(?!\Q\E\Q${archunit.version}\E,)).*]]></regex>
+                      <regexMessage><![CDATA[The architecture gate's engine was changed by this project's dependencies: soliscode-parent manages every ArchUnit artifact at \Q\E\Q${archunit.version}\E. Remove the version this project gives an ArchUnit artifact (docs/design/reference/build-and-test.md in soliscode-parent, "Architecture").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.dependencyManagement.dependencies</property>
+                      <regex><![CDATA[(?s)(?!.*groupId=com\.tngtech\.archunit, artifactId=[^,]*, version=(?!\Q\E\Q${archunit.version}\E,)).*]]></regex>
+                      <regexMessage><![CDATA[The architecture gate's engine was changed by this project's dependency management: soliscode-parent manages every ArchUnit artifact at \Q\E\Q${archunit.version}\E. Remove this project's version of ArchUnit, in its dependencyManagement or a property of the same name, archunit.version (docs/design/reference/build-and-test.md in soliscode-parent, "Architecture").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <executions>
+              <!-- The gate: the rules jar's SolisCodeArchitectureTest, found by dependenciesToScan, after the module's
+                   own tests (default-test), and apart from them -->
+              <execution>
+                <id>soliscode-architecture</id>
+                <phase>prepare-package</phase>
+                <goals>
+                  <goal>test</goal>
+                </goals>
+                <configuration>
+                  <!-- the one class, so that -Dtest, for the module's own tests, leaves the gate alone -->
+                  <test>com.soliscode.architecture.SolisCodeArchitectureTest</test>
+                  <dependenciesToScan>
+                    <dependency>com.soliscode:soliscode-architecture</dependency>
+                  </dependenciesToScan>
+                  <!-- a directory nothing writes, so that none of the module's own classes or resources is on the
+                       gate's class path: no class named as one of the rules jar's, no JUnit Platform extension, no
+                       ArchUnit or JUnit configuration. The rules read the main classes as files (below). -->
+                  <testClassesDirectory>${project.build.directory}/soliscode-architecture</testClassesDirectory>
+                  <classesDirectory>${project.build.directory}/soliscode-architecture</classesDirectory>
+                  <!-- literal, so that no -D or property of the same name lets no rule run, or a finding pass -->
+                  <failIfNoTests>true</failIfNoTests>
+                  <failIfNoSpecifiedTests>true</failIfNoSpecifiedTests>
+                  <testFailureIgnore>false</testFailureIgnore>
+                  <skipExec>false</skipExec>
+                  <!-- the tag SolisCodeArchitectureTest carries, a tag nothing carries, and ArchUnit's engine alone,
+                       so that -Dgroups, -DexcludedGroups and the engine filters for the module's own tests leave the
+                       rules to run -->
+                  <groups>soliscode-architecture</groups>
+                  <excludedGroups>soliscode-architecture-none</excludedGroups>
+                  <includeJUnit5Engines>
+                    <includeJUnit5Engine>archunit</includeJUnit5Engine>
+                  </includeJUnit5Engines>
+                  <excludeJUnit5Engines>
+                    <excludeJUnit5Engine>junit-vintage</excludeJUnit5Engine>
+                  </excludeJUnit5Engines>
+                  <!-- a -D on Maven's command line would otherwise reach the tests' JVM, ahead of
+                       systemPropertyVariables -->
+                  <promoteUserPropertiesToSystemProperties>false</promoteUserPropertiesToSystemProperties>
+                  <!-- the module's own main classes, which the rules import from this directory alone. The
+                       overrides keep a child's plugin-level values, for its own tests, out of this execution. -->
+                  <systemPropertyVariables combine.self="override">
+                    <soliscode.architecture.classes>${project.build.outputDirectory}</soliscode.architecture.classes>
+                  </systemPropertyVariables>
+                  <!-- JUnit's dry run would report every rule skipped, and pass: a configuration parameter wins over
+                       a system property and a junit-platform.properties -->
+                  <properties combine.self="override">
+                    <configurationParameters>junit.platform.execution.dryRun.enabled=false</configurationParameters>
+                  </properties>
+                  <classpathDependencyExcludes combine.self="override"/>
+                  <classpathDependencyScopeExclude combine.self="override"/>
+                  <additionalClasspathElements combine.self="override"/>
+                  <additionalClasspathDependencies combine.self="override"/>
                 </configuration>
               </execution>
             </executions>

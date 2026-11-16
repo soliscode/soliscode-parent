@@ -22,6 +22,7 @@ You need to know Java and Maven. You don't need to know how the parent is built.
    - [Coverage](03-gates/coverage.md): how much of the code the tests run.
    - [The enforcer](03-gates/enforcer.md): Java and Maven versions, and the shape of the dependencies.
    - [Licences](03-gates/licences.md): every dependency under an open-source licence.
+   - [Architecture](03-gates/architecture.md): **From the next release:** rules on how the main code is put together, such as no package cycles.
    - [Dependency check](03-gates/dependency-check.md): known vulnerabilities, on request.
 4. [Everyday work](04-everyday-work.md): the commands you use, dependencies, tests, and the site.
 5. [Moving to a new release](05-new-release.md): change the parent's version and read what changed.

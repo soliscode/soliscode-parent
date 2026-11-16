@@ -109,7 +109,7 @@ A command is checked when it runs Maven (`mvn`, `mvnw`, `./mvnw`, `mvnd`) or one
 | `-Dmaven.test.skip`, `-Dmaven.test.failure.ignore`, `-Djacoco.haltOnFailure` | never |
 | `-DforkCount=0`, `-DargLine`, `-Denforcer.rules`, `-Denforcer.skipRules`, `-Drules` | never (the gate guard refuses each, since #7) |
 | a property that narrows a gate: `-Dcheckstyle.includes`, `-Dcheckstyle.excludes`, `-Dcheckstyle.suppressions.location`, `-Dcheckstyle.suppression.expression`, `-Dcheckstyle.violation.ignore`, `-Dlicense.includedTypes`, `-Dlicense.missingLicensesFileArtifact`, `-DexcludePackageNames`, `-Dmaven.javadoc.skippedModules` | never |
-| a gate's profile deactivated: `-P` or `--activate-profiles` with `!` or `-` before `error-prone`, `checkstyle-main`, `checkstyle-test`, `coverage`, `license-main` or `license-test` | never |
+| a gate's profile deactivated: `-P` or `--activate-profiles` with `!` or `-` before `error-prone`, `checkstyle-main`, `checkstyle-test`, `coverage`, `license-main`, `license-test` or, since #17, `architecture` | never |
 | an ErrorProne option that turns a check off or demotes it: `-XepAllErrorsAsWarnings`, `-XepDisableAllChecks`, `-Xep:<Check>:WARN` or `:OFF` | never |
 | `MAVEN_OPTS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` or `JDK_JAVA_OPTIONS` set, in the command, to a value with `-D`; `MAVEN_ARGS` set | never (`verify.sh` and `release.sh` refuse one) |
 

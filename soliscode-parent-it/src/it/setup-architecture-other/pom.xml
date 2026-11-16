@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #17: a setup project, installed into the test repository: another version of the rules jar,
+     0-it, empty, for guard-architecture-version-finding to depend on. It has no sources, so no gate of the
+     parent's but the enforcer runs here. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode</groupId>
+  <artifactId>soliscode-architecture</artifactId>
+  <version>0-it</version>
+</project>

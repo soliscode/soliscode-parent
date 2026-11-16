@@ -16,6 +16,7 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 | `Could not resolve dependencies` | `validate` | [`mvn validate` in several modules](#mvn-validate-cannot-resolve-a-sibling-module) |
 | `maven-compiler-plugin … (default-compile)` | `compile` | [IllegalAccessError](#illegalaccesserror-while-compiling), [ErrorProne](#warnings-found-and-werror-specified), [NullAway](#a-nullaway-error) |
 | `maven-surefire-plugin … (default-test)` | `test` | [A test fails](#there-are-test-failures) |
+| `maven-surefire-plugin … (soliscode-architecture)` | `prepare-package` | **From the next release:** [An architecture rule is broken](#an-architecture-rule-is-broken), [no class to check](#an-architecture-rule-failed-to-check-any-classes), [the gate cannot check this module](#the-architecture-gate-cannot-check-this-module) |
 | `maven-javadoc-plugin` | `verify` | [No comment](#javadoc-warning-no-comment) |
 | `jacoco-maven-plugin … (soliscode-coverage-check)` (`check` on 0.1.3 and earlier) | `verify` | [Coverage below the minimum](#coverage-checks-have-not-been-met) |
 | Anything else | | The gate's page in [The gates](03-gates/README.md) |
@@ -333,6 +334,70 @@ expected: "Hi, Ada"
 **Cause.** A test failed. `[XX]` marks it in the tree, by its `@DisplayName`; the `Failures:` list gives its class, method and line, and what it expected.
 
 **Fix.** Fix the code or the test, then run that test alone ([Everyday work](04-everyday-work.md) shows how). `target/surefire-reports/` has each test's full output. If the message is `No tests matching pattern … were executed!`, you gave `-Dtest` in a library with several modules; [Everyday work](04-everyday-work.md) has the fix.
+
+## An architecture rule is broken
+
+**From the next release:** this gate is new.
+
+From the `architecture-cycles-finding` [child project](09-glossary.md#child-project), whose packages `a` and `b` use each other:
+
+```
+[ERROR]   SolisCodeArchitectureTest.noPackageCycles:30 Architecture Violation [Priority: MEDIUM] - Rule 'slices assigned from the SolisCode packages should be free of cycles, because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no package cycles")' was violated (1 times):
+Cycle detected: Slice com.soliscode.it.a ->
+                Slice com.soliscode.it.b ->
+                Slice com.soliscode.it.a
+  1. Dependencies of Slice com.soliscode.it.a
+    - Method <com.soliscode.it.a.Alpha.beta()> has return type <com.soliscode.it.b.Beta> in (Alpha.java:0)
+    - Method <com.soliscode.it.a.Alpha.beta()> calls constructor <com.soliscode.it.b.Beta.<init>()> in (Alpha.java:14)
+  2. Dependencies of Slice com.soliscode.it.b
+    - Method <com.soliscode.it.b.Beta.alpha()> has return type <com.soliscode.it.a.Alpha> in (Beta.java:0)
+    - Method <com.soliscode.it.b.Beta.alpha()> calls constructor <com.soliscode.it.a.Alpha.<init>()> in (Beta.java:14)
+[INFO]
+[ERROR] Tests run: 8, Failures: 1, Errors: 0, Skipped: 0
+…
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.6.1:test (soliscode-architecture) on project architecture-cycles-finding: There are test failures.
+```
+
+A cycle lists each package in it (a slice is one package), then the dependencies from each to the next.
+
+**Cause.** Your main code breaks one of the shared [architecture](03-gates/architecture.md) rules. The test's name is the rule's, and each line under it names a class and the line that broke it.
+
+**Fix.** Change the code: [Architecture](03-gates/architecture.md#what-it-checks) has a fix for each rule. There is no switch for one class or one module.
+
+## An architecture rule failed to check any classes
+
+**From the next release:** this gate is new.
+
+From the `architecture-empty-finding` [child project](09-glossary.md#child-project), whose one class is in `com.example.greeting`; all eight rules fail the same way:
+
+```
+[ERROR] Failures: 
+[ERROR]   SolisCodeArchitectureTest.noFieldInjection:70 Rule 'classes that classes in the SolisCode packages should not use field injection, because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no field injection")' failed to check any classes. This means either that no classes have been passed to the rule at all, or that no classes passed to the rule matched the `that()` clause. To allow rules being evaluated without checking any classes you can either use `ArchRule.allowEmptyShould(true)` on a single rule or set the configuration property `archRule.failOnEmptyShould = false` to change the behavior globally.
+…
+```
+
+**Cause.** The module has main code, but no class in the `com.soliscode` or `org.soliscode` packages, which are the only ones the [architecture](03-gates/architecture.md) rules check. A rule with nothing to check fails rather than pass.
+
+**Fix.** Move the module's code into a package under `com.soliscode` or `org.soliscode`. ArchUnit's advice in the message, `allowEmptyShould(true)` or `archRule.failOnEmptyShould`, does not apply: the shared rules set their own, and the gate refuses ArchUnit configuration.
+
+## The architecture gate cannot check this module
+
+**From the next release:** this gate is new.
+
+From the `architecture-config-finding` [child project](09-glossary.md#child-project), whose test dependency `architecture-config` holds ArchUnit configuration files and a JUnit Platform filter:
+
+```
+[ERROR] Errors: 
+[ERROR]   SolisCodeArchitectureTest.noJodaTime » IllegalState The architecture gate cannot check this module: found jar:file:…/architecture-config-1.jar!/META-INF/services/org.junit.platform.launcher.PostDiscoveryFilter; found jar:file:…/architecture-config-1.jar!/archunit.properties; found jar:file:…/architecture-config-1.jar!/archunit_ignore_patterns.txt. Remove that configuration from the module's dependencies and from the tests' JVM; a project's own ArchUnit rules keep theirs in src/test/resources, which the gate does not read (soliscode-parent's user guide, the architecture gate).
+[INFO] 
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0
+```
+
+The rule named, here `noJodaTime`, is not the problem: the jar's filter had dropped the other seven, and the one left failed because the gate looks for configuration before any rule runs. Without a filter, all eight fail with this message.
+
+**Cause.** One of the module's dependencies holds ArchUnit configuration (`archunit.properties`, `archunit_ignore_patterns.txt`) or a JUnit Platform launcher extension in `META-INF/services`, or the tests' JVM has a system property whose name starts `archunit.`. Each could change what the shared rules report.
+
+**Fix.** Take it out of that dependency, or depend on something else. Configuration for your own ArchUnit rules belongs in your `src/test/resources`, which the gate does not read.
 
 ## Javadoc warning: no comment
 

@@ -1,0 +1,17 @@
+package com.soliscode.it;
+
+import java.io.PrintStream;
+
+/** Writes to the standard output, which noStandardStreams refuses. */
+public class Report {
+
+    /**
+     * Prints a line.
+     *
+     * @param line the line
+     */
+    public void print(final String line) {
+        PrintStream out = System.out;
+        out.println(line);
+    }
+}

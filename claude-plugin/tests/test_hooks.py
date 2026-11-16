@@ -79,6 +79,7 @@ class ApprovalFlags(unittest.TestCase):
             ("mvn -Pfoo,!coverage verify", "!coverage"),
             ("mvn --activate-profiles=!license-main verify", "!license-main"),
             ("mvn -P'!license-test' verify", "!license-test"),
+            ("mvn -P '!architecture' verify", "!architecture"),
             ("mvn -Dmaven.compiler.compilerArgs=-XepAllErrorsAsWarnings compile", "XepAllErrorsAsWarnings"),
             ("mvn '-Dx=-XepDisableAllChecks' compile", "XepDisableAllChecks"),
             ("mvn -Dx=-Xep:NullAway:WARN compile", "NullAway:WARN"),

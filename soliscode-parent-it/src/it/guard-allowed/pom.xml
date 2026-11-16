@@ -69,6 +69,20 @@
           <artifactId>maven-surefire-plugin</artifactId>
           <configuration>
             <argLine>@{argLine} -Dguard.allowed=true</argLine>
+            <!-- Added in #17: settings for this project's own tests, which the architecture gate's execution
+                 overrides, so its guard allows them -->
+            <excludes>
+              <exclude>**/*IT.java</exclude>
+            </excludes>
+            <systemPropertyVariables>
+              <guard.allowed>true</guard.allowed>
+            </systemPropertyVariables>
+            <classpathDependencyExcludes>
+              <classpathDependencyExclude>org.apiguardian:apiguardian-api</classpathDependencyExclude>
+            </classpathDependencyExcludes>
+            <additionalClasspathElements>
+              <additionalClasspathElement>${project.basedir}/src/test/extra</additionalClasspathElement>
+            </additionalClasspathElements>
           </configuration>
         </plugin>
       </plugins>

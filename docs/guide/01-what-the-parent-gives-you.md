@@ -26,6 +26,7 @@ A [gate](09-glossary.md#gate) is a check that fails your build when it has a [fi
 | [Coverage](03-gates/coverage.md) | Tests that run too little of your code: below the share of lines you set | `verify`, main code |
 | [The enforcer](03-gates/enforcer.md) | An old JDK or Maven, dependencies that ask for different versions of one library, the same class in two jars, a `system`-scope dependency | `validate`, every module |
 | [Licences](03-gates/licences.md) | A dependency, in any scope, that is not under an open-source licence, or whose POM names no licence | `validate`, each module with main or test code |
+| [Architecture](03-gates/architecture.md) | **From the next release:** packages that depend on each other in a cycle, `System.out`, `java.util.logging`, a generic exception created, field injection, Joda-Time, another package's `internal` package, and test code or test frameworks in main code | `prepare-package`, main code, after your tests |
 | [Dependency check](03-gates/dependency-check.md) | Dependencies with known vulnerabilities. Advisory: it reports and never fails the build | Only when you ask for it |
 
 The usual skip switches, such as `-Dcheckstyle.skip=true`, do nothing: the parent fixes them. A few ways around a gate are still open, and are rules instead: see [Ground rules](07-ground-rules.md). If a gate stops you for a good reason, ask for a change in the parent.

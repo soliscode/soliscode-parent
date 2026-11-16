@@ -38,6 +38,12 @@
       <artifactId>soliscode-build-tools</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- Added in #17: the architecture gate's rules, which every child project with main code runs -->
+    <dependency>
+      <groupId>com.soliscode</groupId>
+      <artifactId>soliscode-architecture</artifactId>
+      <version>${project.version}</version>
+    </dependency>
   </dependencies>
 
   <build>

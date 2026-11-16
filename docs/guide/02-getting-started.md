@@ -4,6 +4,8 @@ This page helps you put a library on the [parent](09-glossary.md#parent) and run
 
 The example is a small library, `com.example:greeting`, with one class. Every file shown here is from a trial library built on [release](09-glossary.md#release) 0.1.2, with its `<parent>` changed to the current release, and the output is what its build printed on 0.1.2.
 
+**From the next release:** the [architecture gate](03-gates/architecture.md) checks only classes in the `com.soliscode` and `org.soliscode` packages, and fails a module with main code and no class there. Put your library's code under one of them; the trial's `com.example` code would fail it ([Troubleshooting](06-troubleshooting.md#an-architecture-rule-failed-to-check-any-classes)).
+
 ## Before you start
 
 You need JDK 25 on your `PATH` and Maven 3.9 or later. The build refuses older ones.
@@ -412,6 +414,7 @@ Where each thing goes:
 | `.mvn/jvm.config` and `.gitignore` | The root only. Run every build from the root: a build started in a module builds only that module, against whatever of its siblings is installed |
 | `.errorprone` | Each module with main code; not the root |
 | `jacoco.minimum.coverage` | Each module with `src/main/java`, so each sets its own minimum. The root has no code and needs none |
+| Main code in `com.soliscode` or `org.soliscode` | **From the next release:** each module with `src/main/java`, for the [architecture gate](03-gates/architecture.md) |
 
 Build from the root:
 

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The architecture gate's rules (docs/design/reference/build-and-test.md, "Architecture"): ArchUnit rules every
+  SolisCode library keeps, which the parent's architecture profile runs on each module's main classes, through
+  Surefire's execution soliscode-architecture and dependenciesToScan.
+
+  Its sources are under src/rules/java, not src/main/java: src/main/java activates the architecture profile, which
+  would make this jar a test dependency of itself, and Maven refuses a module that depends on itself
+  (docs/design/system/architecture.md, section 3). So the profiles keyed on src/main/java (checkstyle-main,
+  coverage, license-main, architecture) do not run here, and this POM puts back what they would give it: its
+  src/test/java activates checkstyle-test and license-test, which check the build's sourceDirectory and every
+  scope; .errorprone turns ErrorProne and NullAway on; and it binds a coverage report and check of its own, and runs
+  the shared rules on itself in a test of its own.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>${revision}</version>
+  </parent>
+  <artifactId>soliscode-architecture</artifactId>
+  <packaging>jar</packaging>
+  <name>SolisCode Architecture</name>
+  <description>The ArchUnit rules of the SolisCode parent POM's architecture gate</description>
+
+  <properties>
+    <!-- the line coverage its own tests keep, read by its own check below -->
+    <jacoco.minimum.coverage>0.90</jacoco.minimum.coverage>
+  </properties>
+
+  <dependencies>
+    <!-- the rules, and the JUnit 5 engine that runs them; a child that runs the gate gets both from this jar -->
+    <dependency>
+      <groupId>com.tngtech.archunit</groupId>
+      <artifactId>archunit-junit5</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- not src/main/java (above) -->
+    <sourceDirectory>src/rules/java</sourceDirectory>
+    <plugins>
+      <!-- The shared rules on this jar's own classes (ArchitectureRulesOwnTest), which find them as the gate's
+           execution does in a child: by the directory this property names -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <soliscode.architecture.classes>${project.build.outputDirectory}</soliscode.architecture.classes>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+      <!-- The coverage gate, which the coverage profile would give a module with src/main/java: the parent's agent
+           (soliscode-prepare-agent, every module) writes the data; this report and check read it, with the
+           parent's rule, at this module's jacoco.minimum.coverage -->
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-architecture-coverage-report</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+            <configuration>
+              <dataFile>${project.build.directory}/jacoco.exec</dataFile>
+            </configuration>
+          </execution>
+          <execution>
+            <id>soliscode-architecture-coverage-check</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <skip>${jacoco.check.skip}</skip>
+              <haltOnFailure>true</haltOnFailure>
+              <dataFile>${project.build.directory}/jacoco.exec</dataFile>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${jacoco.minimum.coverage}</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

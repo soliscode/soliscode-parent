@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #17: a child with a test dependency, architecture-config, that holds an archunit.properties (a test
+     filter), an archunit_ignore_patterns.txt that hides every violation, a JUnit post-discovery filter that
+     leaves one rule, and a junit-platform.properties with the dry run on. The gate refuses the first three and
+     fixes the last, so the one rule left fails on the gate's refusal, though no rule finds this code's finding. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>architecture-config-finding</artifactId>
+  <version>1</version>
+  <properties>
+    <jacoco.minimum.coverage>0.00</jacoco.minimum.coverage>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>architecture-config</artifactId>
+      <version>1</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

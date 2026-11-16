@@ -8,7 +8,7 @@ The values and the parts of the shared skills and reviewers that are this projec
 
 ## Project
 
-soliscode-parent, the parent POM (`com.soliscode:soliscode-parent`), the build-tools jar (`com.soliscode:soliscode-build-tools`) and the Claude Code plugin (`claude-plugin/`) of the SolisCode Java libraries. A defect here is a defect in every child's build, often one that shows only in a child: review a change as a child sees it.
+soliscode-parent, the parent POM (`com.soliscode:soliscode-parent`), the build-tools jar (`com.soliscode:soliscode-build-tools`), the architecture rules jar (`com.soliscode:soliscode-architecture`) and the Claude Code plugin (`claude-plugin/`) of the SolisCode Java libraries. A defect here is a defect in every child's build, often one that shows only in a child: review a change as a child sees it.
 
 ## Labels
 
@@ -44,7 +44,7 @@ Read `docs/design/system/constitution.md` and `architecture.md` before changing 
 **What to look for:**
 - **Inheritance.** What a child actually gets: a property that resolves in the child's context to something else (`${project.version}`, `${basedir}`, `${project.artifactId}` are the child's), a plugin or execution marked `inherited=false` that children need, a `<modules>` or `<scm>` that children would inherit wrongly, a profile whose activation (`<file><exists>`) is true or false in a child where it should not be, configuration merged with a child's in a way that drops part of it.
 - **The installed POM.** What flatten writes to the local repository: the version and every `${revision}` resolved, nothing that still names a path in this repository.
-- **The self-build.** soliscode-build-tools must build without the jar it builds; the reactor order (parent, build-tools, the child projects) must hold; this repository's own modules must not run a gate that needs a jar not yet built.
+- **The self-build.** soliscode-build-tools must build without the jar it builds, and soliscode-architecture must not depend on itself (no `src/main/java`); the reactor order (parent, build-tools, the rules jar, the child projects) must hold; this repository's own modules must not run a gate that needs a jar not yet built.
 - **Gates that cannot fail.** A child project whose `verify.groovy` would pass whatever the build did (an assertion on text every build prints, a failure from the wrong gate counted as the right one), a `*-finding` project whose finding another gate catches first, a gate that is configured but bound to no phase.
 - **Gates that a child can turn off.** A property, a profile or a configuration value the child can set that skips or lowers a check; a literal that should be one, written as a property.
 - **Versions.** A version set in two places, a plugin without a managed version, a dependency version that diverges from one a BOM brings, a version that is not a current release.

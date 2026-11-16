@@ -4,6 +4,10 @@ def log = new File(basedir, 'build.log').text
 assert log.contains('You have 0 Checkstyle violations.') : 'Checkstyle did not run'
 assert log.contains('Tests run: 1, Failures: 0') : 'the test did not run'
 assert log.contains('All coverage checks have been met.') : 'the coverage check did not run'
+// The architecture gate ran its eight rules on this project's classes, and each passed (#17)
+def architecture = new File(basedir, 'target/surefire-reports/TEST-com.soliscode.architecture.SolisCodeArchitectureTest.xml')
+assert architecture.exists() : 'the architecture gate did not run'
+assert architecture.text.contains('tests="8" errors="0" skipped="0" failures="0"') : 'the architecture gate did not run its eight rules, or one failed'
 assert new File(basedir, 'target/reports/apidocs/index.html').exists() : 'Javadoc did not run'
 assert new File(basedir, 'target/site/en/checkstyle.html').exists() : 'the site has no Checkstyle report'
 assert log.contains('BUILD SUCCESS')

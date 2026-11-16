@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #17: a child with one finding of each of the five general coding rules, and a class named as the
+     rules jar's SolisCodeArchitectureTest, which would shadow it if the module's classes were on the gate's
+     class path. It sets, as properties, the switches the gate's execution fixes; the gate still fails it, on the
+     five rules (build-and-test.md, "Architecture"). -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>architecture-coding-finding</artifactId>
+  <version>1</version>
+  <properties>
+    <jacoco.minimum.coverage>0.00</jacoco.minimum.coverage>
+    <!-- the switches the gate's execution fixes, which would let a finding pass or no rule run -->
+    <maven.test.failure.ignore>true</maven.test.failure.ignore>
+    <maven.test.skip.exec>true</maven.test.skip.exec>
+    <failIfNoTests>false</failIfNoTests>
+    <surefire.failIfNoSpecifiedTests>false</surefire.failIfNoSpecifiedTests>
+    <excludedGroups>soliscode-architecture</excludedGroups>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.inject</groupId>
+      <artifactId>jakarta.inject-api</artifactId>
+      <version>2.0.1</version>
+      <!-- not managed by the parent, so the child names its version -->
+    </dependency>
+    <dependency>
+      <groupId>joda-time</groupId>
+      <artifactId>joda-time</artifactId>
+      <version>2.15.1</version>
+    </dependency>
+  </dependencies>
+</project>

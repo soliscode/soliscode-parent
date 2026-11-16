@@ -1,0 +1,2 @@
+# Would hide every violation, if ArchUnit read this file
+.*
