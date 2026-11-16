@@ -16,9 +16,9 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 | `Could not resolve dependencies` | `validate` | [`mvn validate` in several modules](#mvn-validate-cannot-resolve-a-sibling-module) |
 | `maven-compiler-plugin … (default-compile)` | `compile` | [IllegalAccessError](#illegalaccesserror-while-compiling), [ErrorProne](#warnings-found-and-werror-specified), [NullAway](#a-nullaway-error) |
 | `maven-surefire-plugin … (default-test)` | `test` | [A test fails](#there-are-test-failures) |
-| `maven-surefire-plugin … (soliscode-architecture)` | `prepare-package` | **From the next release:** [An architecture rule is broken](#an-architecture-rule-is-broken), [no class to check](#an-architecture-rule-failed-to-check-any-classes), [the gate cannot check this module](#the-architecture-gate-cannot-check-this-module) |
+| `maven-surefire-plugin … (soliscode-architecture)` | `prepare-package` | **Since 0.1.9:** [An architecture rule is broken](#an-architecture-rule-is-broken), [no class to check](#an-architecture-rule-failed-to-check-any-classes), [the gate cannot check this module](#the-architecture-gate-cannot-check-this-module) |
 | `maven-javadoc-plugin` | `verify` | [No comment](#javadoc-warning-no-comment) |
-| `jacoco-maven-plugin … (soliscode-coverage-check)` (`check` on 0.1.3 and earlier) | `verify` | [Coverage below the minimum](#coverage-checks-have-not-been-met), **From the next release:** [a method misses too much complexity](#a-method-misses-too-much-complexity) |
+| `jacoco-maven-plugin … (soliscode-coverage-check)` (`check` on 0.1.3 and earlier) | `verify` | [Coverage below the minimum](#coverage-checks-have-not-been-met), **Since 0.1.9:** [a method misses too much complexity](#a-method-misses-too-much-complexity) |
 | Anything else | | The gate's page in [The gates](03-gates/README.md) |
 
 **Since 0.1.4:** the executions have new names. On 0.1.3 and earlier the `[ERROR]` line shows `(enforce)` for `(soliscode-enforcer)`, `(enforce-coverage-minimum)` for `(soliscode-coverage-minimum)`, `(validate)` for `(soliscode-checkstyle)`, `(license)` for `(soliscode-license)`, `(javadoc)` for `(soliscode-javadoc)` and `(check)` for `(soliscode-coverage-check)`. The samples below that were built before 0.1.4 show the old names.
@@ -174,7 +174,7 @@ Audit done.
 
 ## A method is too complex or too long
 
-**From the next release:** a library on the current release does not have these rules yet.
+**Since 0.1.9:** a library on 0.1.8 or earlier does not have these rules.
 
 ```
 [ERROR] …/src/main/java/com/soliscode/it/Scores.java:15:5: NPath Complexity is 512 (max allowed is 500). [NPathComplexity]
@@ -337,7 +337,7 @@ expected: "Hi, Ada"
 
 ## An architecture rule is broken
 
-**From the next release:** this gate is new.
+**Since 0.1.9:** this gate is new.
 
 From the `architecture-cycles-finding` [child project](09-glossary.md#child-project), whose packages `a` and `b` use each other:
 
@@ -366,7 +366,7 @@ A cycle lists each package in it (a slice is one package), then the dependencies
 
 ## An architecture rule failed to check any classes
 
-**From the next release:** this gate is new.
+**Since 0.1.9:** this gate is new.
 
 From the `architecture-empty-finding` [child project](09-glossary.md#child-project), whose one class is in `com.example.greeting`; all eight rules fail the same way:
 
@@ -382,7 +382,7 @@ From the `architecture-empty-finding` [child project](09-glossary.md#child-proje
 
 ## The architecture gate cannot check this module
 
-**From the next release:** this gate is new.
+**Since 0.1.9:** this gate is new.
 
 From the `architecture-config-finding` [child project](09-glossary.md#child-project), whose test dependency `architecture-config` holds ArchUnit configuration files and a JUnit Platform filter:
 
@@ -434,7 +434,7 @@ If the `[WARNING]` lines say `Rule violated for method`, not `for bundle`, see t
 
 ## A method misses too much complexity
 
-**From the next release:** a library on 0.1.8 or earlier does not have this rule.
+**Since 0.1.9:** a library on 0.1.8 or earlier does not have this rule.
 
 ```
 [WARNING] Rule violated for method com.soliscode.it.Grader.letter(int): complexity missed count is 4, but expected maximum is 3

@@ -4,7 +4,7 @@ This page helps you put a library on the [parent](09-glossary.md#parent) and run
 
 The example is a small library, `com.example:greeting`, with one class. Every file shown here is from a trial library built on [release](09-glossary.md#release) 0.1.2, with its `<parent>` changed to the current release, and the output is what its build printed on 0.1.2.
 
-**From the next release:** the [architecture gate](03-gates/architecture.md) checks only classes in the `com.soliscode` and `org.soliscode` packages, and fails a module with main code and no class there. Put your library's code under one of them; the trial's `com.example` code would fail it ([Troubleshooting](06-troubleshooting.md#an-architecture-rule-failed-to-check-any-classes)).
+**Since 0.1.9:** the [architecture gate](03-gates/architecture.md) checks only classes in the `com.soliscode` and `org.soliscode` packages, and fails a module with main code and no class there. Put your library's code under one of them; the trial's `com.example` code would fail it ([Troubleshooting](06-troubleshooting.md#an-architecture-rule-failed-to-check-any-classes)).
 
 ## Before you start
 
@@ -37,7 +37,7 @@ ls ~/.m2/repository/com/soliscode/soliscode-parent/
 maven-metadata-local.xml
 ```
 
-This listing is from before 0.1.3 was made. If `0.1.8` is missing: a release is installed only on the machine where it was made. You, or the parent's maintainer, can install it on yours ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
+This listing is from before 0.1.3 was made. If `0.1.9` is missing: a release is installed only on the machine where it was made. You, or the parent's maintainer, can install it on yours ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
 
 ## What your library adds
 
@@ -57,7 +57,7 @@ In `pom.xml`:
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.8</version>
+    <version>0.1.9</version>
     <relativePath/>
   </parent>
 
@@ -80,7 +80,7 @@ In `pom.xml`:
 </project>
 ```
 
-- **`<version>0.1.8</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it.
+- **`<version>0.1.9</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it.
 - **The empty `<relativePath/>`** tells Maven to take the parent from your local repository. Without it, Maven looks in `../pom.xml` first, and warns when the POM there is not the parent.
 - **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), `0.1-SNAPSHOT`, and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
 
@@ -338,7 +338,7 @@ The root `pom.xml`, with the parent, the library's own `revision`, and its own m
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.8</version>
+    <version>0.1.9</version>
     <relativePath/>
   </parent>
 
@@ -414,7 +414,7 @@ Where each thing goes:
 | `.mvn/jvm.config` and `.gitignore` | The root only. Run every build from the root: a build started in a module builds only that module, against whatever of its siblings is installed |
 | `.errorprone` | Each module with main code; not the root |
 | `jacoco.minimum.coverage` | Each module with `src/main/java`, so each sets its own minimum. The root has no code and needs none |
-| Main code in `com.soliscode` or `org.soliscode` | **From the next release:** each module with `src/main/java`, for the [architecture gate](03-gates/architecture.md) |
+| Main code in `com.soliscode` or `org.soliscode` | **Since 0.1.9:** each module with `src/main/java`, for the [architecture gate](03-gates/architecture.md) |
 
 Build from the root:
 

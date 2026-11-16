@@ -11,7 +11,7 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    <parent>
      <groupId>com.soliscode</groupId>
      <artifactId>soliscode-parent</artifactId>
-     <version>0.1.8</version>
+     <version>0.1.9</version>
      <relativePath/>
    </parent>
    ```
@@ -36,7 +36,7 @@ Moving from 0.1.6 to 0.1.7: a library adds nothing. A dependency on OSHI (`com.g
 
 Moving from 0.1.7 to 0.1.8: the build is unchanged, and a library adds nothing for it. 0.1.8 is the first release with the shared Claude Code [plugin](09-glossary.md#plugin): a library developed with Claude Code can turn it on, pinned to 0.1.8 ([Claude Code: the shared plugin](10-claude-code.md)). `-Djacoco.minimum.coverage` on the command line joins the list of what needs your approval ([Ground rules](07-ground-rules.md#dont-skip-the-tests-or-the-coverage-check)).
 
-**From the next release:** a library adds nothing, but three gates check more, and you fix what they find: [Checkstyle](03-gates/checkstyle.md) limits how complex and long a method may be; the [coverage check](03-gates/coverage.md#each-methods-missed-complexity) fails a method whose tests leave its missed complexity over 3, even in a module whose minimum is 0.00, and the gate guard refuses a `rules` list of your own in its execution; and a new [architecture gate](03-gates/architecture.md) checks the main code, which must be in `com.soliscode` or `org.soliscode`. The release's entries in `RELEASES.md` count the findings in soliscode-test, soliscode-common and soliscode-quant (and, for the coverage check, soliscode-market). A library that resolves a version of `slf4j-api` other than 2.0.19 manages it itself ([Architecture](03-gates/architecture.md#what-you-cannot-change)).
+Moving from 0.1.8 to 0.1.9: a library adds nothing, but three gates check more, and you fix what they find: [Checkstyle](03-gates/checkstyle.md) limits how complex and long a method may be; the [coverage check](03-gates/coverage.md#each-methods-missed-complexity) fails a method whose tests leave its missed complexity over 3, even in a module whose minimum is 0.00, and the gate guard refuses a `rules` list of your own in its execution; and a new [architecture gate](03-gates/architecture.md) checks the main code, which must be in `com.soliscode` or `org.soliscode`. The release's entries in `RELEASES.md` count the findings in soliscode-test, soliscode-common and soliscode-quant (and, for the coverage check, soliscode-market). A library that resolves a version of `slf4j-api` other than 2.0.19 manages it itself ([Architecture](03-gates/architecture.md#what-you-cannot-change)).
 
 ## Reading RELEASES.md
 
@@ -97,7 +97,7 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 
 ## A release, not 0.1-SNAPSHOT
 
-Use a release, such as `0.1.8`, in your `<parent>`.
+Use a release, such as `0.1.9`, in your `<parent>`.
 
 `0.1-SNAPSHOT` is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
 

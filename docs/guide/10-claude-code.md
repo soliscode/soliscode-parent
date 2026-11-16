@@ -105,7 +105,7 @@ A library on `0.1-SNAPSHOT` names `soliscode-main` at `ref` `main`, and installs
 
 At every session start, the plugin compares your parent's release with its own, and checks that `.claude/settings.json` and `AGENTS.md` name that release. If they differ, Claude Code shows you a message saying what differs and the commands to run, and Claude is told to do nothing else until you fix it. The usual cause is a `<parent>` moved without the pin, or a pin moved without running the two commands.
 
-**From the next release:** the check also reports a plugin loaded from a working copy of the parent's repository instead of a release. That happens in two ways:
+**Since 0.1.9:** the check also reports a plugin loaded from a working copy of the parent's repository instead of a release. That happens in two ways:
 
 - **With `--plugin-dir` pointed at a clone of the parent.** Start Claude Code without it.
 - **On `0.1-SNAPSHOT`, when you have also set up a clone of the parent for the desktop app**, under the same user account ([For maintainers](08-maintainers.md#working-in-the-claude-desktop-app)). Claude Code keeps one marketplace named `soliscode-main` per user, and the source added last is used for every project that names it. The library and that clone can't both work under one account: run the pair of commands for the one you are working on, and the other reports a mismatch until its own commands are run again.

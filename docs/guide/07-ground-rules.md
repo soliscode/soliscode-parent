@@ -18,9 +18,9 @@ The coverage gate checks the data that JaCoCo's agent writes while the tests run
 
 | Don't | What goes wrong |
 |-------|-----------------|
-| `-DskipTests` or `-Djacoco.skip=true` in a [full verify](09-glossary.md#verify) | No tests run, or they run without the agent. The coverage check has no data, and passes. **From the next release:** `-DskipTests` also skips the [architecture gate](03-gates/architecture.md). |
+| `-DskipTests` or `-Djacoco.skip=true` in a [full verify](09-glossary.md#verify) | No tests run, or they run without the agent. The coverage check has no data, and passes. **Since 0.1.9:** `-DskipTests` also skips the [architecture gate](03-gates/architecture.md). |
 | `-Djacoco.check.skip=true` in a full verify | Skips the coverage check itself. It is there only for a build that runs no tests. |
-| `-Dmaven.test.skip=true` | The tests aren't even compiled, so a broken test goes unnoticed, and coverage has no data. **From the next release:** it also skips the architecture gate. |
+| `-Dmaven.test.skip=true` | The tests aren't even compiled, so a broken test goes unnoticed, and coverage has no data. **Since 0.1.9:** it also skips the architecture gate. |
 | `-Dmaven.test.failure.ignore=true` | A failing test no longer fails the build. |
 | `-DforkCount=0`, or `-DargLine=…` on the command line | The tests run without JaCoCo's agent, so coverage passes on no data. **Since 0.1.4:** the build refuses both. |
 | `-Djacoco.haltOnFailure=false` | Would make the coverage check report instead of fail. The parent fixes it, but setting it still says you meant to. |
@@ -62,7 +62,7 @@ Checkstyle, ErrorProne and NullAway, the coverage check, the licence gate and, *
 | `-P '!error-prone'` | ErrorProne and NullAway |
 | `-P '!coverage'` | The coverage check |
 | `-P '!license-main'` or `-P '!license-test'` | The licence gate |
-| `-P '!architecture'` | **From the next release:** the architecture gate |
+| `-P '!architecture'` | **Since 0.1.9:** the architecture gate |
 | `-Xep:<Check>:OFF`, `-Xep:<Check>:WARN` or `-XepAllErrorsAsWarnings` in a compiler argument, or `-nowarn` | One ErrorProne check, or all of them, demoted or off; `-nowarn` hides every ErrorProne warning. **Since 0.1.4:** the build refuses them. |
 | `-Denforcer.rules=…` | **Since 0.1.4:** nothing, and the build refuses it. On 0.1.3 and earlier it replaced the enforcer's rules with your own list. |
 
@@ -88,7 +88,7 @@ Some plugin settings don't turn a gate off; they make it look at less. On 0.1.3 
 
 Two less obvious ones, both for the licence gate: a plugin of your own that writes files under `target/license/`, and a `<build><directory>` moved outside `target/`. Either can put a licence file in front of the gate before it runs.
 
-**From the next release:** the same for the architecture gate: a plugin of your own that writes under `target/soliscode-architecture/`, a `-javaagent` in Surefire's `argLine`, Surefire's `jvm` or `environmentVariables` changed to reach the gate's JVM, and `soliscode-architecture` declared again in your POM with exclusions. Don't put code other than test support in a test package (`com.soliscode.test…`, `com.soliscode.<library>.test…`, or the same under `org.soliscode`): the gate lets it use JUnit, AssertJ and Mockito. And the generated package names above are left out of the architecture gate too.
+**Since 0.1.9:** the same for the architecture gate: a plugin of your own that writes under `target/soliscode-architecture/`, a `-javaagent` in Surefire's `argLine`, Surefire's `jvm` or `environmentVariables` changed to reach the gate's JVM, and `soliscode-architecture` declared again in your POM with exclusions. Don't put code other than test support in a test package (`com.soliscode.test…`, `com.soliscode.<library>.test…`, or the same under `org.soliscode`): the gate lets it use JUnit, AssertJ and Mockito. And the generated package names above are left out of the architecture gate too.
 
 If a rule flags code you believe is right, don't hide it from the gate. Ask for the rule to change (below).
 
@@ -104,7 +104,7 @@ A library moved from an older build often brings its own configuration of a plug
 - a setting that narrows a gate (an `excludes`, a suppressions file), anywhere: at plugin level, in an execution, or as a property;
 - another phase for an execution with the gate's id, such as `<phase>none</phase>`, which would unbind the gate;
 - **Since 0.1.6:** a setting the parent fixes, given twice in an execution with the gate's id: a second element after one with the parent's value, or one added with `combine.children="append"` on the execution's `<configuration>`. Maven keeps both, and the plugin reads the last, so yours would replace the parent's.
-- **From the next release:** a `rules` list of your own in the coverage check's execution, even one that only adds a rule: Maven merges it into the parent's two rules by position, so it would drop the parent's, change them, or add yours to the gate. At plugin level a `rules` list is ignored by the gate's check if it only repeats what the parent's rules have, and refused if it adds anything they lack.
+- **Since 0.1.9:** a `rules` list of your own in the coverage check's execution, even one that only adds a rule: Maven merges it into the parent's two rules by position, so it would drop the parent's, change them, or add yours to the gate. At plugin level a `rules` list is ignored by the gate's check if it only repeats what the parent's rules have, and refused if it adds anything they lack.
 
 The message names the gate and what to remove. The full list for each gate is in [build-and-test.md, "What a child cannot change"](../design/reference/build-and-test.md#what-a-child-cannot-change).
 

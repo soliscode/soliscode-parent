@@ -2,7 +2,7 @@
 
 This page helps you fix a build that failed on one of the shared architecture rules, and add architecture rules of your own.
 
-**From the next release:** the architecture gate is new. A library on 0.1.8 or earlier does not have it yet.
+**Since 0.1.9:** the architecture gate is new. A library on 0.1.8 or earlier does not have it.
 
 ## What it checks
 

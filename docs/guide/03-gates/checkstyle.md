@@ -17,7 +17,7 @@ It runs at `validate`, before anything compiles, in each module that has `src/ma
 | Test methods | camelCase with no underscores (below); by convention, not a rule, the readable sentence goes in `@DisplayName` |
 | Imports | No star imports, static ones included; no unused or redundant imports; groups in the order `java`, `javax`, `jakarta`, `net`, `org`, `com`, then others, a blank line between groups, static imports last |
 | Code | `final` on method, constructor, catch and for-each parameters; braces on every `if`, `else`, `for`, `while` and `do`; no assignment inside an expression; declarations in order (fields, then constructors, then methods); no field hidden by a parameter or local variable, in constructors and setters too, so `this.name = name` is a finding; no `System.out` or `System.err`; no `Thread.sleep` in test code; no `FIXME:`, `HACK:` or `XXX:` comments (`TODO` is allowed); no `main` method except in a class whose name ends in `Main` or `Application` |
-| Complexity and length | **From the next release:** a method's cyclomatic complexity at most 15, its NPath complexity at most 500, and its length at most 200 lines ([below](#complexity-and-method-length)) |
+| Complexity and length | **Since 0.1.9:** a method's cyclomatic complexity at most 15, its NPath complexity at most 500, and its length at most 200 lines ([below](#complexity-and-method-length)) |
 | Classes | One top-level class per file, named as the file; a class with only private constructors is `final`; a class of static methods has a private constructor; no interface of constants only; no public fields other than constants |
 
 The rule file itself, [`checkstyle.xml`](../../../soliscode-build-tools/src/main/resources/soliscode/checkstyle.xml), has the full list, each rule with a comment. Checkstyle does not check Javadoc: the [Javadoc gate](javadoc.md) does.
@@ -90,7 +90,7 @@ The rule also applies to test methods in main code, such as the default methods 
 
 ## Complexity and method length
 
-**From the next release:** three rules limit how complex and how long a method may be. A library on the current release does not have them yet.
+**Since 0.1.9:** three rules limit how complex and how long a method may be. A library on 0.1.8 or earlier does not have them.
 
 | Rule in brackets | Limit | What it counts |
 |------------------|-------|----------------|

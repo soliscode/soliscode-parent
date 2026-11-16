@@ -6,11 +6,11 @@ This chapter helps you understand the checks your library's build runs, and fix 
 
 A [gate](../09-glossary.md#gate) is a check that the [parent](../09-glossary.md#parent) adds to your build. A [finding](../09-glossary.md#finding) from a gate fails the build, as a compile error does. The one exception is the dependency check, which you run on request: it only reports.
 
-Your library gets every gate by inheriting the parent. You add no configuration for them, beyond the few files listed in [Getting started](../02-getting-started.md). **From the next release:** your main code must be in `com.soliscode` or `org.soliscode`, where the [architecture gate](architecture.md) looks.
+Your library gets every gate by inheriting the parent. You add no configuration for them, beyond the few files listed in [Getting started](../02-getting-started.md). **Since 0.1.9:** your main code must be in `com.soliscode` or `org.soliscode`, where the [architecture gate](architecture.md) looks.
 
 ## When each one runs
 
-Maven runs the gates at three points of the build. **From the next release:** a fourth, `prepare-package`. It stops at the first gate that fails, so a build can fail on a later gate once you fix an earlier one.
+Maven runs the gates at three points of the build. **Since 0.1.9:** a fourth, `prepare-package`. It stops at the first gate that fails, so a build can fail on a later gate once you fix an earlier one.
 
 | Phase | Gates, in the order they run | In which modules |
 |-------|------------------------------|------------------|
@@ -19,7 +19,7 @@ Maven runs the gates at three points of the build. **From the next release:** a 
 | | [Checkstyle](checkstyle.md) | A module with `src/main/java` or `src/test/java` |
 | | [Licences](licences.md) | A module with `src/main/java` or `src/test/java` |
 | `compile` | [ErrorProne and NullAway](errorprone-nullaway.md) | A module with an empty `.errorprone` file in its root; main sources only |
-| `prepare-package`, after your tests | **From the next release:** [Architecture](architecture.md) | A module with `src/main/java`; main classes only |
+| `prepare-package`, after your tests | **Since 0.1.9:** [Architecture](architecture.md) | A module with `src/main/java`; main classes only |
 | `verify`, after the tests and the jar | [Javadoc](javadoc.md) | A module with main sources |
 | | [Coverage](coverage.md) | A module with `src/main/java` |
 | `verify`, on request | [Dependency check](dependency-check.md) | When you ask for it with `-P dependency-check` |
@@ -69,13 +69,13 @@ Audit done.
 
 | Gate | What it checks | A finding prints as |
 |------|----------------|---------------------|
-| [Checkstyle](checkstyle.md) | Code style and naming, in main and test code; **From the next release:** how complex and long a method may be | `[ERROR] <file>:<line>:<col>: <message> [<Rule>]` |
+| [Checkstyle](checkstyle.md) | Code style and naming, in main and test code; **Since 0.1.9:** how complex and long a method may be | `[ERROR] <file>:<line>:<col>: <message> [<Rule>]` |
 | [Javadoc](javadoc.md) | A documentation comment on every public and protected member, and that each comment is well formed | `<file>:<line>: warning:` or `error:` |
 | [ErrorProne and NullAway](errorprone-nullaway.md) | Common bug patterns, and `null` where it is not allowed | `<file>:[<line>,<col>] [<Check>] <message>` |
-| [Coverage](coverage.md) | That the tests run enough of the main code's lines; **From the next release:** and that no method's [missed complexity](../09-glossary.md#missed-complexity) is over 3 | `Rule violated for bundle <module>: lines covered ratio is …`, or `Rule violated for method <class>.<method>(…): complexity missed count is …` |
+| [Coverage](coverage.md) | That the tests run enough of the main code's lines; **Since 0.1.9:** and that no method's [missed complexity](../09-glossary.md#missed-complexity) is over 3 | `Rule violated for bundle <module>: lines covered ratio is …`, or `Rule violated for method <class>.<method>(…): complexity missed count is …` |
 | [The enforcer](enforcer.md) | Java 25, Maven 3.9, dependency versions that agree, no class twice, no `system`-scope dependency, and the coverage setting | `Rule <n>: <rule> failed with message:` |
 | [Licences](licences.md) | Every dependency under an open-source licence, named in its POM | `License: '<name>' used by <n> dependencies:`, then `There are some forbidden licenses used` |
-| [Architecture](architecture.md) | **From the next release:** how the main code is put together: no package cycles, no standard streams or `java.util.logging`, no generic exceptions created, no field injection, no Joda-Time, no use of another package's `internal` package, no test code in main | `SolisCodeArchitectureTest.<rule>:<line> Architecture Violation [Priority: MEDIUM] - Rule '…' was violated (<n> times):`, or `… » IllegalState The architecture gate cannot check this module` |
+| [Architecture](architecture.md) | **Since 0.1.9:** how the main code is put together: no package cycles, no standard streams or `java.util.logging`, no generic exceptions created, no field injection, no Joda-Time, no use of another package's `internal` package, no test code in main | `SolisCodeArchitectureTest.<rule>:<line> Architecture Violation [Priority: MEDIUM] - Rule '…' was violated (<n> times):`, or `… » IllegalState The architecture gate cannot check this module` |
 | [Dependency check](dependency-check.md) | Known vulnerabilities in your dependencies; advisory, on request | A report; a finding never fails the build |
 
 ## Why you cannot turn a gate off

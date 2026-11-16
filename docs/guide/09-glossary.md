@@ -32,7 +32,7 @@ A version of a library or plugin that the parent sets, so your library names the
 
 ## Missed complexity
 
-Roughly how many more tests a method needs before every branch of every decision has run, as JaCoCo counts it. A method's complexity is 1 plus one for each decision it makes (an `if`, a loop, a `case`, `?:`, `&&`, `||`); a decision whose tests always went one way, or that they never reached, misses 1, and a method no test calls misses all of it. **From the next release:** the coverage check allows each method at most 3. See [Coverage](03-gates/coverage.md#each-methods-missed-complexity).
+Roughly how many more tests a method needs before every branch of every decision has run, as JaCoCo counts it. A method's complexity is 1 plus one for each decision it makes (an `if`, a loop, a `case`, `?:`, `&&`, `||`); a decision whose tests always went one way, or that they never reached, misses 1, and a method no test calls misses all of it. **Since 0.1.9:** the coverage check allows each method at most 3. See [Coverage](03-gates/coverage.md#each-methods-missed-complexity).
 
 ## Owner
 

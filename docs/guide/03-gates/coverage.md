@@ -14,7 +14,7 @@ JaCoCo records which lines of the main code the tests run. After the tests, the 
 
 The parent sets no default: each module with main code chooses its own, and the [enforcer](enforcer.md) fails the build at `validate` if one is missing. The line minimum is on the module as a whole, not on each class.
 
-**From the next release:** a second rule checks each method: see [Each method's missed complexity](#each-methods-missed-complexity).
+**Since 0.1.9:** a second rule checks each method: see [Each method's missed complexity](#each-methods-missed-complexity).
 
 Code that no test runs can break without anyone noticing. The minimum keeps a module from slipping below the level its authors chose.
 
@@ -86,7 +86,7 @@ Lowering `jacoco.minimum.coverage` also passes the build. It is your module's ow
 
 ## Each method's missed complexity
 
-**From the next release:** the check has a second rule. Each method may have a [missed complexity](../09-glossary.md#missed-complexity) of at most 3. A library on 0.1.8 or earlier has the line minimum alone.
+**Since 0.1.9:** the check has a second rule. Each method may have a [missed complexity](../09-glossary.md#missed-complexity) of at most 3. A library on 0.1.8 or earlier has the line minimum alone.
 
 A method's complexity, as JaCoCo counts it, is 1 plus one for each decision it makes (each `if`, loop, `case`, `?:`, `&&` and `||`). Its missed complexity is roughly how many more tests it needs before every branch of every decision has run. JaCoCo records which branches the tests took: a decision whose tests always went one way misses 1, and so does one they never reached. A method no test calls misses its whole complexity. So:
 
@@ -212,7 +212,7 @@ The parent fixes the switch that would make the check only warn (`jacoco.haltOnF
 
 **Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard) fails the build when your library sets its own JaCoCo version, puts an `includes` or `excludes` in the check's execution or at plugin level, or a `<minimum>` of its own in the check's execution, sets `jacoco.propertyName` or `jacoco.output`, gives Surefire an `<argLine>` without `@{argLine}`, or runs the tests with `forkCount` 0 ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The executions are now called `soliscode-prepare-agent`, `soliscode-coverage-report` and `soliscode-coverage-check` (`default-prepare-agent`, `report` and `check` on 0.1.3 and earlier).
 
-**From the next release:** the guard also refuses any `rules` list of your own in the check's execution, `soliscode-coverage-check`. Maven merges your list into the parent's by position, so one rule of yours would drop the method rule, a second would replace it, and a third would put a rule of yours in the parent's gate. At plugin level a `rules` list that only repeats what the parent's rules already have is ignored by the check, whose own list wins; one that adds anything they lack (an `includes` or `excludes`, a `<maximum>` where the parent's has a `<minimum>`, a `combine.children`) changes the parent's rules, and the guard refuses it. Don't put `rules` at plugin level. The check keeps the parent's two rules, and nothing else.
+**Since 0.1.9:** the guard also refuses any `rules` list of your own in the check's execution, `soliscode-coverage-check`. Maven merges your list into the parent's by position, so one rule of yours would drop the method rule, a second would replace it, and a third would put a rule of yours in the parent's gate. At plugin level a `rules` list that only repeats what the parent's rules already have is ignored by the check, whose own list wins; one that adds anything they lack (an `includes` or `excludes`, a `<maximum>` where the parent's has a `<minimum>`, a `combine.children`) changes the parent's rules, and the guard refuses it. Don't put `rules` at plugin level. The check keeps the parent's two rules, and nothing else.
 
 **Since 0.1.6:** the guard also refuses an `includes` or an `excludes` of your own in the report's execution, `soliscode-coverage-report`, so that the report shows what the check checked, and it refuses a second `excludes` list in either. The check and the report keep the parent's list of generated packages, and nothing else.
 
