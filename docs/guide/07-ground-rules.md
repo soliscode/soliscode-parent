@@ -104,12 +104,13 @@ A library moved from an older build often brings its own configuration of a plug
 - a setting that narrows a gate (an `excludes`, a suppressions file), anywhere: at plugin level, in an execution, or as a property;
 - another phase for an execution with the gate's id, such as `<phase>none</phase>`, which would unbind the gate;
 - **Since 0.1.6:** a setting the parent fixes, given twice in an execution with the gate's id: a second element after one with the parent's value, or one added with `combine.children="append"` on the execution's `<configuration>`. Maven keeps both, and the plugin reads the last, so yours would replace the parent's.
+- **From the next release:** a `rules` list of your own in the coverage check's execution, even one that only adds a rule: Maven merges it into the parent's two rules by position, so it would drop the parent's, change them, or add yours to the gate. At plugin level a `rules` list is ignored by the gate's check if it only repeats what the parent's rules have, and refused if it adds anything they lack.
 
 The message names the gate and what to remove. The full list for each gate is in [build-and-test.md, "What a child cannot change"](../design/reference/build-and-test.md#what-a-child-cannot-change).
 
 To fix it, remove your library's version, dependencies and settings for that plugin. What you can still do:
 
-- **Add an execution of your own**, with an id of your own, to run extra checks beside the gate, such as a Checkstyle execution with a rules file of your library's. Put everything it needs (its rules file, its excludes) inside that execution. At plugin level, a narrowing setting such as its excludes would reach the gate too, and the build would fail.
+- **Add an execution of your own**, with an id of your own, to run extra checks beside the gate, such as a Checkstyle execution with a rules file of your library's, or a JaCoCo `check` execution with a stricter coverage rule ([Coverage](03-gates/coverage.md#each-methods-missed-complexity) shows one). Put everything it needs (its rules file, its excludes) inside that execution. At plugin level, a narrowing setting such as its excludes would reach the gate too, and the build would fail.
 
   ```xml
   <plugin>

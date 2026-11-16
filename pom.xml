@@ -1296,10 +1296,11 @@
                       <regex><![CDATA[(?s)(?!.*<(dataFile|excludes)[ >/].*<\1[ >/]).*]]></regex>
                       <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-report repeats a setting soliscode-parent fixes there: one of dataFile, excludes appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
+                    <!-- Changed in #18: the whole rules list is pinned to the two rules, so that a child's rules, merged by position, cannot drop the method rule, change it or add a third (build-and-test.md, "Missed complexity per method") -->
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-coverage-check).configuration</property>
-                      <regex><![CDATA[(?s)(?=.*<dataFile>\Q${project.build.directory}/jacoco.exec\E</dataFile>)(?=.*<haltOnFailure>true</haltOnFailure>)(?=.*<rules>\s*<rule>\s*<element>BUNDLE</element>\s*<limits>\s*<limit>\s*<counter>LINE</counter>\s*<value>COVEREDRATIO</value>\s*<minimum>\Q${jacoco.minimum.coverage}\E</minimum>\s*</limit>\s*</limits>\s*</rule>\s*</rules>)(?=.*<excludes>\s*<exclude>\*\*/generated/\*\*</exclude>\s*<exclude>\*\*/artiogen/\*\*</exclude>\s*<exclude>\*\*/jmh_generated/\*\*</exclude>\s*</excludes>)(?!.*<includes[ >/]).*]]></regex>
-                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-check was changed by this project's configuration of jacoco-maven-plugin: soliscode-parent fixes dataFile, haltOnFailure, its one rule, at jacoco.minimum.coverage, and excludes (the generated packages, **/generated/**, **/artiogen/** and **/jmh_generated/**, in one list) there, and refuses includes and any other excludes. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?=.*<dataFile>\Q${project.build.directory}/jacoco.exec\E</dataFile>)(?=.*<haltOnFailure>true</haltOnFailure>)(?=.*<rules>\s*<rule>\s*<element>BUNDLE</element>\s*<limits>\s*<limit>\s*<counter>LINE</counter>\s*<value>COVEREDRATIO</value>\s*<minimum>\Q${jacoco.minimum.coverage}\E</minimum>\s*</limit>\s*</limits>\s*</rule>\s*<rule>\s*<element>METHOD</element>\s*<limits>\s*<limit>\s*<counter>COMPLEXITY</counter>\s*<value>MISSEDCOUNT</value>\s*<maximum>3</maximum>\s*</limit>\s*</limits>\s*</rule>\s*</rules>)(?=.*<excludes>\s*<exclude>\*\*/generated/\*\*</exclude>\s*<exclude>\*\*/artiogen/\*\*</exclude>\s*<exclude>\*\*/jmh_generated/\*\*</exclude>\s*</excludes>)(?!.*<includes[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate's execution soliscode-coverage-check was changed by this project's configuration of jacoco-maven-plugin: soliscode-parent fixes dataFile, haltOnFailure, its two rules, LINE COVEREDRATIO at least jacoco.minimum.coverage on the BUNDLE and COMPLEXITY MISSEDCOUNT at most 3 on each METHOD, and excludes (the generated packages, **/generated/**, **/artiogen/** and **/jmh_generated/**, in one list) there, and refuses includes, any other excludes and any rule of this project's own. Remove this project's setting, at plugin level or in an execution of that id; a stricter rule of this project's own goes in a check execution of its own id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <!-- Added in #10: Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
                     <requireProperty>
@@ -1461,6 +1462,19 @@
                           <counter>LINE</counter>
                           <value>COVEREDRATIO</value>
                           <minimum>${jacoco.minimum.coverage}</minimum>
+                        </limit>
+                      </limits>
+                    </rule>
+                    <!-- Added in #18: each method's missed complexity at most 3, a literal by the user's decision, so
+                         that the more paths a method has, the more of them its tests must run. The gate guard
+                         holds the list to these two rules (build-and-test.md, "Missed complexity per method"). -->
+                    <rule>
+                      <element>METHOD</element>
+                      <limits>
+                        <limit>
+                          <counter>COMPLEXITY</counter>
+                          <value>MISSEDCOUNT</value>
+                          <maximum>3</maximum>
                         </limit>
                       </limits>
                     </rule>

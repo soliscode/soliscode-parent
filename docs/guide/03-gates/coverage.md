@@ -12,7 +12,9 @@ JaCoCo records which lines of the main code the tests run. After the tests, the 
 </properties>
 ```
 
-The parent sets no default: each module with main code chooses its own, and the [enforcer](enforcer.md) fails the build at `validate` if one is missing. The check is on the module as a whole, not on each class.
+The parent sets no default: each module with main code chooses its own, and the [enforcer](enforcer.md) fails the build at `validate` if one is missing. The line minimum is on the module as a whole, not on each class.
+
+**From the next release:** a second rule checks each method: see [Each method's missed complexity](#each-methods-missed-complexity).
 
 Code that no test runs can break without anyone noticing. The minimum keeps a module from slipping below the level its authors chose.
 
@@ -82,6 +84,116 @@ The `[WARNING]` line gives the module's ratio and its minimum.
 
 Lowering `jacoco.minimum.coverage` also passes the build. It is your module's own setting, but treat it as a decision about the module, made on purpose and reviewed, not a way to get one build through.
 
+## Each method's missed complexity
+
+**From the next release:** the check has a second rule. Each method may have a [missed complexity](../09-glossary.md#missed-complexity) of at most 3. A library on 0.1.8 or earlier has the line minimum alone.
+
+A method's complexity, as JaCoCo counts it, is 1 plus one for each decision it makes (each `if`, loop, `case`, `?:`, `&&` and `||`). Its missed complexity is roughly how many more tests it needs before every branch of every decision has run. JaCoCo records which branches the tests took: a decision whose tests always went one way misses 1, and so does one they never reached. A method no test calls misses its whole complexity. So:
+
+| Method | Complexity | Its tests | Missed | Passes? |
+|--------|-----------|-----------|--------|---------|
+| two `if`s | 3 | none | 3 | Yes |
+| three `if`s | 4 | none | 4 | No |
+| five `if`s in a row | 6 | take the first two `if`s both ways | 3 | Yes |
+| fourteen decisions, Checkstyle's limit ([it counts a little differently](checkstyle.md#complexity-and-method-length)) | 15 | take 11 of the decisions both ways | 3 | Yes |
+
+This is not the number of paths that Checkstyle's `NPathComplexity` counts: five `if`s in a row are 32 paths there, and complexity 6 here.
+
+A simple method may go untested, but the more decisions a method makes, the more of them its tests must take both ways. The line minimum can't do that on its own: it is one number for the whole module, and a module can meet it while its most complex method goes mostly untested.
+
+The limit, 3, is the parent's, and nothing in your POM changes it. It applies in every module with main code, **even one whose `jacoco.minimum.coverage` is 0.00**: there, an untested method with three or more decisions fails.
+
+JaCoCo counts from the compiled classes, not the source, so its count is close to Checkstyle's but not the same:
+
+- **A lambda is a method of its own**, reported under a name like `lambda$letters$0`. Its decisions don't count toward the method that holds it.
+- **A `catch` adds nothing**, and neither do `finally` or `try`-with-resources. An `assert` adds one.
+- **What the compiler writes doesn't count**: a record's `equals`, `hashCode`, `toString` and accessors, an enum's `values` and `valueOf`.
+
+The [design](../../design/reference/build-and-test.md#missed-complexity-per-method) has the rest, `switch` statements included.
+
+### What a failure looks like
+
+From a library whose `letter` method no test calls, under a line minimum of 0.50 that its tests meet (the `coverage-complexity-finding` [child project](../09-glossary.md#child-project)):
+
+```java
+    public String letter(final int score) {
+        return score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : "F";
+    }
+```
+
+```
+[INFO] --- jacoco:0.8.16:check (soliscode-coverage-check) @ coverage-complexity-finding ---
+[INFO] Loading execution data file …/target/jacoco.exec
+[INFO] Analyzed bundle 'coverage-complexity-finding' with 1 classes
+[WARNING] Rule violated for method com.soliscode.it.Grader.letter(int): complexity missed count is 4, but expected maximum is 3
+[INFO] ------------------------------------------------------------------------
+[ERROR] BUILD FAILURE
+…
+[ERROR] Failed to execute goal org.jacoco:jacoco-maven-plugin:0.8.16:check (soliscode-coverage-check) on project coverage-complexity-finding: Coverage checks have not been met. See log for details. -> [Help 1]
+```
+
+Each method over the limit gets a `[WARNING]` line of its own, with its class, its parameter types and how much it misses. If the line minimum fails too, its line comes first.
+
+### How to fix it
+
+1. Open `target/site/jacoco/index.html`, then the package and the class. The class's page lists each method: its **Missed** column beside **Cxty** is the number the rule checks, and more than 3 fails. It is in the report on 0.1.8 too, so you can find these methods before you move. Then open the method's source: a yellow diamond in the margin marks a line where some branches ran and others did not; a red one, a line where none ran. Hover over it to see how many were missed, such as `1 of 2 branches missed.`
+2. Write tests that take the missed branches. Here, one test for each letter:
+
+   ```java
+       @ParameterizedTest
+       @CsvSource({"95, A", "85, B", "75, C", "10, F"})
+       void letterGivesTheLetterForEachBand(final int score, final String letter) {
+           assertEquals(letter, new Grader().letter(score));
+       }
+   ```
+
+   Any one of those scores would pass the rule (missed 3), and two would miss 2; all four, as here, miss none.
+3. Or split the method, if it does more than one thing: each part then has fewer decisions to test.
+4. Run `mvn -B verify` again.
+
+You can't leave one method out of the rule, or raise the limit for your module. A stricter rule of your own, such as a lower limit, goes in a `check` execution of your own id, beside the parent's. It gets none of the parent's settings, so give it the generated packages' `excludes` too, or it counts them:
+
+```xml
+<build>
+  <plugins>
+    <plugin>
+      <groupId>org.jacoco</groupId>
+      <artifactId>jacoco-maven-plugin</artifactId>
+      <executions>
+        <execution>
+          <id>stricter-method-rule</id>
+          <phase>verify</phase>
+          <goals>
+            <goal>check</goal>
+          </goals>
+          <configuration>
+            <excludes>
+              <exclude>**/generated/**</exclude>
+              <exclude>**/artiogen/**</exclude>
+              <exclude>**/jmh_generated/**</exclude>
+            </excludes>
+            <rules>
+              <rule>
+                <element>METHOD</element>
+                <limits>
+                  <limit>
+                    <counter>COMPLEXITY</counter>
+                    <value>MISSEDCOUNT</value>
+                    <maximum>1</maximum>
+                  </limit>
+                </limits>
+              </rule>
+            </rules>
+          </configuration>
+        </execution>
+      </executions>
+    </plugin>
+  </plugins>
+</build>
+```
+
+Put it in an execution, not at plugin level ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)).
+
 ## Tests that run without JaCoCo
 
 The check reads the file JaCoCo's agent writes while the tests run. If the tests run without the agent, the check finds no data and passes without checking. That happens when:
@@ -100,6 +212,8 @@ The parent fixes the switch that would make the check only warn (`jacoco.haltOnF
 
 **Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard) fails the build when your library sets its own JaCoCo version, puts an `includes` or `excludes` in the check's execution or at plugin level, or a `<minimum>` of its own in the check's execution, sets `jacoco.propertyName` or `jacoco.output`, gives Surefire an `<argLine>` without `@{argLine}`, or runs the tests with `forkCount` 0 ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The executions are now called `soliscode-prepare-agent`, `soliscode-coverage-report` and `soliscode-coverage-check` (`default-prepare-agent`, `report` and `check` on 0.1.3 and earlier).
 
+**From the next release:** the guard also refuses any `rules` list of your own in the check's execution, `soliscode-coverage-check`. Maven merges your list into the parent's by position, so one rule of yours would drop the method rule, a second would replace it, and a third would put a rule of yours in the parent's gate. At plugin level a `rules` list that only repeats what the parent's rules already have is ignored by the check, whose own list wins; one that adds anything they lack (an `includes` or `excludes`, a `<maximum>` where the parent's has a `<minimum>`, a `combine.children`) changes the parent's rules, and the guard refuses it. Don't put `rules` at plugin level. The check keeps the parent's two rules, and nothing else.
+
 **Since 0.1.6:** the guard also refuses an `includes` or an `excludes` of your own in the report's execution, `soliscode-coverage-report`, so that the report shows what the check checked, and it refuses a second `excludes` list in either. The check and the report keep the parent's list of generated packages, and nothing else.
 
 ## See also
@@ -108,4 +222,5 @@ The parent fixes the switch that would make the check only warn (`jacoco.haltOnF
 - [The enforcer](enforcer.md), which requires `jacoco.minimum.coverage`.
 - [Troubleshooting](../06-troubleshooting.md)
 - [build-and-test.md, "Coverage"](../../design/reference/build-and-test.md#coverage)
+- [build-and-test.md, "Missed complexity per method"](../../design/reference/build-and-test.md#missed-complexity-per-method)
 - [build-and-test.md, "What a child adds"](../../design/reference/build-and-test.md#what-a-child-adds): extra JVM flags for tests.

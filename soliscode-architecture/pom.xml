@@ -66,7 +66,7 @@
       </plugin>
       <!-- The coverage gate, which the coverage profile would give a module with src/main/java: the parent's agent
            (soliscode-prepare-agent, every module) writes the data; this report and check read it, with the
-           parent's rule, at this module's jacoco.minimum.coverage -->
+           parent's rules (from #18 two, the line rule at this module's jacoco.minimum.coverage and the method rule) -->
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
@@ -99,6 +99,17 @@
                       <counter>LINE</counter>
                       <value>COVEREDRATIO</value>
                       <minimum>${jacoco.minimum.coverage}</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+                <!-- Added in #18: the parent's method rule, each method's missed complexity at most 3 -->
+                <rule>
+                  <element>METHOD</element>
+                  <limits>
+                    <limit>
+                      <counter>COMPLEXITY</counter>
+                      <value>MISSEDCOUNT</value>
+                      <maximum>3</maximum>
                     </limit>
                   </limits>
                 </rule>

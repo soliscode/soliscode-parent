@@ -87,5 +87,42 @@
         </plugin>
       </plugins>
     </pluginManagement>
+    <plugins>
+      <!-- Added in #18: a stricter coverage rule of the child's own, in a check execution of its own id, beside
+           the gate's, which the guard does not read; it gets none of the parent's execution settings, so it gives
+           the generated packages' excludes itself -->
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>stricter-method-rule</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <excludes>
+                <exclude>**/generated/**</exclude>
+                <exclude>**/artiogen/**</exclude>
+                <exclude>**/jmh_generated/**</exclude>
+              </excludes>
+              <rules>
+                <rule>
+                  <element>METHOD</element>
+                  <limits>
+                    <limit>
+                      <counter>COMPLEXITY</counter>
+                      <value>MISSEDCOUNT</value>
+                      <maximum>1</maximum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
   </build>
 </project>

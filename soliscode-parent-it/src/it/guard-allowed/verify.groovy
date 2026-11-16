@@ -8,6 +8,9 @@ assert log.contains('Tests run: 1, Failures: 0') : 'the test did not run'
 assert log.contains('--- surefire:3.6.1:test (soliscode-architecture) @ guard-allowed ---') : 'the architecture gate did not run'
 assert log.contains('Tests run: 8, Failures: 0, Errors: 0, Skipped: 0') : 'the architecture gate did not run its eight rules'
 assert log.contains('All coverage checks have been met.') : 'the coverage check did not run'
+// Added in #18: a check execution of this project's own, with a stricter method rule, ran beside the gate's and passed
+assert log.contains('--- jacoco:0.8.16:check (stricter-method-rule) @ guard-allowed ---') : 'the own check execution did not run'
+assert log.count('All coverage checks have been met.') == 2 : 'the gate and the own execution did not both pass'
 assert new File(basedir, 'target/jacoco.exec').exists() : 'the tests ran without the JaCoCo agent'
 assert new File(basedir, 'target/reports/apidocs/index.html').exists() : 'Javadoc did not run'
 assert log.contains('BUILD SUCCESS')

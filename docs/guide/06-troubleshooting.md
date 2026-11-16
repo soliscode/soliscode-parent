@@ -18,7 +18,7 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 | `maven-surefire-plugin … (default-test)` | `test` | [A test fails](#there-are-test-failures) |
 | `maven-surefire-plugin … (soliscode-architecture)` | `prepare-package` | **From the next release:** [An architecture rule is broken](#an-architecture-rule-is-broken), [no class to check](#an-architecture-rule-failed-to-check-any-classes), [the gate cannot check this module](#the-architecture-gate-cannot-check-this-module) |
 | `maven-javadoc-plugin` | `verify` | [No comment](#javadoc-warning-no-comment) |
-| `jacoco-maven-plugin … (soliscode-coverage-check)` (`check` on 0.1.3 and earlier) | `verify` | [Coverage below the minimum](#coverage-checks-have-not-been-met) |
+| `jacoco-maven-plugin … (soliscode-coverage-check)` (`check` on 0.1.3 and earlier) | `verify` | [Coverage below the minimum](#coverage-checks-have-not-been-met), **From the next release:** [a method misses too much complexity](#a-method-misses-too-much-complexity) |
 | Anything else | | The gate's page in [The gates](03-gates/README.md) |
 
 **Since 0.1.4:** the executions have new names. On 0.1.3 and earlier the `[ERROR]` line shows `(enforce)` for `(soliscode-enforcer)`, `(enforce-coverage-minimum)` for `(soliscode-coverage-minimum)`, `(validate)` for `(soliscode-checkstyle)`, `(license)` for `(soliscode-license)`, `(javadoc)` for `(soliscode-javadoc)` and `(check)` for `(soliscode-coverage-check)`. The samples below that were built before 0.1.4 show the old names.
@@ -429,6 +429,22 @@ The rule named, here `noJodaTime`, is not the problem: the jar's filter had drop
 **Cause.** The module's tests ran fewer of its lines than its `jacoco.minimum.coverage` asks: here 60%, against 90%.
 
 **Fix.** Open `target/site/jacoco/index.html`, find the lines the tests do not run, and write tests that run them. Lowering the minimum is a decision about the module, not a way to get one build through. See [Coverage](03-gates/coverage.md).
+
+If the `[WARNING]` lines say `Rule violated for method`, not `for bundle`, see the next entry.
+
+## A method misses too much complexity
+
+**From the next release:** a library on 0.1.8 or earlier does not have this rule.
+
+```
+[WARNING] Rule violated for method com.soliscode.it.Grader.letter(int): complexity missed count is 4, but expected maximum is 3
+…
+[ERROR] Failed to execute goal org.jacoco:jacoco-maven-plugin:0.8.16:check (soliscode-coverage-check) on project coverage-complexity-finding: Coverage checks have not been met. See log for details. -> [Help 1]
+```
+
+**Cause.** A method's [missed complexity](09-glossary.md#missed-complexity) is over 3: its tests leave too many of its decisions untaken one way or the other. Here `letter`, which no test calls, has three decisions, so it misses 4. Each such method gets a `[WARNING]` line, even when the module's line coverage is above its minimum. A lambda is reported as a method of its own (`lambda$<method>$<n>`).
+
+**Fix.** Open the class in `target/site/jacoco/index.html`: its **Missed** column beside **Cxty** shows each method's count. In the method's source, find the lines with a yellow or red diamond, and write tests that take the missed branches; or split the method. Nothing in your POM raises the limit. See [Coverage](03-gates/coverage.md#each-methods-missed-complexity).
 
 ## See also
 

@@ -30,6 +30,10 @@ Checks the parent runs at `validate`, beside the gates, that fail the build when
 
 A version of a library or plugin that the parent sets, so your library names the dependency without a `<version>`. Every SolisCode library then builds with the same one. See [Everyday work](04-everyday-work.md).
 
+## Missed complexity
+
+Roughly how many more tests a method needs before every branch of every decision has run, as JaCoCo counts it. A method's complexity is 1 plus one for each decision it makes (an `if`, a loop, a `case`, `?:`, `&&`, `||`); a decision whose tests always went one way, or that they never reached, misses 1, and a method no test calls misses all of it. **From the next release:** the coverage check allows each method at most 3. See [Coverage](03-gates/coverage.md#each-methods-missed-complexity).
+
 ## Owner
 
 The person who owns the soliscode-parent project. The owner decides on the changes that reach every library (a new managed library, a gate or rule added, changed or removed, a new requirement on libraries) and on when a release is made, on the change's GitLab issue. See [Ground rules and asking for changes](07-ground-rules.md).
