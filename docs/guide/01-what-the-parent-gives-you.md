@@ -20,7 +20,7 @@ A [gate](09-glossary.md#gate) is a check that fails your build when it has a [fi
 
 | Gate | What it protects you from | When it runs |
 |------|---------------------------|--------------|
-| [Checkstyle](03-gates/checkstyle.md) | Code that drifts from the shared style: long lines, star imports, missing `final` on parameters, method names with underscores, `System.out` | `validate`, main and test code |
+| [Checkstyle](03-gates/checkstyle.md) | Code that drifts from the shared style: long lines, star imports, missing `final` on parameters, method names with underscores, `System.out`; **From the next release:** methods that are too complex or too long | `validate`, main and test code |
 | [Javadoc](03-gates/javadoc.md) | A public or protected member with no documentation comment, or a comment with a mistake in it | `verify`, main code |
 | [ErrorProne and NullAway](03-gates/errorprone-nullaway.md) | Common bugs, such as comparing objects with `==`, and a `null` where none is allowed. NullAway checks only `com.soliscode.*` and `org.soliscode.*` packages | `compile`, main code |
 | [Coverage](03-gates/coverage.md) | Tests that run too little of your code: below the share of lines you set | `verify`, main code |

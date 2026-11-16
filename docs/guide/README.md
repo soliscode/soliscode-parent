@@ -16,7 +16,7 @@ You need to know Java and Maven. You don't need to know how the parent is built.
 1. [What the parent gives you](01-what-the-parent-gives-you.md): one build for every library, its checks, and its releases.
 2. [Getting started](02-getting-started.md): put a library on the parent, and run its first build.
 3. [The gates](03-gates/README.md): what each check looks for, what a failure looks like, and how to fix it.
-   - [Checkstyle](03-gates/checkstyle.md): code style and naming.
+   - [Checkstyle](03-gates/checkstyle.md): code style and naming; from the next release, method complexity and length.
    - [Javadoc](03-gates/javadoc.md): documentation comments.
    - [ErrorProne and NullAway](03-gates/errorprone-nullaway.md): bug patterns and nulls.
    - [Coverage](03-gates/coverage.md): how much of the code the tests run.

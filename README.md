@@ -26,7 +26,7 @@ Then add what every library adds: a `.mvn/jvm.config` for ErrorProne, an empty `
 Java 25 and Maven 3.9 or later.
 
 ```bash
-scripts/verify.sh          # the full verify: builds forty-seven child projects that show each gate pass or fail
+scripts/verify.sh          # the full verify: builds fifty child projects that show each gate pass or fail
 mvn -B install             # install 0.1-SNAPSHOT into ~/.m2
 ```
 

@@ -1,6 +1,6 @@
 # Checkstyle
 
-This page helps you fix a build that failed on Checkstyle: code style and naming.
+This page helps you fix a build that failed on Checkstyle: code style and naming (and, from the next release, how complex and long a method may be).
 
 ## What it checks
 
@@ -17,6 +17,7 @@ It runs at `validate`, before anything compiles, in each module that has `src/ma
 | Test methods | camelCase with no underscores (below); by convention, not a rule, the readable sentence goes in `@DisplayName` |
 | Imports | No star imports, static ones included; no unused or redundant imports; groups in the order `java`, `javax`, `jakarta`, `net`, `org`, `com`, then others, a blank line between groups, static imports last |
 | Code | `final` on method, constructor, catch and for-each parameters; braces on every `if`, `else`, `for`, `while` and `do`; no assignment inside an expression; declarations in order (fields, then constructors, then methods); no field hidden by a parameter or local variable, in constructors and setters too, so `this.name = name` is a finding; no `System.out` or `System.err`; no `Thread.sleep` in test code; no `FIXME:`, `HACK:` or `XXX:` comments (`TODO` is allowed); no `main` method except in a class whose name ends in `Main` or `Application` |
+| Complexity and length | **From the next release:** a method's cyclomatic complexity at most 15, its NPath complexity at most 500, and its length at most 200 lines ([below](#complexity-and-method-length)) |
 | Classes | One top-level class per file, named as the file; a class with only private constructors is `final`; a class of static methods has a private constructor; no interface of constants only; no public fields other than constants |
 
 The rule file itself, [`checkstyle.xml`](../../../soliscode-build-tools/src/main/resources/soliscode/checkstyle.xml), has the full list, each rule with a comment. Checkstyle does not check Javadoc: the [Javadoc gate](javadoc.md) does.
@@ -87,6 +88,85 @@ import org.junit.jupiter.api.Test;
 
 The rule also applies to test methods in main code, such as the default methods of a contract interface in soliscode-test (`test-method-name-main-finding` shows one). A method marked `@Override` is checked where the method it overrides is declared, not again.
 
+## Complexity and method length
+
+**From the next release:** three rules limit how complex and how long a method may be. A library on the current release does not have them yet.
+
+| Rule in brackets | Limit | What it counts |
+|------------------|-------|----------------|
+| `CyclomaticComplexity` | 15 | 1, plus one for each `if`, `while`, `do`, `for`, `catch`, `?:`, `&&`, `\|\|`, `case` and `when` guard, wherever it is, inside a `switch` too; the `switch` itself and its `default` add nothing. A `switch` of 15 `case`s is 16. |
+| `NPathComplexity` | 500 | The number of paths through the method. Statements one after another multiply: nine `if`s in a row make 2 × 2 × … = 512. The branches of one statement add up: an `if`/`else if` chain of 15 conditions makes 16. |
+| `MethodLength` | 200 | Lines from the method's opening brace to its closing one, blank lines and comments included |
+
+They apply to methods and constructors in main and test code. The two complexity rules also check `static { }` and instance initializer blocks: move the body of one that is over a limit into a method, and split that if it is still over. A lambda counts toward the method it is written in.
+
+The messages give the number and the limit, at the line of the method's first annotation or modifier. They don't name the method, except for `MethodLength`. From a class with a chain of 15 conditions and a `switch` of 15 `case`s (the `complexity-cyclomatic-finding` [child project](../09-glossary.md#child-project)):
+
+```java
+    public int overLimit(final int code) {
+        if (code == 0) {
+            return 0;
+        } else if (code == 1) {
+            return 10;
+…
+        } else if (code == 14) {
+            return 140;
+        }
+        return -1;
+    }
+…
+    public int bySwitch(final int code) {
+        switch (code) {
+            case 0:
+                return 0;
+…
+            case 14:
+                return 140;
+            default:
+                return -1;
+        }
+    }
+```
+
+```
+[INFO] --- checkstyle:3.6.0:check (soliscode-checkstyle) @ complexity-cyclomatic-finding ---
+…
+[INFO] Starting audit...
+[ERROR] …/src/main/java/com/soliscode/it/Codes.java:15:5: Cyclomatic Complexity is 16 (max allowed is 15). [CyclomaticComplexity]
+[ERROR] …/src/main/java/com/soliscode/it/Codes.java:91:5: Cyclomatic Complexity is 16 (max allowed is 15). [CyclomaticComplexity]
+Audit done.
+…
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check (soliscode-checkstyle) on project complexity-cyclomatic-finding: Failed during checkstyle execution: There are 2 errors reported by Checkstyle 13.4.2 with soliscode/checkstyle.xml ruleset. -> [Help 1]
+```
+
+From nine `if`s in a row (`complexity-npath-finding`) and a test helper of 201 lines (`method-length-finding`):
+
+```
+[ERROR] …/src/main/java/com/soliscode/it/Scores.java:15:5: NPath Complexity is 512 (max allowed is 500). [NPathComplexity]
+```
+
+```
+[ERROR] …/src/test/java/com/soliscode/it/LongHelpersTest.java:16:5: Method overLimit length is 201 lines (max allowed is 200). [MethodLength]
+```
+
+The fix is to make the method simpler or shorter:
+
+- **A long `if`/`else if` chain or `switch` that maps a value to a result** becomes a lookup: an array, a `Map`, or an `enum` with a method per constant. The chain in `overLimit` above becomes:
+
+  ```java
+      private static final int[] VALUES = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140};
+
+      public int overLimit(final int code) {
+          return code >= 0 && code < VALUES.length ? VALUES[code] : -1;
+      }
+  ```
+
+- **Branches that hold their own `if`s and loops**: move that work into methods of their own. Moving a body that only returns a value changes nothing, since the conditions are what is counted.
+- **A run of `if`s that don't depend on each other** (`NPathComplexity`): move some of them into a method of their own. NPath multiplies the statements of one method, so nine `if`s in a row are 512 in one method, but 16 and 32 split across two. Returning early instead of nesting does not help: each `if` still counts.
+- **A long method or test**: split it into steps with names of their own. A test with many cases becomes several tests, or a `@ParameterizedTest`.
+
+Nothing suppresses these rules for one method or one file. If a limit is wrong for every library, ask for a change in [soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues).
+
 ## How to fix the usual cases
 
 | Rule in brackets | Fix |
@@ -98,6 +178,7 @@ The rule also applies to test methods in main code, such as the default methods 
 | `DeclarationOrder` | Move fields above constructors, and constructors above methods |
 | `TestMethodName`, `MethodName` | Rename in camelCase; for a test, move the sentence to `@DisplayName` |
 | `LineLength` | Break the line at 120 characters |
+| `CyclomaticComplexity`, `NPathComplexity`, `MethodLength` | Split the method ([below](#complexity-and-method-length)) |
 
 Run the gate alone, without compiling, with:
 
@@ -118,5 +199,5 @@ The parent fixes Checkstyle's switches in its own configuration, so its `skip`, 
 - [The gates](README.md)
 - [Javadoc](javadoc.md): the gate that checks documentation comments.
 - [Troubleshooting](../06-troubleshooting.md)
-- [build-and-test.md, "Checkstyle"](../../design/reference/build-and-test.md#checkstyle), and ["Method names, in test code too"](../../design/reference/build-and-test.md#method-names-in-test-code-too)
+- [build-and-test.md, "Checkstyle"](../../design/reference/build-and-test.md#checkstyle), ["Method names, in test code too"](../../design/reference/build-and-test.md#method-names-in-test-code-too) and ["Complexity and method length"](../../design/reference/build-and-test.md#complexity-and-method-length)
 - [build-and-test.md, "Flags never to use"](../../design/reference/build-and-test.md#flags-never-to-use)

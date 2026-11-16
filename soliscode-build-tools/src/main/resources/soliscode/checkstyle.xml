@@ -7,8 +7,9 @@
     Checkstyle configuration for every SolisCode Java library, shipped in soliscode-build-tools and read by
     soliscode-parent's Checkstyle gate as the resource soliscode/checkstyle.xml. Moved unchanged from
     soliscode-quant (config/checkstyle/checkstyle.xml at 4b76c3a); since then, #2 holds test sources to
-    MethodName and gives test methods their own rule, TestMethodName. Every rule is an error, on main and test
-    sources, at validate (docs/design/reference/build-and-test.md, "Checkstyle").
+    MethodName and gives test methods their own rule, TestMethodName, and #16 limits how complex and how long a
+    method may be. Every rule is an error, on main and test sources, at validate
+    (docs/design/reference/build-and-test.md, "Checkstyle").
 -->
 <module name="Checker">
     <property name="severity" value="error"/>
@@ -315,6 +316,31 @@
         <!-- Methods may declare at most 4 checked exceptions in their throws clause -->
         <module name="ThrowsCount">
             <property name="max" value="4"/>
+        </module>
+
+        <!-- =================================================================
+             COMPLEXITY AND SIZE RULES (#16: the limits are the user's decisions of 2026-11-16, looser than
+             Checkstyle's defaults of 10, 200 and 150, after a count of what each child would have to fix;
+             build-and-test.md, "Complexity and method length")
+             ================================================================= -->
+
+        <!-- Cyclomatic complexity at most 15. Each case counts, as Checkstyle's default does: counting a switch
+             once (switchBlockAsSingleDecisionPoint true) would also drop every branch inside the switch -->
+        <module name="CyclomaticComplexity">
+            <property name="max" value="15"/>
+            <property name="switchBlockAsSingleDecisionPoint" value="false"/>
+        </module>
+
+        <!-- NPath complexity, the number of paths through a method, at most 500 -->
+        <module name="NPathComplexity">
+            <property name="max" value="500"/>
+        </module>
+
+        <!-- Methods and constructors at most 200 lines, from the opening brace to the closing one, blank lines
+             and comments included -->
+        <module name="MethodLength">
+            <property name="max" value="200"/>
+            <property name="countEmpty" value="true"/>
         </module>
 
         <!-- Parameters of methods, constructors, catch clauses and for-each loops are final -->

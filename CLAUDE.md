@@ -48,7 +48,7 @@ All commands run from the repository root. Detail and pitfalls are in [`build-an
 Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older. Since #13 the full verify also needs `claude` (Claude Code) on the `PATH`, to validate the plugin.
 
 ```bash
-scripts/verify.sh                 # the full verify from clean: the plugin's tests, build-tools, then the forty-seven child projects; recorded for release.sh
+scripts/verify.sh                 # the full verify from clean: the plugin's tests, build-tools, then the fifty child projects; recorded for release.sh
 mvn -B verify                     # the same build, unrecorded
 mvn -B -Dinvoker.test=passing verify   # one child project (the name of its directory under soliscode-parent-it/src/it/)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that depends on a setup artifact: license-finding, license-missing-finding, license-spellings
@@ -69,7 +69,7 @@ A child that inherits the parent gets each of these: each is a **gate, not an ad
 
 | Gate | Where it runs | State |
 |------|---------------|-------|
-| Checkstyle 13.4.2, `soliscode/checkstyle.xml` from soliscode-build-tools, severity error, main and test sources, at `validate`; every method camelCase, test methods (`@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, `@TestTemplate`) by their own rule, `TestMethodName`, in main and test code alike | a module with `src/main/java` or `src/test/java` | Built, #1 (`checkstyle-finding`); test method names #2 (`test-method-name-finding`, `test-method-name-main-finding`) |
+| Checkstyle 13.4.2, `soliscode/checkstyle.xml` from soliscode-build-tools, severity error, main and test sources, at `validate`; every method camelCase, test methods (`@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, `@TestTemplate`) by their own rule, `TestMethodName`, in main and test code alike; each method's cyclomatic complexity at most 15 (each `case` counted), NPath complexity at most 500 and length at most 200 lines | a module with `src/main/java` or `src/test/java` | Built, #1 (`checkstyle-finding`); test method names #2 (`test-method-name-finding`, `test-method-name-main-finding`); complexity and length #16 (`complexity-cyclomatic-finding`, `complexity-npath-finding`, `method-length-finding`) |
 | Javadoc, `doclint` all, `failOnWarnings`, classic and Markdown `///` comments, main sources, JMH's generated `jmh_generated` classes left out (#9), at `verify` | every module with main sources | Built, #1 (`javadoc-finding`); JMH's classes #9 (`javadoc-generated`, `javadoc-generated-finding`, `guard-javadoc-excludes-finding`, `guard-javadoc-excludes-twice-finding`) |
 | ErrorProne 2.52.0 (`failOnWarning`) and NullAway 0.14.3 at ERROR on `com.soliscode` and `org.soliscode`, main sources, at `compile`; `InvalidBlockTag` off by the user's decision on soliscode-quant#5 | a module with an empty `.errorprone` file | Built, #1 (`errorprone-finding`, `nullaway-finding`) |
 | JaCoCo `check`, line coverage at least the module's `jacoco.minimum.coverage`, classes in `generated`, `artiogen` and `jmh_generated` packages left out (#11), at `verify` | a module with `src/main/java`, which must set the property | Built, #1 (`coverage-finding`); generated classes #11 (`coverage-generated`, `coverage-generated-finding`, `guard-coverage-excludes-finding`, `guard-coverage-excludes-twice-finding`) |

@@ -68,7 +68,7 @@ Audit done.
 
 | Gate | What it checks | A finding prints as |
 |------|----------------|---------------------|
-| [Checkstyle](checkstyle.md) | Code style and naming, in main and test code | `[ERROR] <file>:<line>:<col>: <message> [<Rule>]` |
+| [Checkstyle](checkstyle.md) | Code style and naming, in main and test code; **From the next release:** how complex and long a method may be | `[ERROR] <file>:<line>:<col>: <message> [<Rule>]` |
 | [Javadoc](javadoc.md) | A documentation comment on every public and protected member, and that each comment is well formed | `<file>:<line>: warning:` or `error:` |
 | [ErrorProne and NullAway](errorprone-nullaway.md) | Common bug patterns, and `null` where it is not allowed | `<file>:[<line>,<col>] [<Check>] <message>` |
 | [Coverage](coverage.md) | That the tests run enough of the main code's lines | `Rule violated for bundle <module>: lines covered ratio is …` |

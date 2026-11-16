@@ -11,7 +11,7 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 | `maven-enforcer-plugin … (soliscode-enforcer)` (`enforce` on 0.1.3 and earlier) | `validate` | [Wrong JDK or Maven](#the-jdk-or-maven-is-too-old), [convergence](#dependency-convergence-error), [system scope](#a-system-scope-dependency-is-not-allowed); a class in two jars (Rule 4, `BanDuplicateClasses`) is on [The enforcer](03-gates/enforcer.md) |
 | `maven-enforcer-plugin … (soliscode-coverage-minimum)` (`enforce-coverage-minimum` on 0.1.3 and earlier) | `validate` | [No coverage minimum](#jacocominimumcoverage-is-not-set) |
 | `maven-enforcer-plugin … (soliscode-guard…)` | `validate` | [A gate was changed by your POM](#a-gate-was-changed-by-your-pom) |
-| `maven-checkstyle-plugin` | `validate` | [Checkstyle](#a-checkstyle-finding), [test method names](#a-test-method-name-is-refused) |
+| `maven-checkstyle-plugin` | `validate` | [Checkstyle](#a-checkstyle-finding), [test method names](#a-test-method-name-is-refused), [a method too complex or too long](#a-method-is-too-complex-or-too-long) |
 | `license-maven-plugin` | `validate` | [Licence refused](#a-licence-is-refused), [no licence](#a-dependency-names-no-licence) |
 | `Could not resolve dependencies` | `validate` | [`mvn validate` in several modules](#mvn-validate-cannot-resolve-a-sibling-module) |
 | `maven-compiler-plugin … (default-compile)` | `compile` | [IllegalAccessError](#illegalaccesserror-while-compiling), [ErrorProne](#warnings-found-and-werror-specified), [NullAway](#a-nullaway-error) |
@@ -170,6 +170,18 @@ Audit done.
 **Cause.** The code breaks one of the style rules. Each `[ERROR]` line gives the file, line and column, the message, and the rule in brackets: here a star import, at line 3.
 
 **Fix.** Change the code at that place, then run the check again: `mvn -B validate` takes a few seconds in a library with one module. In a library with several modules, where one depends on another, run `mvn -B compile` instead ([below](#mvn-validate-cannot-resolve-a-sibling-module)). [Checkstyle](03-gates/checkstyle.md) has the fix for each common rule.
+
+## A method is too complex or too long
+
+**From the next release:** a library on the current release does not have these rules yet.
+
+```
+[ERROR] …/src/main/java/com/soliscode/it/Scores.java:15:5: NPath Complexity is 512 (max allowed is 500). [NPathComplexity]
+```
+
+**Cause.** The method at that line is over one of three limits: `[CyclomaticComplexity]` (a complexity over 15: 1 plus one for each decision, so 15 decisions are too many), `[NPathComplexity]` (more than 500 paths) or `[MethodLength]` (more than 200 lines). The line is the method's first annotation or modifier.
+
+**Fix.** Split the method, or replace a long chain of conditions with a lookup. Changing one line is rarely enough. [Checkstyle](03-gates/checkstyle.md#complexity-and-method-length) says what each rule counts and shows the fixes.
 
 ## A test method name is refused
 
