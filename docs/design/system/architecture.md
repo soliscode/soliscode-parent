@@ -4,25 +4,27 @@ The modules, how the parent and the build-tools jar build each other without a c
 
 ## 1. Overview
 
-Built (#1). One Maven reactor of three modules, whose root is the parent itself; since #17, a fourth, `soliscode-architecture`:
+Built (#1). One Maven reactor of three modules, whose root is the parent itself; since #17, a fourth, `soliscode-architecture`; since #25, the performance gate's API jar and plugin:
 
 | Module | Packaging | What | Installed |
 |--------|-----------|------|-----------|
 | `.` (`soliscode-parent`) | pom | The parent POM. Its `<modules>` list is not inherited by children | Yes |
 | `soliscode-build-tools` | jar | `soliscode/checkstyle.xml`, `soliscode/javadoc/stylesheet.css`, and the licence gate's lists under `soliscode/license/` (#3), all under `src/main/resources/` | Yes |
 | `soliscode-architecture` (Built, #17) | jar | The architecture gate's ArchUnit rules, `com.soliscode.architecture`, under `src/rules/java` (section 3) | Yes |
+| `soliscode-performance-api` (Partly built, #25) | jar | The performance gate's annotations, scenario and A/B contracts, and the runner its plugin starts on a module's test class path ([design.md](../performance/design.md), section 2) | Yes |
+| `soliscode-performance-maven-plugin` (Partly built, #25) | maven-plugin | The performance gate, prefix `soliscode-performance`: in #25 its `run` goal, which measures and reads; the comparison and the other goals follow in #26 to #29 | Yes |
 | `soliscode-parent-it` | pom | The child projects under `src/it/`, built by the invoker plugin | No (`maven.install.skip`) |
 
-The modules inherit the parent through its relative path. The reactor builds them in this order: the parent, soliscode-build-tools (which inherits it), soliscode-architecture (Built, #17: its Checkstyle and licence plugins depend on soliscode-build-tools), soliscode-parent-it (which depends on soliscode-build-tools and, from #17, soliscode-architecture, so that the invoker installs both).
+The modules inherit the parent through its relative path. The reactor builds them in this order: the parent, soliscode-build-tools (which inherits it), soliscode-architecture (Built, #17: its Checkstyle and licence plugins depend on soliscode-build-tools), soliscode-performance-api and soliscode-performance-maven-plugin (Built, #25: each reads soliscode-build-tools and the rules jar as any module with Java does), soliscode-parent-it (which depends on soliscode-build-tools and, from #17, soliscode-architecture, and from #25 the two performance modules, so that the invoker installs them).
 
 ## 2. What a child inherits
 
 Built (#1). A child sets `com.soliscode:soliscode-parent:0.1.N` as its parent, with an empty `<relativePath/>`, so that Maven reads it from `~/.m2`. It inherits:
 - the properties, among them every version and `maven.compiler.release` 25;
-- `dependencyManagement`, of third-party libraries only, with JUnit's BOM imported;
+- `dependencyManagement`, of third-party libraries, with JUnit's BOM imported, and since #25 one artifact of this repository, the performance gate's API jar at `${revision}`;
 - `pluginManagement`, with each plugin's version and configuration; since #7 (Built) what decides what a gate checks is in the gate's execution instead, and the gate guard checks it (section 5);
 - the plugins bound in `<build><plugins>`: the enforcer, Javadoc's `javadoc-no-fork`, the dependency plugin's site-only unpack, flatten, and JaCoCo's agent;
-- the profiles, each activated in the child by a file in its own module: `checkstyle-main` (`src/main/java`), `checkstyle-test` (`src/test/java`), `coverage` (`src/main/java`), `error-prone` (`.errorprone`), `license-main` (`src/main/java`) and `license-test` (`src/test/java`) (#3), `architecture` (`src/main/java`; Built, #17, which adds the test dependency on `soliscode-architecture` and Surefire's execution `soliscode-architecture`), and `dependency-check` on request;
+- the profiles, each activated in the child by a file in its own module: `checkstyle-main` (`src/main/java`), `checkstyle-test` (`src/test/java`), `coverage` (`src/main/java`), `error-prone` (`.errorprone`), `license-main` (`src/main/java`) and `license-test` (`src/test/java`) (#3), `architecture` (`src/main/java`; Built, #17, which adds the test dependency on `soliscode-architecture` and Surefire's execution `soliscode-architecture`), `performance` (`.performance`; Partly built, #25: the API jar as a test dependency, the gate's plugin with no execution, and the guard `soliscode-guard-performance`), and `dependency-check` on request;
 - `<reporting>` and the site's `distributionManagement`.
 
 The `revision` property is inherited too, so a child sets its own. What else a child must add is in [build-and-test.md](../reference/build-and-test.md), "What a child adds".
@@ -51,9 +53,11 @@ Built (#1). The parent's gates read soliscode-build-tools, and soliscode-build-t
 
 The version the parent asks for, in the Checkstyle plugin's dependency and in the unpack, is `${revision}` itself, written in place, not through a property a child could set: flatten resolves `${revision}` throughout the POM it installs, so the installed parent names its own release of soliscode-build-tools as a literal. `${project.version}` would not do: in a child it is the child's version.
 
+**The performance modules do not depend on themselves** (Built, #25). The `performance` profile, which `.performance` activates, adds `soliscode-performance-api` as a test dependency; neither performance module has `.performance`, so neither runs it. Both have `src/main/java` and a `.errorprone`, so they get every gate a child's module gets, the rules jar's architecture gate included ([design.md](../performance/design.md), section 2.1).
+
 ## 4. The child projects
 
-Built (#1). `soliscode-parent-it/src/it/` holds sixty-nine child projects (fourteen from #17, four from #18, one from #20): sixty that inherit the parent as a library would, and nine setup projects that the invoker builds and installs first (`setup-*`, #3, #5, #8, #12, #17). Each but `setup-license-none` (which must not inherit the parent's licence) inherits the parent at `@project.version@` (the invoker fills in this build's version) and adds only what a child must add. The invoker installs this build's parent, soliscode-build-tools and, since #17, soliscode-architecture into `soliscode-parent-it/target/it-repo`, a local repository of its own, so the projects test this build, never an earlier one in `~/.m2`; `src/it/settings.xml` reads `~/.m2` as a remote, so plugins already downloaded are not fetched again.
+Built (#1). `soliscode-parent-it/src/it/` holds seventy-four child projects (fourteen from #17, four from #18, one from #20, five from #25): sixty-four that inherit the parent as a library would, and ten setup projects that the invoker builds and installs first (`setup-*`, #3, #5, #8, #12, #17, #25). Each but `setup-license-none` (which must not inherit the parent's licence) inherits the parent at `@project.version@` (the invoker fills in this build's version) and adds only what a child must add. The invoker installs this build's parent, soliscode-build-tools, since #17 soliscode-architecture, and since #25 the performance gate's API jar and plugin into `soliscode-parent-it/target/it-repo`, a local repository of its own, so the projects test this build, never an earlier one in `~/.m2`; `src/it/settings.xml` reads `~/.m2` as a remote, so plugins already downloaded are not fetched again.
 
 | Project | Its finding | Expected |
 |---------|-------------|----------|
@@ -111,6 +115,11 @@ Built (#1). `soliscode-parent-it/src/it/` holds sixty-nine child projects (fourt
 | `checkstyle-own-execution` (#7) | none: a Checkstyle execution of its own, `validate`, with its own rules file | Success, with both executions run and the child's rules used in its own |
 | `guard-allowed` (#7) | none: an annotation processor beside ErrorProne's, Javadoc's `doctitle`, the compiler's `parameters`, an `argLine` property and Surefire's `@{argLine} …`; from #17, Surefire's plugin-level `excludes`, `systemPropertyVariables`, `classpathDependencyExcludes` and `additionalClasspathElements`, for the module's own tests; from #18, a JaCoCo `check` execution of its own id, `stricter-method-rule`, with a stricter method rule | Success, with the coverage check on real data, and the own execution's check passing beside it |
 | `setup-license-non-osi`, `setup-license-none` (#3), `setup-license-apache`, `setup-license-go` (#5), `setup-license-jmh` (#8), `setup-license-oshi` (#12) | none: they install `license-non-osi`, `license-none`, `license-apache`, `license-go`, `license-jmh` and `license-oshi` into the test repository | Success |
+| `performance-run` (#25) | none: `.performance`, two JMH benchmarks in its test sources, the plugin's `jvmOptions` and `defaults` | Success with `mvn soliscode-performance:run`: the guard and the gates up to `test-compile` ran, both benchmarks were measured in forks of their own with the module's options, five samples each, the allocation bound turned the `gc` profiler on, and no fork had the coverage agent |
+| `performance-stale-module` (#25) | none: two modules, `bench` (`.performance`) depending on `lib`, its root without `.performance` | Success three times: `install`; `-pl bench soliscode-performance:run`, which names `lib` a stale module; `-pl bench -am soliscode-performance:run`, which builds `lib` and names none. The prefix resolves from the root, through `pluginManagement` |
+| `guard-performance-finding` (#25) | a dependency of its own for the gate's plugin, an execution of it bound to `verify`, the API jar at `0-it` | Failure on `soliscode-guard-performance`, a message for each |
+| `guard-performance-version-finding` (#25) | the gate's plugin at `0-it`, and the API jar at `0-it` in its `dependencyManagement` | Failure on `soliscode-guard-performance`, naming the version and the managed API |
+| `setup-performance-other` (#25) | none: it installs `com.soliscode:soliscode-performance-api:0-it` and `com.soliscode:soliscode-performance-maven-plugin:0-it`, empty, for the guard projects | Success |
 | `setup-architecture-test-jar`, `setup-architecture-other`, `setup-architecture-config` (#17) | none: they install `com.soliscode.it:architecture-test-jar:1` with its `tests` jar, `com.soliscode:soliscode-architecture:0-it`, an empty jar, and `com.soliscode.it:architecture-config:1`, a jar of ArchUnit and JUnit configuration | Success |
 
 Each project's `verify.groovy` (the setup projects have none) checks its `build.log` for the line that shows which gate ran or failed. Each `*-finding` project also sets, as a property in its own POM, the switch that would turn its gate off or demote it, so that its failure shows the parent fixes that switch (`-D` has the same effect as the property).
@@ -133,6 +142,7 @@ Maven has no place a parent can put a value that a child cannot replace. Three c
 | Enforcer | `soliscode-enforcer` (was `enforce`) | `soliscode-guard`, every module |
 | Licences | `soliscode-license` (was `license`) | `soliscode-guard-license`, in `license-main` and `license-test` |
 | Architecture (Built, #17) | Surefire's `soliscode-architecture`, and the module's dependency on `soliscode-architecture` | `soliscode-guard-architecture`, in `architecture` |
+| Performance (Partly built, #25) | none in the build: the plugin runs on its own command; the module's dependency on `soliscode-performance-api` | `soliscode-guard-performance`, in `performance`: the plugin's version (`${revision}`), no plugin dependency, no execution, and the API jar at `${revision}` in the module's dependencies and `dependencyManagement` |
 
 Each guard execution runs at `validate`, in the profile its gate runs in, since an expression over an execution the module does not have evaluates to nothing and fails the rule. The enforcer is bound in every module's `<build><plugins>`, and each profile that adds a guard execution declares the enforcer before its gate's plugin, so that profile injection keeps the enforcer first: at `validate` the guard runs before Checkstyle and the licence gate. Since #10 the two guard executions beside an enforcer gate execution are declared before it, `soliscode-guard` before `soliscode-enforcer` and `soliscode-guard-coverage` before `soliscode-coverage-minimum`; Maven runs a plugin's executions of one phase in declared order, a profile's after the base build's, and a child's execution of the same id keeps the parent's place. A child that lists a gate's plugin before the enforcer in its own `<build><plugins>` changes that order; the build still fails, on the gate or on the guard. The guard reads only the module's model and resolves no jar, so it changes nothing in section 3. For each gate it checks:
 1. **The plugin's version** is the parent's.

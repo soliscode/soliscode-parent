@@ -1,0 +1,96 @@
+package com.soliscode.performance.runner;
+
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
+
+import org.openjdk.jmh.annotations.Mode;
+import org.openjdk.jmh.profile.GCProfiler;
+import org.openjdk.jmh.results.format.ResultFormatType;
+import org.openjdk.jmh.runner.options.ChainedOptionsBuilder;
+import org.openjdk.jmh.runner.options.OptionsBuilder;
+import org.openjdk.jmh.runner.options.TimeValue;
+
+/// One benchmark method, planned: its effective settings, the settings the runner gives JMH (each one the benchmark
+/// does not set itself, or an override), its JVM arguments, and what it declares (design.md, sections 4.1 to 4.4).
+///
+/// @param name the benchmark's full name, `class.method`
+/// @param modes the modes it runs in
+/// @param effective its effective settings, every one set
+/// @param applied the settings given to JMH, which replace the benchmark's annotations
+/// @param jvmArgs the fork's `jvmArgs`: the benchmark's own `@Fork(jvmArgs)`, or none
+/// @param jvmArgsAppend the fork's `jvmArgsAppend`: the module's declared options, then the benchmark's own
+/// @param declared what the benchmark declares with the API's annotations, for [RunnerFiles#DECLARATIONS]
+record PlannedBenchmark(String name, List<Mode> modes, JmhSettings effective, JmhSettings applied,
+                        List<String> jvmArgs, List<String> jvmArgsAppend, Map<String, Object> declared) {
+
+    PlannedBenchmark {
+        modes = List.copyOf(modes);
+        jvmArgs = List.copyOf(jvmArgs);
+        jvmArgsAppend = List.copyOf(jvmArgsAppend);
+        declared = Map.copyOf(declared);
+    }
+
+    boolean profilesAllocation() {
+        return declared.containsKey(BenchmarkPlanner.ALLOCATION_BOUND);
+    }
+
+    int forks() {
+        return effective.forks().orElseThrow();
+    }
+
+    /// Returns JMH's options for this benchmark alone, writing its JSON result and its output to the given files.
+    ChainedOptionsBuilder options(final Path result, final Path output) {
+        ChainedOptionsBuilder options = new OptionsBuilder()
+            .include("^" + Pattern.quote(name) + "$")
+            .shouldFailOnError(true)
+            .resultFormat(ResultFormatType.JSON)
+            .result(result.toString())
+            .output(output.toString())
+            .jvmArgs(jvmArgs.toArray(String[]::new))
+            .jvmArgsAppend(jvmArgsAppend.toArray(String[]::new));
+        applied.mode().ifPresent(options::mode);
+        applied.forks().ifPresent(options::forks);
+        applied.warmupIterations().ifPresent(options::warmupIterations);
+        applied.measurementIterations().ifPresent(options::measurementIterations);
+        applied.warmupTime().ifPresent(options::warmupTime);
+        applied.time().ifPresent(options::measurementTime);
+        applied.threads().ifPresent(options::threads);
+        applied.timeUnit().ifPresent(options::timeUnit);
+        if (profilesAllocation()) {
+            options.addProfiler(GCProfiler.class);
+        }
+        return options;
+    }
+
+    /// Returns what [RunnerFiles#DECLARATIONS] holds for this benchmark.
+    Map<String, Object> declaration(final String result) {
+        Map<String, Object> declaration = new LinkedHashMap<>();
+        declaration.put("name", name);
+        declaration.put("modes", modes.stream().map(Mode::shortLabel).toList());
+        declaration.put("settings", settings(effective));
+        declaration.put("overridden", settings(applied));
+        declaration.put("jvmArgs", jvmArgs);
+        declaration.put("jvmArgsAppend", jvmArgsAppend);
+        declaration.putAll(new TreeMap<>(declared));
+        declaration.put("result", result);
+        return declaration;
+    }
+
+    private static Map<String, Object> settings(final JmhSettings settings) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put("mode", settings.mode().map(Mode::shortLabel));
+        values.put("forks", settings.forks());
+        values.put("warmupIterations", settings.warmupIterations());
+        values.put("measurementIterations", settings.measurementIterations());
+        values.put("warmupTime", settings.warmupTime().map(TimeValue::toString));
+        values.put("time", settings.time().map(TimeValue::toString));
+        values.put("threads", settings.threads());
+        values.put("timeUnit", settings.timeUnit().map(TimeUnit::name));
+        return values;
+    }
+}

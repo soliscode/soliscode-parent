@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #25: a child of two modules, bench (with .performance, benchmarks in its test sources) depending on lib
+     (main code). Its root has no .performance, so the gate's prefix resolves from the parent's pluginManagement
+     (design.md, section 3). The first build installs both; the gate's run with -pl bench alone then measures the
+     installed lib, which it names stale; with -am it builds lib in the same build, and names none (design.md, 9.1). -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>performance-stale-module</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+
+  <modules>
+    <module>lib</module>
+    <module>bench</module>
+  </modules>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.soliscode.it</groupId>
+        <artifactId>performance-stale-module-lib</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+</project>

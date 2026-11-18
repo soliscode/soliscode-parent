@@ -44,6 +44,18 @@
       <artifactId>soliscode-architecture</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- Added in #25: the performance gate's API jar and plugin, which the performance child projects run -->
+    <dependency>
+      <groupId>com.soliscode</groupId>
+      <artifactId>soliscode-performance-api</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode</groupId>
+      <artifactId>soliscode-performance-maven-plugin</artifactId>
+      <version>${project.version}</version>
+      <type>maven-plugin</type>
+    </dependency>
   </dependencies>
 
   <build>

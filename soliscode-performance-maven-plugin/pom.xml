@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Added in #25: the performance gate's Maven plugin (docs/design/performance/design.md, sections 2 and 3), run on a
+  command of its own, never in the build's phases. #25 builds its run goal: it builds the module through test-compile,
+  starts the API jar's runner in a JVM of its own on the module's test class path and reads what it measured. The
+  comparison, baselines, the host key, run records, the release check and compare follow in #26 to #29.
+
+  It has src/main/java, so it gets every gate a child's module gets, and it has no .performance, so the performance
+  profile does not run here (design.md, section 2.1).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>${revision}</version>
+  </parent>
+  <artifactId>soliscode-performance-maven-plugin</artifactId>
+  <packaging>maven-plugin</packaging>
+  <name>SolisCode Performance Maven Plugin</name>
+  <description>The SolisCode parent POM's performance gate</description>
+
+  <!-- The Maven the plugin runs on: 3.9.0, the lowest the parent's enforcer allows a child. Without it,
+       maven-plugin-plugin takes the plugin API's version, 3.10.1, as the plugin's required Maven, and the gate would
+       refuse to run on a child's Maven 3.9 (the user's decision on #25: the 3.10.1 API, and 3.9.0 declared). The
+       plugin uses no API that 3.9 lacks: it compiles against maven-core 3.9.16 too (#25). -->
+  <prerequisites>
+    <maven>3.9.0</maven>
+  </prerequisites>
+
+  <properties>
+    <!-- the line coverage its unit tests keep (design.md, section 2.1) -->
+    <jacoco.minimum.coverage>0.90</jacoco.minimum.coverage>
+  </properties>
+
+  <dependencies>
+    <!-- the runner it starts, and the names it shares with it; the version is the parent's (design.md, section 2) -->
+    <dependency>
+      <groupId>com.soliscode</groupId>
+      <artifactId>soliscode-performance-api</artifactId>
+    </dependency>
+    <!-- reads the runner's JSON; on the plugin's class path in Maven, never on a child's (design.md, section 16) -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <!-- Maven's API, which Maven provides at run time (D-17) -->
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-plugin-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <!-- aopalliance, through Guice, is licensed Public Domain, which the licence gate refuses; the plugin never uses
+         it, and Maven brings its own at run time. Excluded here, by the user's decision on #25, rather than allowed
+         in the licence lists. -->
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-core</artifactId>
+      <scope>provided</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>aopalliance</groupId>
+          <artifactId>aopalliance</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven.plugin-tools</groupId>
+      <artifactId>maven-plugin-annotations</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- the goals' prefix, so that a child runs mvn soliscode-performance:run (design.md, section 3) -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-plugin-plugin</artifactId>
+        <configuration>
+          <goalPrefix>soliscode-performance</goalPrefix>
+        </configuration>
+      </plugin>
+      <!-- JMH's processor on the test sources alone, for the benchmark the plugin's own tests run through the runner -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-testCompile</id>
+            <configuration>
+              <annotationProcessorPaths>
+                <path>
+                  <groupId>org.openjdk.jmh</groupId>
+                  <artifactId>jmh-generator-annprocess</artifactId>
+                </path>
+              </annotationProcessorPaths>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A module of performance-stale-module: the gate on, a benchmark of lib in its test sources, and JMH defaults that
+     keep the run short -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode.it</groupId>
+    <artifactId>performance-stale-module</artifactId>
+    <version>1</version>
+  </parent>
+
+  <artifactId>performance-stale-module-bench</artifactId>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>performance-stale-module-lib</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.openjdk.jmh</groupId>
+      <artifactId>jmh-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-testCompile</id>
+            <configuration>
+              <annotationProcessorPaths>
+                <path>
+                  <groupId>org.openjdk.jmh</groupId>
+                  <artifactId>jmh-generator-annprocess</artifactId>
+                </path>
+              </annotationProcessorPaths>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>com.soliscode</groupId>
+        <artifactId>soliscode-performance-maven-plugin</artifactId>
+        <configuration>
+          <defaults>
+            <forks>1</forks>
+            <warmupIterations>0</warmupIterations>
+            <measurementIterations>5</measurementIterations>
+            <time>20ms</time>
+          </defaults>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -1,0 +1,6 @@
+com.soliscode.performance.runner.TestScenarios$Good
+com.soliscode.performance.runner.TestScenarios$Failing
+com.soliscode.performance.runner.TestScenarios$FewRepeats
+com.soliscode.performance.runner.TestScenarios$NoPoints
+com.soliscode.performance.runner.TestScenarios$Throwing
+com.soliscode.performance.runner.TestScenarios$RepeatedPoint

@@ -6,14 +6,15 @@ It is a short tour. The design documents under [`docs/design/`](../design/) are 
 
 ## What is in the repository
 
-The repository is one Maven build of four modules. Its only Java code is the architecture gate's rules.
+The repository is one Maven build of six modules. Its only Java code is what implements a gate: the architecture gate's rules and the performance gate's two jars.
 
 | Path | What |
 |------|------|
 | `pom.xml` | The [parent](09-glossary.md#parent) POM, `com.soliscode:soliscode-parent`: every version, the [gates](09-glossary.md#gate), the profiles, the site |
 | `soliscode-build-tools/` | The [build-tools](09-glossary.md#build-tools) jar: the Checkstyle rules, the Javadoc stylesheet and the licence gate's lists, under `src/main/resources/soliscode/` |
 | `soliscode-architecture/` | The architecture gate's ArchUnit rules, with their own tests. Its sources are under `src/rules/java`, not `src/main/java`: `src/main/java` turns the gate on, and the gate would make the jar depend on itself ([architecture.md](../design/system/architecture.md#3-building-soliscode-build-tools-without-itself)) |
-| `.mvn/jvm.config` | The JVM options ErrorProne needs to compile the rules jar, as in a library |
+| `soliscode-performance-api/`, `soliscode-performance-maven-plugin/` | **From the next release:** released with the parent: the performance gate's API jar, which your benchmarks use, and its Maven plugin, run as `mvn soliscode-performance:run`. The gate is being built: so far it measures a module's benchmarks and doesn't yet judge them ([build-and-test.md](../design/reference/build-and-test.md#performance)) |
+| `.mvn/jvm.config` | The JVM options ErrorProne needs to compile the rules jar and the performance jars, as in a library |
 | `soliscode-parent-it/` | The [child projects](09-glossary.md#child-project) under `src/it/`, which test the parent. This module is never installed into your local repository; the setup projects go only into the invoker's test repository under `soliscode-parent-it/target/` |
 | `scripts/` | `verify.sh`, `test-plugin.sh`, `release/release.sh`, the git hooks and their installer |
 | `claude-plugin/`, `.claude-plugin/` | The Claude Code [plugin](09-glossary.md#plugin) the libraries share, and its marketplace ([Claude Code](10-claude-code.md)). It is released with the parent, but is not part of the Maven build |
@@ -30,7 +31,7 @@ scripts/verify.sh                       # the full verify from clean, recorded f
 mvn -B verify                           # the same build, not recorded
 mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that needs the setup projects (below)
-mvn -B install                          # install 0.1-SNAPSHOT of the parent, build-tools and the rules jar into ~/.m2
+mvn -B install                          # install 0.1-SNAPSHOT of the parent, build-tools, the rules jar and the performance jars into ~/.m2
 mvn -B install && mvn -B site           # this project's site, which needs build-tools installed first
 ```
 
@@ -65,15 +66,15 @@ verify.sh: green. Child projects: 31, all as expected. Recorded for tree 03c56ba
 
 ## The child projects
 
-The parent's own Java is the architecture rules, which have unit tests in their module; everything else is tested by small Maven projects that inherit the parent as a library would. The invoker plugin builds each one during the verify, against this build's parent, build-tools and rules jar, in a local repository of its own (`soliscode-parent-it/target/it-repo`), so an earlier install never leaks in.
+The parent's own Java is the architecture rules and the performance gate's two jars, which have unit tests in their modules; everything else is tested by small Maven projects that inherit the parent as a library would. The invoker plugin builds each one during the verify, against this build's parent, build-tools, rules jar and performance jars, in a local repository of its own (`soliscode-parent-it/target/it-repo`), so an earlier install never leaks in.
 
 | Kind | Projects | Passing means |
 |------|----------|---------------|
-| The ones that pass | `passing`, `license-spellings`, `javadoc-generated`, `coverage-generated`, `architecture-own-rule`, `benchmark-test-sources` | Each builds, and every gate ran on it and found nothing. Each adds only what a library adds ([Getting started](02-getting-started.md)). `passing` and `coverage-generated` build their sites too; `license-spellings` shows the licence gate recognising four licence names (`Apache 2.0 License`, `Go License`, JMH's `GNU General Public License (GPL), version 2, with the Classpath exception`, and OSHI's `SPDX-License-Identifier: MIT`); `javadoc-generated` shows the Javadoc gate leaving out the classes JMH generates for a benchmark; `coverage-generated` shows the coverage gate leaving out generated classes (SBE's, Artio's and JMH's) that no test runs; `architecture-own-rule` shows a library's own ArchUnit rule running beside the shared ones; `benchmark-test-sources` builds twice, `verify` with a JMH benchmark in its test sources and then the benchmark command, and shows the gates' build running no benchmark |
+| The ones that pass | Such as `passing`, `license-spellings`, `javadoc-generated`, `coverage-generated`, `architecture-own-rule`, `benchmark-test-sources`, `performance-run`, `performance-stale-module` | Each builds, and every gate ran on it and found nothing. Each adds only what a library adds ([Getting started](02-getting-started.md)). `passing` and `coverage-generated` build their sites too; `license-spellings` shows the licence gate recognising four licence names (`Apache 2.0 License`, `Go License`, JMH's `GNU General Public License (GPL), version 2, with the Classpath exception`, and OSHI's `SPDX-License-Identifier: MIT`); `javadoc-generated` shows the Javadoc gate leaving out the classes JMH generates for a benchmark; `coverage-generated` shows the coverage gate leaving out generated classes (SBE's, Artio's and JMH's) that no test runs; `architecture-own-rule` shows a library's own ArchUnit rule running beside the shared ones; `benchmark-test-sources` builds twice, `verify` with a JMH benchmark in its test sources and then the benchmark command, and shows the gates' build running no benchmark; `performance-run` and `performance-stale-module` run the performance gate's command instead of `verify`, which runs the gates only up to `test-compile` (the guard, Checkstyle, the licence gate) and then measures their benchmarks without judging them; `performance-stale-module` installs first, then runs it once against the `lib` it installed and once with `lib` built in the same build (`-am`) |
 | [Findings](09-glossary.md#finding) | `checkstyle-finding`, `javadoc-finding`, `license-finding` and the other `*-finding` projects | Its build **failed**, on its own gate, with the message that gate prints |
-| [Setup projects](09-glossary.md#setup-project) | `setup-license-non-osi`, `setup-license-none`, `setup-license-apache`, `setup-license-go`, `setup-license-jmh`, `setup-license-oshi`, `setup-architecture-test-jar`, `setup-architecture-config`, `setup-architecture-other` | They built first and were installed into the invoker's test repository, so the licence and architecture projects can depend on them |
+| [Setup projects](09-glossary.md#setup-project) | `setup-license-non-osi`, `setup-license-none`, `setup-license-apache`, `setup-license-go`, `setup-license-jmh`, `setup-license-oshi`, `setup-architecture-test-jar`, `setup-architecture-config`, `setup-architecture-other`, `setup-performance-other` | They built first and were installed into the invoker's test repository, so the licence, architecture and performance guard projects can depend on them |
 
-`license-finding`, `license-missing-finding`, `license-spellings`, `architecture-test-code-finding`, `architecture-config-finding` and `guard-architecture-version-finding` depend on setup projects. To build one of them alone, name the setup projects too: `-Dinvoker.test='setup-*,license-spellings'`. Without them the build can't find its dependency, or finds one an earlier run left in `soliscode-parent-it/target/it-repo`.
+`license-finding`, `license-missing-finding`, `license-spellings`, `architecture-test-code-finding`, `architecture-config-finding`, `guard-architecture-version-finding`, `guard-performance-finding` and `guard-performance-version-finding` depend on setup projects. To build one of them alone, name the setup projects too: `-Dinvoker.test='setup-*,license-spellings'`. Without them the build can't find its dependency, or finds one an earlier run left in `soliscode-parent-it/target/it-repo`.
 
 So the invoker's `SUCCESS` next to a `*-finding` project means that project's build failed as it should. Each one says so in its `invoker.properties`, and its `verify.groovy` checks that the failure came from the right gate. From `checkstyle-finding`:
 
@@ -102,7 +103,7 @@ Install them once per clone:
 scripts/install-git-hooks.sh
 ```
 
-- **pre-commit** builds the parent, build-tools and the rules jar (in seconds, without the child projects) when a commit changes a build file: a POM, `.mvn/`, `soliscode-build-tools/`, `soliscode-architecture/` or `soliscode-parent-it/`. It refuses a commit that leaves a build file unstaged.
+- **pre-commit** builds the parent, build-tools, the rules jar and the performance jars (in seconds, without the child projects) when a commit changes a build file: a POM, `.mvn/`, `soliscode-build-tools/`, `soliscode-architecture/`, `soliscode-performance-api/`, `soliscode-performance-maven-plugin/` or `soliscode-parent-it/`. It refuses a commit that leaves a build file unstaged.
 - **pre-push** refuses a push to `main` of any commit that skipped the pre-commit hook (`git commit --no-verify`). Commit it again with the hook, then push.
 
 The hooks start Maven, so don't commit while another build is running.

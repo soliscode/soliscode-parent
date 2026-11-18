@@ -48,10 +48,14 @@
 
   <!-- Modules are not inherited: a child sees only the parent POM. soliscode-build-tools is built before the
        modules that read it, because the gates' plugins depend on it. Added in #17: soliscode-architecture, the
-       architecture gate's rules, which reads soliscode-build-tools through Checkstyle and the licence plugin. -->
+       architecture gate's rules, which reads soliscode-build-tools through Checkstyle and the licence plugin. Added
+       in #25: the performance gate's API jar and its plugin, which read soliscode-build-tools and the rules jar as
+       any module with Java does (docs/design/performance/design.md, section 2.1). -->
   <modules>
     <module>soliscode-build-tools</module>
     <module>soliscode-architecture</module>
+    <module>soliscode-performance-api</module>
+    <module>soliscode-performance-maven-plugin</module>
     <module>soliscode-parent-it</module>
   </modules>
 
@@ -94,6 +98,14 @@
     <junit.version>6.1.3</junit.version>
     <!-- the version JUnit 6.1.3 itself depends on -->
     <opentest4j.version>1.3.0</opentest4j.version>
+    <!-- Added in #25: Jackson, with which the performance gate's plugin reads its runner's output, on the plugin's
+         class path in Maven (D-17; the current release on 2026-11-18) -->
+    <jackson.version>2.23.0</jackson.version>
+    <!-- Added in #25: Maven's API, which the performance gate's plugin is built against at provided scope (D-17).
+         The current release on 2026-11-18, 3.10.1, by the user's decision on #25 -->
+    <maven-core.version>3.10.1</maven-core.version>
+    <!-- Added in #25: maven-plugin-annotations and maven-plugin-plugin, one release (2026-11-18) -->
+    <maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
 
     <!-- test dependency versions -->
     <assertj-core.version>3.27.7</assertj-core.version>
@@ -130,6 +142,8 @@
     <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
     <!-- Added in #20: runs a child's JMH benchmarks, on its own command (the soliscode-benchmark execution) -->
     <exec-maven-plugin.version>3.7.0</exec-maven-plugin.version>
+    <!-- Added in #25: builds the performance gate's plugin (soliscode-performance-maven-plugin) -->
+    <maven-plugin-plugin.version>${maven-plugin-tools.version}</maven-plugin-plugin.version>
     <!-- runs this project's test child projects (soliscode-parent-it) -->
     <maven-invoker-plugin.version>3.10.1</maven-invoker-plugin.version>
     <!-- javac plugins, run by the error-prone profile -->
@@ -138,7 +152,8 @@
   </properties>
 
   <!-- Third-party versions only. Each SolisCode library is released on its own, so a child names the
-       SolisCode libraries it uses, and their versions, itself (dependency-management.md). -->
+       SolisCode libraries it uses, and their versions, itself (dependency-management.md). Since #25, one exception:
+       the performance gate's API jar, which is part of the gate. -->
   <dependencyManagement>
     <dependencies>
       <dependency>
@@ -195,6 +210,36 @@
         <groupId>org.openjdk.jmh</groupId>
         <artifactId>jmh-generator-annprocess</artifactId>
         <version>${jmh.version}</version>
+      </dependency>
+      <!-- Added in #25: the performance gate's API jar, at the reactor's revision, written in place, so that the API
+           a child's benchmarks compile against, and the one soliscode-test brings, is the parent's in every child
+           (docs/design/performance/design.md, section 2). The one SolisCode library the parent manages: the
+           performance profile adds it, and the gate guard holds it at this version. -->
+      <dependency>
+        <groupId>com.soliscode</groupId>
+        <artifactId>soliscode-performance-api</artifactId>
+        <version>${revision}</version>
+      </dependency>
+      <!-- Added in #25: Jackson and Maven's API, for the performance gate's plugin (design.md, section 16) -->
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>${jackson.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.maven</groupId>
+        <artifactId>maven-plugin-api</artifactId>
+        <version>${maven-core.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.maven</groupId>
+        <artifactId>maven-core</artifactId>
+        <version>${maven-core.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.maven.plugin-tools</groupId>
+        <artifactId>maven-plugin-annotations</artifactId>
+        <version>${maven-plugin-tools.version}</version>
       </dependency>
       <dependency>
         <groupId>org.junit</groupId>
@@ -373,6 +418,9 @@
               <!-- Added in #17: the architecture gate's rules, which its execution runs and the module's code
                    does not use -->
               <ignoredUnusedDeclaredDependency>com.soliscode:soliscode-architecture</ignoredUnusedDeclaredDependency>
+              <!-- Added in #25: the performance gate's API jar, which the performance profile adds for the runner;
+                   a module whose benchmarks use none of its annotations does not use it -->
+              <ignoredUnusedDeclaredDependency>com.soliscode:soliscode-performance-api</ignoredUnusedDeclaredDependency>
             </ignoredUnusedDeclaredDependencies>
             <ignoredNonTestScopedDependencies>
               <ignoredNonTestScopedDependency>org.junit.jupiter:junit-jupiter-params</ignoredNonTestScopedDependency>
@@ -415,6 +463,21 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-invoker-plugin</artifactId>
           <version>${maven-invoker-plugin.version}</version>
+        </plugin>
+        <!-- Added in #25: builds the performance gate's plugin -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-plugin-plugin</artifactId>
+          <version>${maven-plugin-plugin.version}</version>
+        </plugin>
+        <!-- Added in #25: the performance gate (docs/design/performance/design.md), at the reactor's revision, written
+             in place as soliscode-build-tools is. Here, so that its prefix, soliscode-performance, resolves from a
+             child's root, and in the performance profile's plugins, with no execution: it runs on its own command,
+             mvn soliscode-performance:run, never in a build's phases. -->
+        <plugin>
+          <groupId>com.soliscode</groupId>
+          <artifactId>soliscode-performance-maven-plugin</artifactId>
+          <version>${revision}</version>
         </plugin>
         <!-- Added in #20: a child's JMH benchmarks, run on their own command, mvn test-compile
              exec:exec@soliscode-benchmark, never in a gate's run (build-and-test.md, "Benchmarks in a child"). Only
@@ -1685,6 +1748,86 @@
                 </configuration>
               </execution>
             </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- Added in #25: the performance gate, in each module with an empty .performance file
+         (docs/design/performance/design.md): the API jar as a test dependency, at the version dependencyManagement
+         gives it, and the gate's plugin with no execution, run on its own command, mvn soliscode-performance:run. The
+         gate's own modules here have no .performance, so the API jar never depends on itself (design.md, 2.1). -->
+    <profile>
+      <id>performance</id>
+      <activation>
+        <file>
+          <exists>${basedir}/.performance</exists>
+        </file>
+      </activation>
+      <dependencies>
+        <dependency>
+          <groupId>com.soliscode</groupId>
+          <artifactId>soliscode-performance-api</artifactId>
+          <scope>test</scope>
+        </dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- The gate guard for the performance gate: the plugin's version, its dependencies, an execution of
+                   it, and the API jar's version (design.md, section 11). run builds the module through
+                   test-compile, so the guard runs before anything is measured. -->
+              <execution>
+                <id>soliscode-guard-performance</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.soliscode:soliscode-performance-maven-plugin).version</property>
+                      <regex><![CDATA[\Q${revision}\E]]></regex>
+                      <regexMessage><![CDATA[The performance gate's plugin version was changed: soliscode-parent sets soliscode-performance-maven-plugin ${revision}, and this build has ${project.build.pluginsAsMap(com.soliscode:soliscode-performance-maven-plugin).version}. Remove the version from this project's POM or its plugin entry (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.soliscode:soliscode-performance-maven-plugin).dependencies</property>
+                      <regex><![CDATA[\[\]]]></regex>
+                      <regexMessage><![CDATA[The performance gate's plugin dependencies were changed: soliscode-parent gives soliscode-performance-maven-plugin no dependencies, and this build gives it others. Remove the dependencies this project adds to the plugin (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.soliscode:soliscode-performance-maven-plugin).executions</property>
+                      <regex><![CDATA[\[\]]]></regex>
+                      <regexMessage><![CDATA[The performance gate was bound into the build by this project's POM: soliscode-parent gives soliscode-performance-maven-plugin no execution, since the gate runs on its own command, mvn soliscode-performance:run, where it can wait for a quiet machine, and never inside a build's phases. Remove this project's execution of the plugin (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.dependencies</property>
+                      <regex><![CDATA[(?s)(?!.*groupId=com\.soliscode, artifactId=soliscode-performance-api, version=(?!\Q${revision}\E,)).*]]></regex>
+                      <regexMessage><![CDATA[The performance gate's API was changed by this project's dependencies: soliscode-parent manages soliscode-performance-api at ${revision}. Remove the version this project gives it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.dependencyManagement.dependencies</property>
+                      <regex><![CDATA[(?s)(?!.*groupId=com\.soliscode, artifactId=soliscode-performance-api, version=(?!\Q${revision}\E,)).*]]></regex>
+                      <regexMessage><![CDATA[The performance gate's API was changed by this project's dependency management: soliscode-parent manages soliscode-performance-api at ${revision}. Remove this project's version of it from its dependencyManagement (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>com.soliscode</groupId>
+            <artifactId>soliscode-performance-maven-plugin</artifactId>
           </plugin>
         </plugins>
       </build>

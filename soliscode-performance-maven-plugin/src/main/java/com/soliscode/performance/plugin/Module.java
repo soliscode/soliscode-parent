@@ -1,0 +1,37 @@
+package com.soliscode.performance.plugin;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+/// What a run needs of the module and the build, taken from Maven's model in the goal.
+///
+/// @param name the module's artifact id, which the gate's log lines name
+/// @param basedir the module's directory, where `.performance` turns the gate on
+/// @param buildDirectory the module's build directory, `target`
+/// @param testClasspath the module's test class path, which the runner runs on
+/// @param commandLine the build's user properties, from `-D`
+/// @param jvm the JVM's system properties
+/// @param staleModules the modules of the same build on the class path that this build did not build
+/// @param jvmOptions the JVM options the module declares for its benchmarks
+/// @param defaults the JMH defaults the module declares
+/// @param outputs the module's own output directories, test classes first
+/// @param compileSkipped whether a compile is skipped: `maven.test.skip` or `maven.main.skip`, or the compiler's
+///                       own `skip` or `skipMain`, so that the run would measure an earlier build's classes
+/// @param ownClassesStale whether the module's own classes or test classes are older than its sources: a compile
+///                        was skipped (`maven.main.skip`, a compile's `<skip>`), so they are an earlier build's
+record Module(String name, Path basedir, Path buildDirectory, List<String> testClasspath,
+              Map<String, String> commandLine, Map<String, String> jvm, List<String> staleModules,
+              List<String> jvmOptions, Map<String, String> defaults, List<String> outputs,
+              boolean compileSkipped, boolean ownClassesStale) {
+
+    Module {
+        testClasspath = List.copyOf(testClasspath);
+        commandLine = Map.copyOf(commandLine);
+        jvm = Map.copyOf(jvm);
+        staleModules = List.copyOf(staleModules);
+        jvmOptions = List.copyOf(jvmOptions);
+        defaults = Map.copyOf(defaults);
+        outputs = List.copyOf(outputs);
+    }
+}

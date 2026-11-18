@@ -1,6 +1,6 @@
 ---
 name: release
-description: Make a release of the parent POM, soliscode-build-tools, soliscode-architecture and the Claude Code plugin (0.1.N) from main — the Maven artifacts installed in the local Maven repository, recorded in RELEASES.md, tagged, and the tag pushed so that a child can fetch the plugin at it. Only when the user runs /release.
+description: Make a release of the parent POM, soliscode-build-tools, soliscode-architecture, the performance gate's soliscode-performance-api and soliscode-performance-maven-plugin, and the Claude Code plugin (0.1.N) from main — the Maven artifacts installed in the local Maven repository, recorded in RELEASES.md, tagged, and the tag pushed so that a child can fetch the plugin at it. Only when the user runs /release.
 disable-model-invocation: true
 ---
 

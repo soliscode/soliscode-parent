@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #25: a child that runs another version of the performance gate's plugin, 0-it (installed by
+     setup-performance-other), and manages the API jar at 0-it too. The guard fails it at validate, naming each. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>guard-performance-version-finding</artifactId>
+  <version>1</version>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.soliscode</groupId>
+        <artifactId>soliscode-performance-api</artifactId>
+        <version>0-it</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>com.soliscode</groupId>
+        <artifactId>soliscode-performance-maven-plugin</artifactId>
+        <version>0-it</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

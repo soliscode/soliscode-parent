@@ -56,7 +56,13 @@ The `revision` property, which holds a project's version when its POM gives `<ve
 
 ## Setup project
 
-A child project that the parent's build installs before the others, so that they can depend on it. The parent's nine setup projects provide dependencies with a licence that isn't allowed, with no licence at all, and with four spellings of allowed licences, for the licence gate's tests; and a test jar, a jar of ArchUnit configuration and another version of the rules jar, for the architecture gate's. See [For maintainers of the parent](08-maintainers.md).
+A child project that the parent's build installs before the others, so that they can depend on it. The parent has ten setup projects:
+
+- for the licence gate: dependencies with a licence that isn't allowed, with no licence at all, and with four spellings of allowed licences;
+- for the architecture gate: a test jar, a jar of ArchUnit configuration and another version of the rules jar;
+- for the performance gate's [guard](#gate-guard): other versions of its two jars.
+
+See [For maintainers of the parent](08-maintainers.md).
 
 ## Snapshot
 

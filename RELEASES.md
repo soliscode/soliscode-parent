@@ -33,6 +33,9 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **The performance gate's base (T-0025), not yet a gate.** Two new artifacts are released with the parent: `com.soliscode:soliscode-performance-api` (the annotations `@Factor`, `@AllocationBound` and `@Tolerance`, the contracts `PerformanceScenario` and `ComparisonConfiguration`, and the runner) and the Maven plugin `com.soliscode:soliscode-performance-maven-plugin`, prefix `soliscode-performance`. The parent manages the API jar at its own version, and a module with an empty `.performance` file gets the `performance` profile: the API jar as a test dependency, the plugin with no execution, and the guard `soliscode-guard-performance`, which fails a module that sets the plugin's or the API's version, gives the plugin a dependency or binds an execution of it. `mvn soliscode-performance:run` builds such a module through `test-compile` and measures its JMH benchmarks and scenarios in JVMs of their own; it does not yet compare them with limits or baselines, so nothing it measures fails a build. The plugin runs on Maven 3.9.0 or later, as the enforcer allows. A library needs to do nothing: without `.performance` nothing changes, and turning the gate on waits for the gate to be finished (#26 to #30).
+- **New managed versions (T-0025).** `com.fasterxml.jackson.core:jackson-databind` 2.23.0 (`jackson.version`), `org.apache.maven:maven-plugin-api` and `maven-core` 3.10.1 (`maven-core.version`), `org.apache.maven.plugin-tools:maven-plugin-annotations` 3.16.0 (`maven-plugin-tools.version`), and `maven-plugin-plugin` 3.16.0 in `pluginManagement`. A library that names its own version of one removes it.
+
 ## 0.1.10 — 2026-11-18
 
 Commit `09276cf`. Full verify: 69 child projects, all as expected.

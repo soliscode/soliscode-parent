@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #25: a child with the performance gate on: an empty .performance, JMH benchmarks in its test sources
+     as #20 says, and the plugin's configuration of its own (JVM options and JMH defaults that keep the run short).
+     It runs the gate on its own command, mvn soliscode-performance:run, which builds it through test-compile with
+     the gates up to that phase and measures its two benchmarks in forks of their own. The comparison and the outcome
+     follow in #26. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>performance-run</artifactId>
+  <version>1</version>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.openjdk.jmh</groupId>
+      <artifactId>jmh-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-testCompile</id>
+            <configuration>
+              <annotationProcessorPaths>
+                <path>
+                  <groupId>org.openjdk.jmh</groupId>
+                  <artifactId>jmh-generator-annprocess</artifactId>
+                </path>
+              </annotationProcessorPaths>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>com.soliscode</groupId>
+        <artifactId>soliscode-performance-maven-plugin</artifactId>
+        <configuration>
+          <jvmOptions>
+            <jvmOption>-Xmx256m</jvmOption>
+          </jvmOptions>
+          <defaults>
+            <forks>1</forks>
+            <warmupIterations>1</warmupIterations>
+            <measurementIterations>5</measurementIterations>
+            <time>50ms</time>
+          </defaults>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
