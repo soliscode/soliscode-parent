@@ -10,7 +10,7 @@ Built (#1): the parent POM, the build-tools jar, the child projects that test th
 |------|------|
 | [`docs/design/system/constitution.md`](docs/design/system/constitution.md) | What the project is, its goals, scope, rules and anti-patterns. **Read before changing the build**, with `architecture.md`. |
 | [`docs/design/system/architecture.md`](docs/design/system/architecture.md) | The modules, how soliscode-build-tools is built without itself, how a child uses the parent |
-| [`docs/design/performance/`](docs/design/performance/requirements.md) | The performance framework and gate (#21): its requirements (#22); designed in #23, built in #24; nothing built |
+| [`docs/design/performance/`](docs/design/performance/requirements.md) | The performance framework and gate (#21): its requirements (#22) and its design (`design.md`, #23: a Maven plugin and an API jar here, the test-side library in soliscode-test); built in #24; nothing built |
 | [`docs/guide/`](docs/guide/README.md) | The user guide, for people: setting a library up on the parent, each gate, fixing a failed build, and a chapter for maintainers. The `guide` skill says how it is written and kept current |
 | [`docs/design/reference/`](docs/design/reference/) | `build-and-test.md` (commands, each gate, the child projects, **what a child adds**, releases, the git hooks), `dependency-management.md` (every version, changing one), `claude-plugin.md` (the plugin, the pin, what a child adds to use it) |
 | [`RELEASES.md`](RELEASES.md) | The version scheme, and each release's entry; `## Unreleased` collects what tasks change for children |

@@ -1,6 +1,6 @@
 # Performance framework and gate: requirements
 
-The requirements of #21, gathered on #22: a performance testing framework every SolisCode project can use, and a performance gate on it that a child gets from the parent. Nothing here is built. The design (#23) is written from this document, and must meet every **must**; the build is #24, on #20's management of JMH.
+The requirements of #21, gathered on #22: a performance testing framework every SolisCode project can use, and a performance gate on it that a child gets from the parent. Nothing here is built. The design (#23, [design.md](design.md)) is written from this document, and must meet every **must**; the build is #24, on #20's management of JMH.
 
 Each requirement has an id, a level (**must** or **should**) and its sources:
 - **U**: the user's requirement of 2026-11-18, on #21 (baselines kept per host architecture and configuration).
