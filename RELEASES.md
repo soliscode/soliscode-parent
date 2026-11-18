@@ -33,7 +33,15 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 0.1.10 — 2026-11-18
+
+Commit `09276cf`. Full verify: 69 child projects, all as expected.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.10` (pom), `com.soliscode:soliscode-build-tools:0.1.10` and `com.soliscode:soliscode-architecture:0.1.10`.
+
+### Changes
 - **JMH is managed, for benchmarks in a child's test sources, and runs on a command of its own (T-0020).** The parent manages `org.openjdk.jmh:jmh-core` and `org.openjdk.jmh:jmh-generator-annprocess` at one property, `jmh.version` (1.37), and `org.codehaus.mojo:exec-maven-plugin` 3.7.0 with the execution `soliscode-benchmark`. A module with benchmarks in `src/test/java` adds `jmh-core` at `test` scope and the processor in `default-testCompile`'s `annotationProcessorPaths`, both without a version, and runs them with `mvn -B test-compile exec:exec@soliscode-benchmark -Djmh.args='<JMH options>'`, in a JVM of its own without the coverage agent; no gate's run runs a benchmark. A child that set its own JMH version (for benchmarks in main code, #9) removes it, and the versions on `jmh-core` and the processor path: they come from the parent now. A child that names its own `exec-maven-plugin` version (soliscode-market does, 3.1.0 and 3.4.1) removes it too, or `soliscode-benchmark` runs on that version rather than the 3.7.0 the parent tests; its own exec executions then run on 3.7.0, so it checks them.
+- **Nothing a child sees from the performance framework's requirements and design (T-0022, T-0023).** Both are documents under `docs/design/performance/`; the framework and gate are built in #24.
 
 ## 0.1.9 — 2026-11-16
 
