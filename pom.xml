@@ -80,6 +80,10 @@
          Each module with main code sets jacoco.minimum.coverage; there is no default here. -->
     <jacoco.check.skip>false</jacoco.check.skip>
 
+    <!-- Added in #20: JMH's command line for exec:exec@soliscode-benchmark, empty for every benchmark with its own
+         settings; a child's -Djmh.args or property replaces it (build-and-test.md, "Benchmarks in a child") -->
+    <jmh.args></jmh.args>
+
     <!-- Every version is set here, and only here (dependency-management.md). -->
 
     <!-- compile dependency versions -->
@@ -96,6 +100,9 @@
     <!-- Added in #17: ArchUnit, the architecture gate's engine (build-and-test.md, "Architecture"); the gate guard
          compares every ArchUnit artifact a module resolves with this version, as a literal -->
     <archunit.version>1.5.1</archunit.version>
+    <!-- Added in #20: JMH, for a child's benchmarks, jmh-core and its annotation processor at one version
+         (build-and-test.md, "Benchmarks in a child") -->
+    <jmh.version>1.37</jmh.version>
 
     <!-- plugin versions -->
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
@@ -121,6 +128,8 @@
     <dependency-check.version>13.0.0</dependency-check.version>
     <!-- the licence gate (#3) -->
     <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
+    <!-- Added in #20: runs a child's JMH benchmarks, on its own command (the soliscode-benchmark execution) -->
+    <exec-maven-plugin.version>3.7.0</exec-maven-plugin.version>
     <!-- runs this project's test child projects (soliscode-parent-it) -->
     <maven-invoker-plugin.version>3.10.1</maven-invoker-plugin.version>
     <!-- javac plugins, run by the error-prone profile -->
@@ -173,6 +182,19 @@
         <groupId>com.tngtech.archunit</groupId>
         <artifactId>archunit-junit5</artifactId>
         <version>${archunit.version}</version>
+      </dependency>
+      <!-- Added in #20: JMH, at test scope for benchmarks in test sources, or compile for benchmarks in main code
+           (#9); the generator is named, without a version, on the compiler's processor path, which takes its
+           version from here -->
+      <dependency>
+        <groupId>org.openjdk.jmh</groupId>
+        <artifactId>jmh-core</artifactId>
+        <version>${jmh.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.openjdk.jmh</groupId>
+        <artifactId>jmh-generator-annprocess</artifactId>
+        <version>${jmh.version}</version>
       </dependency>
       <dependency>
         <groupId>org.junit</groupId>
@@ -393,6 +415,32 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-invoker-plugin</artifactId>
           <version>${maven-invoker-plugin.version}</version>
+        </plugin>
+        <!-- Added in #20: a child's JMH benchmarks, run on their own command, mvn test-compile
+             exec:exec@soliscode-benchmark, never in a gate's run (build-and-test.md, "Benchmarks in a child"). Only
+             in pluginManagement, so no build runs it, and the exec goal has no default phase, so the execution is
+             bound to none in a child that adds the plugin either. -->
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>exec-maven-plugin</artifactId>
+          <version>${exec-maven-plugin.version}</version>
+          <executions>
+            <execution>
+              <id>soliscode-benchmark</id>
+              <goals>
+                <goal>exec</goal>
+              </goals>
+              <configuration>
+                <!-- the JVM Maven runs on, in a process of its own: it gets no argLine, so neither it nor JMH's
+                     forks, which start with its options, have JaCoCo's agent -->
+                <executable>${java.home}/bin/java</executable>
+                <!-- the module's test classes, its classes and its dependencies in every scope -->
+                <classpathScope>test</classpathScope>
+                <!-- split into words, so jmh.args reaches JMH as separate arguments, an empty one as none -->
+                <commandlineArgs>-classpath %classpath org.openjdk.jmh.Main ${jmh.args}</commandlineArgs>
+              </configuration>
+            </execution>
+          </executions>
         </plugin>
         <!-- Added in #3: the licence gate (build-and-test.md, "Licenses"). Its lists are read from
              soliscode-build-tools, on the plugin's class path, as Checkstyle's rules are: the jar's version is the

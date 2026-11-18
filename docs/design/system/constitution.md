@@ -65,7 +65,7 @@ The artifacts in section 2; the child projects that test them (`soliscode-parent
 
 ## 7. Gates
 
-`CLAUDE.md`, "The gates a child gets", lists the gates a child inherits, with their state and the flags never to use. In short, all Built: Checkstyle, Javadoc, ErrorProne and NullAway, the JaCoCo coverage check (with, from #18, each method's missed complexity at most 3) and the Maven enforcer (#1), and the licence gate (#3), with OWASP dependency-check as an advisory on request; and Built (#17), the architecture gate, ArchUnit rules every library keeps, from soliscode-architecture. This project's own gate is the full verify, which builds the rules jar with its tests and the sixty-eight child projects, and since #13 first validates the Claude Code plugin and runs its hooks' tests, so that it needs `claude` on the `PATH`.
+`CLAUDE.md`, "The gates a child gets", lists the gates a child inherits, with their state and the flags never to use. In short, all Built: Checkstyle, Javadoc, ErrorProne and NullAway, the JaCoCo coverage check (with, from #18, each method's missed complexity at most 3) and the Maven enforcer (#1), and the licence gate (#3), with OWASP dependency-check as an advisory on request; and Built (#17), the architecture gate, ArchUnit rules every library keeps, from soliscode-architecture. This project's own gate is the full verify, which builds the rules jar with its tests and the sixty-nine child projects, and since #13 first validates the Claude Code plugin and runs its hooks' tests, so that it needs `claude` on the `PATH`.
 
 ## 8. Anti-patterns
 

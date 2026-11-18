@@ -16,15 +16,15 @@ You need to know Java and Maven. You don't need to know how the parent is built.
 1. [What the parent gives you](01-what-the-parent-gives-you.md): one build for every library, its checks, and its releases.
 2. [Getting started](02-getting-started.md): put a library on the parent, and run its first build.
 3. [The gates](03-gates/README.md): what each check looks for, what a failure looks like, and how to fix it.
-   - [Checkstyle](03-gates/checkstyle.md): code style and naming; from the next release, method complexity and length.
+   - [Checkstyle](03-gates/checkstyle.md): code style and naming; **Since 0.1.9:** method complexity and length.
    - [Javadoc](03-gates/javadoc.md): documentation comments.
    - [ErrorProne and NullAway](03-gates/errorprone-nullaway.md): bug patterns and nulls.
-   - [Coverage](03-gates/coverage.md): how much of the code the tests run; from the next release, each method's missed complexity too.
+   - [Coverage](03-gates/coverage.md): how much of the code the tests run; **Since 0.1.9:** each method's missed complexity too.
    - [The enforcer](03-gates/enforcer.md): Java and Maven versions, and the shape of the dependencies.
    - [Licences](03-gates/licences.md): every dependency under an open-source licence.
    - [Architecture](03-gates/architecture.md): **Since 0.1.9:** rules on how the main code is put together, such as no package cycles.
    - [Dependency check](03-gates/dependency-check.md): known vulnerabilities, on request.
-4. [Everyday work](04-everyday-work.md): the commands you use, dependencies, tests, and the site.
+4. [Everyday work](04-everyday-work.md): the commands you use, dependencies, tests, benchmarks (from the next release) and the site.
 5. [Moving to a new release](05-new-release.md): change the parent's version and read what changed.
 6. [Troubleshooting](06-troubleshooting.md): a build failed; find the message, the cause and the fix.
 7. [Ground rules and asking for changes](07-ground-rules.md): what never to do, and how to ask for an exception or a new rule.

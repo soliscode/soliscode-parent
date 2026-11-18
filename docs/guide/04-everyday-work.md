@@ -1,6 +1,6 @@
 # Everyday work
 
-This page helps you with the commands you run every day, your dependencies, your tests and your library's site.
+This page helps you with the commands you run every day, your dependencies, your tests, benchmarks and your library's site.
 
 The samples come from a small trial library, `com.soliscode:soliscode-greeter`, built on release 0.1.2 of the [parent](09-glossary.md#parent). It sets a plain `<version>1.0-SNAPSHOT</version>`, where [Getting started](02-getting-started.md) uses `${revision}`; the commands work the same with either. Where a sample needs several modules, it comes from a second trial library with two modules, `greetings-core` and `greetings-app`, which depends on it; [Getting started](02-getting-started.md#a-library-with-several-modules) builds one like it.
 
@@ -15,6 +15,7 @@ Run each from your library's root.
 | `mvn -B site` | The site: Javadoc and the reports |
 | `mvn -B -P dependency-check -DskipTests verify` | The vulnerability check, on request |
 | `mvn -B install` | Puts your library into your local Maven repository, for another library to use |
+| `mvn -B test-compile exec:exec@soliscode-benchmark` | **From the next release:** runs the module's JMH benchmarks, on their own: from the module's root, or with `-pl <module>` ([Benchmarks](#benchmarks)) |
 
 ### The whole build
 
@@ -183,6 +184,7 @@ The parent sets the version of each library below. Name them without a `<version
 | OpenTest4J (`org.opentest4j:opentest4j`) | 1.3.0 | test, or compile in a test library |
 | AssertJ (`org.assertj:assertj-core`) | 3.27.7 | test |
 | ArchUnit (`com.tngtech.archunit:archunit-junit5`, and `archunit`) | **Since 0.1.9:** 1.5.1 | test, for [rules of your own](03-gates/architecture.md#adding-rules-of-your-own) |
+| JMH (`org.openjdk.jmh:jmh-core`, and its annotation processor `jmh-generator-annprocess`) | **From the next release:** 1.37 | `jmh-core`: test, for [benchmarks](#benchmarks) (compile for benchmarks in main code); the processor goes on the compiler's processor path, not in your dependencies |
 
 A test library, such as soliscode-test, ships test code to its users, so it uses JUnit and OpenTest4J at compile scope.
 
@@ -259,6 +261,132 @@ A plain `<argLine>` replaces the agent. Since 0.1.4 the build refuses one (below
 With `@{argLine}` in front, the same build ends with `All coverage checks have been met.`
 
 **Since 0.1.4:** the build refuses a plain `<argLine>` in Surefire's configuration at `validate`, before the tests run ([Troubleshooting](06-troubleshooting.md#a-gate-was-changed-by-your-pom)).
+
+## Benchmarks
+
+**From the next release:** the parent manages [JMH](https://github.com/openjdk/jmh), the OpenJDK benchmark harness, and gives you a command that runs your benchmarks. A library on 0.1.9 or earlier has neither.
+
+A benchmark measures how fast your code is. You write it in `src/test/java`, beside your tests, and run it when you want numbers. The build never runs it: `mvn verify` checks the benchmark's code with Checkstyle, and leaves the measuring to you.
+
+### Writing one
+
+1. Add JMH to the module's dependencies, at test scope, without a version:
+
+   ```xml
+   <dependency>
+     <groupId>org.openjdk.jmh</groupId>
+     <artifactId>jmh-core</artifactId>
+     <scope>test</scope>
+   </dependency>
+   ```
+
+2. Turn on JMH's annotation processor for the test sources. It writes the code that runs each benchmark. Put it in the compiler's `default-testCompile` execution, again without a version:
+
+   ```xml
+   <build>
+     <plugins>
+       <plugin>
+         <groupId>org.apache.maven.plugins</groupId>
+         <artifactId>maven-compiler-plugin</artifactId>
+         <executions>
+           <execution>
+             <id>default-testCompile</id>
+             <configuration>
+               <annotationProcessorPaths>
+                 <path>
+                   <groupId>org.openjdk.jmh</groupId>
+                   <artifactId>jmh-generator-annprocess</artifactId>
+                 </path>
+               </annotationProcessorPaths>
+             </configuration>
+           </execution>
+         </executions>
+       </plugin>
+     </plugins>
+   </build>
+   ```
+
+   Keep it in that execution. At plugin level it would reach the main compile too, which the parent sets up for [ErrorProne](03-gates/errorprone-nullaway.md).
+
+3. Write the benchmark. Don't end its name in `Test`: Surefire would hand it to JUnit as a test class. The sample uses the parent's test package; use your own.
+
+   ```java
+   package com.soliscode.it;
+
+   import org.openjdk.jmh.annotations.Benchmark;
+   import org.openjdk.jmh.annotations.Scope;
+   import org.openjdk.jmh.annotations.State;
+
+   /// Measures building a greeting.
+   @State(Scope.Benchmark)
+   public class GreeterBenchmark {
+
+       /// The greeter measured.
+       private final Greeter greeter = new Greeter();
+
+       /// Builds one greeting.
+       ///
+       /// @return the greeting
+       @Benchmark
+       public String greet() {
+           return greeter.greet("Ada");
+       }
+   }
+   ```
+
+[Checkstyle](03-gates/checkstyle.md) checks the benchmark as it checks your tests, and the [licence gate](03-gates/licences.md) checks JMH, which passes. The other gates read main code only, and the classes JMH generates are not checked.
+
+### Running it
+
+From the module's root:
+
+```bash
+mvn -B test-compile exec:exec@soliscode-benchmark
+```
+
+That compiles the tests, then runs JMH in a Java process of its own, on the module's test class path. `test-compile` runs the gates that come before it (Checkstyle, the enforcer, the licence gate, ErrorProne on the main code), so a finding there stops the run before JMH starts. With no options, JMH runs every benchmark in the module with its own settings, which takes minutes for each. Give JMH its options in `jmh.args`. For a quick check of one benchmark (fail if a benchmark throws, one fork, no warmup, one short measurement):
+
+```bash
+mvn -B test-compile exec:exec@soliscode-benchmark -Djmh.args='-foe true -f 1 -wi 0 -i 1 -r 100ms GreeterBenchmark'
+```
+
+From the `benchmark-test-sources` [child project](09-glossary.md#child-project), which runs that command:
+
+```
+[INFO] --- exec:3.7.0:exec (soliscode-benchmark) @ benchmark-test-sources ---
+…
+# JMH version: 1.37
+# VM version: JDK 25.0.5.0.3, OpenJDK 64-Bit Server VM, 25.0.5.0.3
+# VM invoker: …/bin/java
+# VM options: <none>
+…
+# Warmup: <none>
+# Measurement: 1 iterations, 100 ms each
+…
+# Benchmark: com.soliscode.it.GreeterBenchmark.greet
+…
+# Fork: 1 of 1
+…
+Iteration   1: 94417199.270 ops/s
+…
+# Run complete. Total time: 00:00:00
+…
+Benchmark                Mode  Cnt         Score   Error  Units
+GreeterBenchmark.greet  thrpt       94417199.270          ops/s
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+```
+
+`# VM options: <none>` shows that the benchmark runs without the coverage agent, which would slow it down. `-Djmh.args=-h` lists JMH's options. Before the numbers, JMH 1.37 prints a warning from Java 25 that it uses `sun.misc.Unsafe`; it does no harm.
+
+In a library with several modules, install the others first, then name the module with the benchmarks. Without `-pl`, the command runs in every module and fails in one without JMH. Don't add `-am`: the command would then run in those modules too, and fail:
+
+```bash
+mvn -B -DskipTests install
+mvn -B -pl <module> test-compile exec:exec@soliscode-benchmark
+```
+
+`-DskipTests` is fine here: this install is not your full verify.
 
 ## The site
 
