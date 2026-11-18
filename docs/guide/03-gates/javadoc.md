@@ -108,7 +108,7 @@ Since 0.1.5, the gate neither documents nor checks any file in a `jmh_generated`
 
 JMH's processor goes in `default-compile`, appended to ErrorProne's, as [Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself) shows for any annotation processor. For the Javadoc gate you add nothing else: your code can still use a generated class, and Javadoc resolves it. If your library turned doclint off for JMH's classes itself, for example with `-Xdoclint/package:-com.example.bench.jmh_generated` in `additionalOptions`, remove that setting: in the gate's execution the gate guard refuses it, and at plugin level the parent's own options replace it.
 
-**From the next release:** the parent manages JMH's version. Name `jmh-core` and the processor's path (`org.openjdk.jmh:jmh-generator-annprocess`) without a `<version>`, and remove a `jmh.version` property of your own: it would replace the parent's, so you would not get the managed version. Benchmarks can live in `src/test/java` instead, kept out of your main code ([Benchmarks](../04-everyday-work.md#benchmarks)).
+**Since 0.1.10:** the parent manages JMH's version. Name `jmh-core` and the processor's path (`org.openjdk.jmh:jmh-generator-annprocess`) without a `<version>`, and remove a `jmh.version` property of your own: it would replace the parent's, so you would not get the managed version. Benchmarks can live in `src/test/java` instead, kept out of your main code ([Benchmarks](../04-everyday-work.md#benchmarks)).
 
 JMH's generated classes are compiled into the module, but since 0.1.6 the coverage gate leaves them out ([Generated code is not counted](coverage.md#generated-code-is-not-counted)). On 0.1.5 and earlier they count, and no test runs them.
 

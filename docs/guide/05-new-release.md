@@ -11,7 +11,7 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    <parent>
      <groupId>com.soliscode</groupId>
      <artifactId>soliscode-parent</artifactId>
-     <version>0.1.9</version>
+     <version>0.1.10</version>
      <relativePath/>
    </parent>
    ```
@@ -38,7 +38,7 @@ Moving from 0.1.7 to 0.1.8: the build is unchanged, and a library adds nothing f
 
 Moving from 0.1.8 to 0.1.9: a library adds nothing, but three gates check more, and you fix what they find: [Checkstyle](03-gates/checkstyle.md) limits how complex and long a method may be; the [coverage check](03-gates/coverage.md#each-methods-missed-complexity) fails a method whose tests leave its missed complexity over 3, even in a module whose minimum is 0.00, and the gate guard refuses a `rules` list of your own in its execution; and a new [architecture gate](03-gates/architecture.md) checks the main code, which must be in `com.soliscode` or `org.soliscode`. The release's entries in `RELEASES.md` count the findings in soliscode-test, soliscode-common and soliscode-quant (and, for the coverage check, soliscode-market). A library that resolves a version of `slf4j-api` other than 2.0.19 manages it itself ([Architecture](03-gates/architecture.md#what-you-cannot-change)).
 
-**From the next release:** moving from 0.1.9 to the next release: a library adds nothing. If it set its own JMH version, it removes it from its properties, its `jmh-core` dependency and the processor's path: a `jmh.version` property of its own would replace the parent's, so it would not get the managed version, and nothing would fail to tell it ([Javadoc](03-gates/javadoc.md#jmh-benchmarks)). If it names its own version of `exec-maven-plugin`, it removes that too: the parent manages the plugin now, and the benchmark command is tested with the parent's version; check that the library's own exec executions still work on it. Benchmarks can live in the test sources, run by their own command ([Benchmarks](04-everyday-work.md#benchmarks)).
+Moving from 0.1.9 to 0.1.10: a library adds nothing. If it set its own JMH version, it removes it from its properties, its `jmh-core` dependency and the processor's path: a `jmh.version` property of its own would replace the parent's, so it would not get the managed version, and nothing would fail to tell it ([Javadoc](03-gates/javadoc.md#jmh-benchmarks)). If it names its own version of `exec-maven-plugin`, it removes that too: the parent manages the plugin now, and the benchmark command is tested with the parent's version; check that the library's own exec executions still work on it. Benchmarks can live in the test sources, run by their own command ([Benchmarks](04-everyday-work.md#benchmarks)).
 
 ## Reading RELEASES.md
 
@@ -99,7 +99,7 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 
 ## A release, not 0.1-SNAPSHOT
 
-Use a release, such as `0.1.9`, in your `<parent>`.
+Use a release, such as `0.1.10`, in your `<parent>`.
 
 `0.1-SNAPSHOT` is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
 

@@ -15,7 +15,7 @@ Run each from your library's root.
 | `mvn -B site` | The site: Javadoc and the reports |
 | `mvn -B -P dependency-check -DskipTests verify` | The vulnerability check, on request |
 | `mvn -B install` | Puts your library into your local Maven repository, for another library to use |
-| `mvn -B test-compile exec:exec@soliscode-benchmark` | **From the next release:** runs the module's JMH benchmarks, on their own: from the module's root, or with `-pl <module>` ([Benchmarks](#benchmarks)) |
+| `mvn -B test-compile exec:exec@soliscode-benchmark` | **Since 0.1.10:** runs the module's JMH benchmarks, on their own: from the module's root, or with `-pl <module>` ([Benchmarks](#benchmarks)) |
 
 ### The whole build
 
@@ -184,7 +184,7 @@ The parent sets the version of each library below. Name them without a `<version
 | OpenTest4J (`org.opentest4j:opentest4j`) | 1.3.0 | test, or compile in a test library |
 | AssertJ (`org.assertj:assertj-core`) | 3.27.7 | test |
 | ArchUnit (`com.tngtech.archunit:archunit-junit5`, and `archunit`) | **Since 0.1.9:** 1.5.1 | test, for [rules of your own](03-gates/architecture.md#adding-rules-of-your-own) |
-| JMH (`org.openjdk.jmh:jmh-core`, and its annotation processor `jmh-generator-annprocess`) | **From the next release:** 1.37 | `jmh-core`: test, for [benchmarks](#benchmarks) (compile for benchmarks in main code); the processor goes on the compiler's processor path, not in your dependencies |
+| JMH (`org.openjdk.jmh:jmh-core`, and its annotation processor `jmh-generator-annprocess`) | **Since 0.1.10:** 1.37 | `jmh-core`: test, for [benchmarks](#benchmarks) (compile for benchmarks in main code); the processor goes on the compiler's processor path, not in your dependencies |
 
 A test library, such as soliscode-test, ships test code to its users, so it uses JUnit and OpenTest4J at compile scope.
 
@@ -264,7 +264,7 @@ With `@{argLine}` in front, the same build ends with `All coverage checks have b
 
 ## Benchmarks
 
-**From the next release:** the parent manages [JMH](https://github.com/openjdk/jmh), the OpenJDK benchmark harness, and gives you a command that runs your benchmarks. A library on 0.1.9 or earlier has neither.
+**Since 0.1.10:** the parent manages [JMH](https://github.com/openjdk/jmh), the OpenJDK benchmark harness, and gives you a command that runs your benchmarks. A library on 0.1.9 or earlier has neither.
 
 A benchmark measures how fast your code is. You write it in `src/test/java`, beside your tests, and run it when you want numbers. The build never runs it: `mvn verify` checks the benchmark's code with Checkstyle, and leaves the measuring to you.
 

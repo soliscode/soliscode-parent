@@ -54,7 +54,7 @@ or keep the agent explicitly with `@{argLine}`:
 
 ## Don't turn a gate off
 
-Checkstyle, ErrorProne and NullAway, the coverage check, the licence gate and, **from the next release**, the architecture gate (switched on by `src/main/java`) each run in a Maven profile that the parent switches on when your module has the files it checks (`src/main/java`, `src/test/java`, `.errorprone`). Switching that profile off on the command line turns the gate off, and nothing in the parent can stop it. The enforcer and Javadoc run in every build, with no profile to switch off.
+Checkstyle, ErrorProne and NullAway, the coverage check, the licence gate and, **since 0.1.9**, the architecture gate (switched on by `src/main/java`) each run in a Maven profile that the parent switches on when your module has the files it checks (`src/main/java`, `src/test/java`, `.errorprone`). Switching that profile off on the command line turns the gate off, and nothing in the parent can stop it. The enforcer and Javadoc run in every build, with no profile to switch off.
 
 | Don't | What it turns off |
 |-------|-------------------|

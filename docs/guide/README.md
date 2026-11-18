@@ -2,7 +2,7 @@
 
 This guide helps you build a SolisCode library on the shared parent POM: set it up, understand what each check does, and fix a build that fails.
 
-It describes release **0.1.9** of `com.soliscode:soliscode-parent`. A change made since, not yet in a release, is marked **From the next release:** where the guide describes it. A change that came with a release is marked **Since 0.1.N:**, for a library still on an older one.
+It describes release **0.1.10** of `com.soliscode:soliscode-parent`. A change made since, not yet in a release, is marked **From the next release:** where the guide describes it. A change that came with a release is marked **Since 0.1.N:**, for a library still on an older one.
 
 ## Who it is for
 
@@ -24,7 +24,7 @@ You need to know Java and Maven. You don't need to know how the parent is built.
    - [Licences](03-gates/licences.md): every dependency under an open-source licence.
    - [Architecture](03-gates/architecture.md): **Since 0.1.9:** rules on how the main code is put together, such as no package cycles.
    - [Dependency check](03-gates/dependency-check.md): known vulnerabilities, on request.
-4. [Everyday work](04-everyday-work.md): the commands you use, dependencies, tests, benchmarks (from the next release) and the site.
+4. [Everyday work](04-everyday-work.md): the commands you use, dependencies, tests, benchmarks (since 0.1.10) and the site.
 5. [Moving to a new release](05-new-release.md): change the parent's version and read what changed.
 6. [Troubleshooting](06-troubleshooting.md): a build failed; find the message, the cause and the fix.
 7. [Ground rules and asking for changes](07-ground-rules.md): what never to do, and how to ask for an exception or a new rule.

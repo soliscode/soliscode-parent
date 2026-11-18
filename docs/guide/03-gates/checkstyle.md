@@ -1,6 +1,6 @@
 # Checkstyle
 
-This page helps you fix a build that failed on Checkstyle: code style and naming (and, from the next release, how complex and long a method may be).
+This page helps you fix a build that failed on Checkstyle: code style and naming (and, since 0.1.9, how complex and long a method may be).
 
 ## What it checks
 
