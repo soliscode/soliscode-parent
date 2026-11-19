@@ -21,6 +21,13 @@ record PlannedScenario(String className, String name, int repeats, List<Map<Stri
         estimates = List.copyOf(estimates);
     }
 
+    /// Returns the estimated time of every point, in seconds: each `estimate(point) x repeats`, plus 1 s per JVM
+    /// (design.md, sections 8.3 and 12.4).
+    double estimateSeconds() {
+        return estimates.stream()
+            .mapToDouble(millis -> millis / 1000.0 * repeats + repeats * PlannedBenchmark.FORK_SECONDS).sum();
+    }
+
     /// Returns what [RunnerFiles#DECLARATIONS] holds for this scenario, with each point's result files.
     Map<String, Object> declaration(final List<List<String>> results) {
         Map<String, Object> declaration = new LinkedHashMap<>();

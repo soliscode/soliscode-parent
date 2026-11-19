@@ -1,0 +1,5 @@
+## written by hand, not captured (#27): see index.properties
+2026-11-18 10:02:11 +0000 CPU Power notify
+	CPU_Scheduler_Limit 	= 100
+	CPU_Available_CPUs 	= 16
+	CPU_Speed_Limit 	= 72

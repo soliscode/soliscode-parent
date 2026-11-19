@@ -79,7 +79,12 @@ class BenchmarkPlannerTest {
         assertThat(options.getForkCount().hasValue()).isFalse();
         assertThat(options.getJvmArgs().get()).containsExactly("-Xmx64m");
         assertThat(options.getJvmArgsAppend().get()).containsExactly("-XX:+UseZGC", "-Dannotated=true");
-        assertThat(options.getProfilers()).hasSize(1);
+        // the gc profiler for the allocation bound, and the fork mark, which writes each fork's collectors
+        assertThat(options.getProfilers()).extracting(profiler -> profiler.getKlass())
+            .containsExactly(ForkMark.class.getName(), org.openjdk.jmh.profile.GCProfiler.class.getName());
+        assertThat(options.getProfilers().getFirst().getOpts()).isEqualTo("r");
+        assertThat(declared.points()).isEqualTo(1);
+        assertThat(declared.estimateSeconds()).isPositive();
     }
 
     @Test

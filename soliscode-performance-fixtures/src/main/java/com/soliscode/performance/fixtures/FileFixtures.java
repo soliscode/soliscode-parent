@@ -20,7 +20,8 @@ import com.soliscode.performance.plugin.fixture.RawFixture;
 
 /// Reads the fixtures from files in the module, each named by its property's value, relative to the module: `host`,
 /// a JSON object of factors; `machine`, `{"readings": [...]}`; `raw`, a directory whose `first/` is a launch's raw
-/// output and whose `remeasure/` (or `first/`, without one) each re-measure's (design.md, section 12.3).
+/// output and whose `remeasure/` (or `first/`, without one) each re-measure's (design.md, section 12.3); and `clock`,
+/// `simulated`, the quiet wait's clock, whose sleep then advances it at once (section 12.4).
 public final class FileFixtures implements FixtureSource {
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -47,7 +48,11 @@ public final class FileFixtures implements FixtureSource {
         if (rawDirectory != null) {
             raw = Optional.of(raw(basedir.resolve(rawDirectory)));
         }
-        return new Fixtures(host, machine, raw);
+        String clock = properties.get("clock");
+        if (clock != null && !"simulated".equals(clock)) {
+            throw new IOException("the clock fixture is simulated or nothing, not " + clock);
+        }
+        return new Fixtures(host, machine, raw, clock != null);
     }
 
     private static Map<String, String> host(final Path file) throws IOException {

@@ -20,6 +20,7 @@ import java.util.Optional;
 /// @param fixtures the fixtures it read
 /// @param tree the working copy's state
 /// @param host the host key
+/// @param recorded what is recorded beside the key, not keyed
 /// @param machine the machine's state
 /// @param jmh JMH's version
 /// @param baselineFile the baseline file for the host key, whether or not it exists
@@ -27,11 +28,12 @@ import java.util.Optional;
 /// @param outcome the outcome
 record RunSummary(String id, Instant start, Instant end, String module, String path, String plugin, boolean full,
                   Optional<String> include, Map<String, String> overrides, List<String> fixtures, TreeState tree,
-                  HostKey host, MachineState machine, String jmh, Path baselineFile, Comparison.Result comparison,
-                  Outcome outcome) {
+                  HostKey host, Map<String, String> recorded, MachineState machine, String jmh, Path baselineFile,
+                  Comparison.Result comparison, Outcome outcome) {
 
     RunSummary {
         overrides = Map.copyOf(overrides);
         fixtures = List.copyOf(fixtures);
+        recorded = Map.copyOf(recorded);
     }
 }

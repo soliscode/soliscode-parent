@@ -1,6 +1,6 @@
 // The gate's run built the module through test-compile with the gates up to that phase, ran its two benchmarks in
 // forks of their own with the module's options and no coverage agent, and read what they measured (#25); in a git
-// repository of its own, its outcome not checked for its load alone until #27 (#26).
+// repository of its own (#26); a real run, the host and the machine read, its quiet wait on the clock fixture (#27).
 import groovy.json.JsonSlurper
 
 def log = new File(basedir, 'build.log').text
@@ -20,10 +20,11 @@ assert log =~ /com\.soliscode\.it\.ProbeBenchmark\.noop\[mode=avgt,threads=1\] s
 assert log =~ /com\.soliscode\.it\.ProbeBenchmark\.noop\[mode=avgt,threads=1\] gc\.alloc\.rate\.norm = / : 'the allocation bound did not turn the gc profiler on'
 assert log =~ /com\.soliscode\.it\.ProbeBenchmark\.spin\[mode=avgt,threads=1\] score = / : 'spin was not measured'
 assert !log.contains("JaCoCo's agent") : 'the runner had the coverage agent'
-// a real run: not checked until #27 reads the machine's load during and at the end of the run (design.md, 12.3),
-// noisy too where the load average before measuring is high, as it is in a full verify, and its real cases too
-// noisy where their iterations vary
-assert log =~ /(?m)\[INFO\] soliscode-performance: $module: NOT CHECKED \((noisy machine, )?load not measured(, too noisy: \d+ cases?)?\)$/ : 'the real run was not left unchecked for its load'
+// a real run (#27): the host, the machine and the runner real, only the quiet wait's clock simulated. Passed, or not
+// checked for what a real machine can be (noisy, as in a full verify's load or on battery; too-noisy cases; a window
+// whose load was not measured; power not read; asleep), each cause named, never for the tree or overrides
+assert log =~ /(?m)\[INFO\] soliscode-performance: $module: (PASSED|NOT CHECKED \(((noisy machine|load not measured|power not read: [a-z ,-]+|machine slept|too noisy: \d+ cases?)(, )?)+\))$/ : 'the real run was neither passed nor not checked for its machine alone'
+assert log.contains("soliscode-performance: $module: this run reads the fixtures [clock]") : 'the clock fixture was not named'
 assert log.contains("soliscode-performance: $module: com.soliscode.it.ProbeBenchmark.noop[mode=avgt,threads=1]: bound @AllocationBound(bytesPerOp = 0.5): passed") : 'the allocation bound was not checked'
 assert log.contains('BUILD SUCCESS')
 
@@ -43,4 +44,25 @@ declarations.benchmarks.each { benchmark ->
   assert !result[0].jvmArgs.any { it.contains('jacoco') } : "the fork of ${benchmark.name} had the coverage agent"
   assert result[0].forks == 1
 }
+
+// the machine, really measured: the runner's windows, the readings before, during and after, the power read
+def gate = new File(basedir, 'target/soliscode-performance')
+def result = new JsonSlurper().parse(new File(new File(gate, new File(gate, 'latest').text.trim()), 'result.json'))
+def load = new JsonSlurper().parse(new File(raw, 'load.json'))
+assert load.tickRate > 0 && !load.windows.isEmpty() : 'the runner wrote no window'
+load.windows.each { window -> assert window.measured || window.cause : "a window neither measured nor saying why: $window" }
+assert result.machine.readings*.when.first() == 'before' && result.machine.readings*.when.last() == 'after'
+assert result.machine.power.size() >= 3 : 'the power was not read before, at the start and at the end'
+assert result.machine.wait.reason in ['quiet', 'stayed noisy', 'power not read'] : "the quiet wait: ${result.machine.wait}"
+assert result.host.factors['cpu.model'] != 'unknown' && result.host.factors['cpu.logical'] != 'unknown' : 'the host was not read'
+assert result.host.factors['cpu.set'] == 'none'
+assert result.host.recorded['jvm.version'] && result.host.recorded['jvm.version'] != 'unknown' : 'the runner\'s version was not recorded'
+assert result.cases.every { it.gc && it.gc != 'unknown' } : 'a case has no collector'
+// the runner's own option for its native calls, never a fork's
+assert declarations.runner.inputArguments.contains('--enable-native-access=ALL-UNNAMED')
+declarations.benchmarks.each { benchmark ->
+  def result1 = new JsonSlurper().parse(new File(raw, benchmark.result))
+  assert !result1[0].jvmArgs.contains('--enable-native-access=ALL-UNNAMED') : "the fork of ${benchmark.name} had the runner's native access"
+}
+println "performance-run: windows ${load.windows.size()}, unmeasured ${load.windows.count { !it.measured }}, foreign ${load.windows*.foreignCores}, outcome ${result.outcome.value} ${result.outcome.causes}"
 true

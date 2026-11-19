@@ -1,0 +1,24 @@
+## written by hand, not captured (#27): see index.properties
+System-wide power settings:
+Currently in use:
+ standby              1
+ Sleep On Power Button 1
+ womp                 1
+ halfdim              1
+ hibernatefile        /var/vm/sleepimage
+ proximitywake        1
+ powernap             1
+ gpuswitch            2
+ networkoversleep     0
+ disksleep            10
+ standbydelayhigh     86400
+ sleep                1
+ hibernatemode        3
+ ttyskeepawake        1
+ displaysleep         10
+ tcpkeepalive         1
+ highstandbythreshold 50
+ acwake               0
+ lidwake              1
+ lowpowermode         1
+ standbydelaylow      86400

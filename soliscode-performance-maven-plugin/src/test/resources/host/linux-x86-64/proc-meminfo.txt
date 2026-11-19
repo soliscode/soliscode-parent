@@ -1,0 +1,11 @@
+## written by hand, not captured (#27): see index.properties
+MemTotal:       32778384 kB
+MemFree:        27654320 kB
+MemAvailable:   30512944 kB
+Buffers:          212532 kB
+Cached:          2875440 kB
+SwapCached:            0 kB
+Active:          2650120 kB
+Inactive:        1730312 kB
+SwapTotal:       8388604 kB
+SwapFree:        8388604 kB

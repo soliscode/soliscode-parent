@@ -46,6 +46,16 @@ final class Report {
         return Double.isFinite(value) ? String.format(Locale.ROOT, "%.4g", value) : String.valueOf(value);
     }
 
+    private static Map<String, Object> power(final PowerReading reading) {
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("time", reading.time().toString());
+        json.put("power", reading.power());
+        json.put("lowPower", reading.lowPower());
+        json.put("governor", reading.governor());
+        json.put("thermal", reading.thermal());
+        return json;
+    }
+
     static Map<String, Object> json(final RunSummary run) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("format", 1);
@@ -68,11 +78,15 @@ final class Report {
         Map<String, Object> host = new LinkedHashMap<>();
         host.put("key", run.host().readableName());
         host.put("factors", new TreeMap<>(run.host().factors()));
-        host.put("recorded", Map.of());
+        host.put("recorded", run.recorded());
         json.put("host", host);
         Map<String, Object> machine = new LinkedHashMap<>();
         machine.put("readings", run.machine().readings());
-        machine.put("awake", null);
+        machine.put("windows", run.machine().windows());
+        machine.put("power", run.machine().power().stream().map(Report::power).toList());
+        machine.put("wait", run.machine().quietWait());
+        machine.put("awake", run.machine().awake().orElse(null));
+        machine.put("slept", run.machine().slept());
         json.put("machine", machine);
         json.put("jmh", run.jmh());
         json.put("cases", cases(run));
@@ -90,6 +104,7 @@ final class Report {
             json.put("kind", measured.kind());
             json.put("name", measured.name());
             json.put("jvmOptions", measured.jvmOptions());
+            json.put("gc", measured.gc());
             json.put("metrics", result.metrics().stream().map(Report::metric).toList());
             json.put("checks", result.checks().stream().map(Report::check).toList());
             json.put("verdict", result.verdict());

@@ -1,0 +1,2 @@
+## written by hand, not captured (#27): see index.properties
+6.1.115-126.197.amzn2023.aarch64

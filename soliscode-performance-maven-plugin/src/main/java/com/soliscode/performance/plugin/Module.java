@@ -3,6 +3,7 @@ package com.soliscode.performance.plugin;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /// What a run needs of the module and the build, taken from Maven's model in the goal.
 ///
@@ -24,11 +25,13 @@ import java.util.Map;
 /// @param hostFactors the module's own host-key factors, `<hostFactors>`
 /// @param path the module's path from the build's root, for `-pl` in a re-run command; `.` for the root
 /// @param plugin the plugin's version, which the result records
+/// @param cpuSet the module's `cpuSet`, the CPUs its launches are pinned to on Linux, if it sets one
 record Module(String name, Path basedir, Path buildDirectory, List<String> testClasspath,
               Map<String, String> commandLine, Map<String, String> jvm, List<String> staleModules,
               List<String> jvmOptions, Map<String, String> defaults, List<String> outputs,
               boolean compileSkipped, boolean ownClassesStale, Map<String, String> tolerances,
-              Map<String, String> hostFactors, String path, String plugin) {
+              Map<String, String> hostFactors, String path, String plugin, Optional<String> cpuSet) {
+
 
     Module {
         testClasspath = List.copyOf(testClasspath);
@@ -40,5 +43,17 @@ record Module(String name, Path basedir, Path buildDirectory, List<String> testC
         outputs = List.copyOf(outputs);
         tolerances = Map.copyOf(tolerances);
         hostFactors = Map.copyOf(hostFactors);
+    }
+
+    /// Returns a module with no `cpuSet`.
+    static Module of(final String name, final Path basedir, final Path buildDirectory,
+                     final List<String> testClasspath, final Map<String, String> commandLine,
+                     final Map<String, String> jvm, final List<String> staleModules, final List<String> jvmOptions,
+                     final Map<String, String> defaults, final List<String> outputs, final boolean compileSkipped,
+                     final boolean ownClassesStale, final Map<String, String> tolerances,
+                     final Map<String, String> hostFactors, final String path, final String plugin) {
+        return new Module(name, basedir, buildDirectory, testClasspath, commandLine, jvm, staleModules, jvmOptions,
+            defaults, outputs, compileSkipped, ownClassesStale, tolerances, hostFactors, path, plugin,
+            Optional.empty());
     }
 }

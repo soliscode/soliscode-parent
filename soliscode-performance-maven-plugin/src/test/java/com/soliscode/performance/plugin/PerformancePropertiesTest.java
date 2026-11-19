@@ -30,8 +30,8 @@ class PerformancePropertiesTest {
 
         assertThat(properties.fixtures()).containsExactlyInAnyOrderEntriesOf(Map.of("raw", "r", "host", "h"));
         assertThat(properties.overrides()).isEmpty();
-        assertThatThrownBy(() -> PerformanceProperties.read(Map.of("soliscode.performance.fixture.clock", "c"),
-            Map.of())).hasMessageContaining("no property soliscode.performance.fixture.clock");
+        assertThatThrownBy(() -> PerformanceProperties.read(Map.of("soliscode.performance.fixture.disk", "d"),
+            Map.of())).hasMessageContaining("no property soliscode.performance.fixture.disk");
     }
 
     @Test

@@ -27,10 +27,10 @@ class StateTest {
         assertThat(new MachineReading("during", 0, 8, true, false, true).noisy()).isTrue();
         assertThat(new MachineReading("after", 0, 8, false, true, true).noisy()).isTrue();
         assertThat(new MachineReading("after", 99, 8, false, false, false).noisy()).isFalse();
-        MachineState real = MachineState.real(MachineState.before());
-        assertThat(real.unmeasured()).isTrue();
-        assertThat(real.readings()).extracting(MachineReading::when).containsExactly("before", "after");
-        assertThat(new MachineState(List.of()).unmeasured()).isTrue();
+        QuietWait.Result quiet = new QuietWait.Result(0, true, "quiet");
+        assertThat(MachineState.fixture(List.of(), quiet).unmeasured()).isTrue();
+        assertThat(MachineState.fixture(List.of(new MachineReading("before", 1, 8, false, false, true)), quiet)
+            .unmeasured()).isFalse();
     }
 
     @Test

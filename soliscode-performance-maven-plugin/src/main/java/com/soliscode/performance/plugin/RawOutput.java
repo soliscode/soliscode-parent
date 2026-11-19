@@ -8,7 +8,10 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import org.openjdk.jmh.util.ListStatistics;
 
@@ -57,8 +60,9 @@ record RawOutput(List<MeasuredCase> cases, boolean coverageAgent, HostKey.Runner
         boolean agent = runner.path("coverageAgent").asBoolean(false);
         String jmh = HostKey.UNKNOWN;
         for (final JsonNode benchmark : declarations.path("benchmarks")) {
+            String gc = forkGc(raw, benchmark.path("result").asText());
             for (final JsonNode result : tree(raw.resolve(benchmark.path("result").asText()))) {
-                cases.add(benchmarkCase(benchmark, result));
+                cases.add(benchmarkCase(benchmark, result, gc));
                 agent |= forkHadAgent(result);
                 jmh = result.path("jmhVersion").asText(jmh);
             }
@@ -71,7 +75,27 @@ record RawOutput(List<MeasuredCase> cases, boolean coverageAgent, HostKey.Runner
         }
         List<String> collectors = strings(runner.path("garbageCollectors"));
         return new RawOutput(cases, agent, new HostKey.RunnerJvm(runner.path("vendor").asText(HostKey.UNKNOWN),
-            runner.path("feature").asText(HostKey.UNKNOWN), collectors), jmh, declared);
+            runner.path("version").asText(HostKey.UNKNOWN), runner.path("feature").asText(HostKey.UNKNOWN),
+            collectors), jmh, declared);
+    }
+
+    /// The collector a benchmark's forks chose, from the files the runner's fork mark wrote beside its JMH result,
+    /// `jmh-<n>-<fork pid>.gc`; `unknown` where none wrote one or two disagree (design.md, section 12.4).
+    static String forkGc(final Path raw, final String result) throws RunFailureException {
+        String prefix = result.replaceFirst("\\.json$", "") + "-";
+        Set<String> collectors = new TreeSet<>();
+        try (Stream<Path> files = Files.list(raw)) {
+            for (final Path file : files.toList()) {
+                String name = String.valueOf(file.getFileName());
+                if (name.startsWith(prefix) && name.endsWith(".gc")) {
+                    collectors.add(HostKey.gc(Files.readAllLines(file).stream().map(String::strip)
+                        .filter(line -> !line.isEmpty()).toList()));
+                }
+            }
+        } catch (final IOException e) {
+            throw new RunFailureException("the runner's output " + raw + " cannot be listed: " + e.getMessage(), e);
+        }
+        return collectors.size() == 1 ? collectors.iterator().next() : HostKey.UNKNOWN;
     }
 
     /// A benchmark's own `@Fork(jvmArgs...)` can start JaCoCo's agent in its fork, which JMH's JSON records.
@@ -79,7 +103,7 @@ record RawOutput(List<MeasuredCase> cases, boolean coverageAgent, HostKey.Runner
         return strings(result.path("jvmArgs")).stream().anyMatch(Main::isCoverageAgent);
     }
 
-    private static MeasuredCase benchmarkCase(final JsonNode declaration, final JsonNode result)
+    private static MeasuredCase benchmarkCase(final JsonNode declaration, final JsonNode result, final String gc)
         throws GateException {
         String name = result.path("benchmark").asText();
         String mode = result.path("mode").asText();
@@ -109,7 +133,7 @@ record RawOutput(List<MeasuredCase> cases, boolean coverageAgent, HostKey.Runner
             metrics.add(metric(id, ALLOCATION, MetricKind.ALLOCATION, "B/op", 0, 0, samples(rate)));
         }
         return new MeasuredCase(id, "jmh", name, metrics, benchmarkLimits(name, leading, parameters, declaration),
-            HostKey.performanceOptions(strings(result.path("jvmArgs"))));
+            HostKey.performanceOptions(strings(result.path("jvmArgs"))), gc);
     }
 
     private static Limits benchmarkLimits(final String name, final Map<String, String> leading,
@@ -202,8 +226,10 @@ record RawOutput(List<MeasuredCase> cases, boolean coverageAgent, HostKey.Runner
         Map<String, String> units = new TreeMap<>();
         Map<String, String> kinds = new TreeMap<>();
         int repeats = point.path("results").size();
+        Set<String> collectors = new TreeSet<>();
         for (final JsonNode file : point.path("results")) {
             JsonNode result = tree(raw.resolve(file.asText()));
+            collectors.add(HostKey.gc(strings(result.path("gc"))));
             for (final JsonNode metric : result.path("metrics")) {
                 String metricName = metric.path("name").asText();
                 JsonNode value = metric.path("value");
@@ -233,7 +259,8 @@ record RawOutput(List<MeasuredCase> cases, boolean coverageAgent, HostKey.Runner
         JsonNode results = point.path("results");
         Limits limits = results.isEmpty() ? Limits.NONE
             : scenarioLimits(name, tree(raw.resolve(results.get(0).asText())), metrics);
-        return new MeasuredCase(id, "scenario", name, metrics, limits, HostKey.performanceOptions(declared));
+        return new MeasuredCase(id, "scenario", name, metrics, limits, HostKey.performanceOptions(declared),
+            collectors.size() == 1 ? collectors.iterator().next() : HostKey.UNKNOWN);
     }
 
     /// A scenario's limits, as its first repeat returned them. A bound is in its metric's unit, so it is converted to

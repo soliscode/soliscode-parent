@@ -12,7 +12,7 @@ public interface FixtureSource {
     ///
     /// @param basedir the module's directory, which each fixture's path is relative to
     /// @param properties each fixture property, by its name after `soliscode.performance.fixture.`: `host`,
-    ///                   `machine` or `raw`
+    ///                   `machine`, `raw` or `clock`
     /// @return the fixtures read, each empty where its property is not given
     /// @throws IOException if a fixture cannot be read
     Fixtures read(Path basedir, Map<String, String> properties) throws IOException;

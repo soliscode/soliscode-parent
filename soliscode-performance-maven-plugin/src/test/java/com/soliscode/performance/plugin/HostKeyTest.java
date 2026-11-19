@@ -29,14 +29,17 @@ class HostKeyTest {
     @Test
     @DisplayName("The real key holds this JVM's factors, the runner's, the declared options and the project's")
     void real() {
-        HostKey key = HostKey.real(new HostKey.RunnerJvm("Oracle", "25", List.of("ZGC Cycles", "ZGC Pauses")),
-            List.of("-Xmx1g", "-Dx=y", "-XX:+UseZGC"), Map.of("idle", "spin"));
+        HostKey key = HostKey.real(new CapturedHost("macos-x86-64"), new HostKey.RunnerJvm("Oracle", "25.0.1", "25",
+            List.of("ZGC Cycles", "ZGC Pauses")), List.of("-Xmx1g", "-Dx=y", "-XX:+UseZGC"), Map.of("idle", "spin"),
+            CpuSet.UNPINNED);
 
         assertThat(key.factors()).containsEntry("jvm.gc", "zgc").containsEntry("jvm.vendor", "Oracle")
             .containsEntry("jvm.options", "-Xmx1g -XX:+UseZGC").containsEntry("project.idle", "spin")
-            .containsEntry("cpu.model", HostKey.UNKNOWN)
-            .containsEntry("cpu.logical", String.valueOf(Runtime.getRuntime().availableProcessors()));
-        assertThat(key.factors().get("memory")).matches("[0-9]+");
+            .containsEntry("cpu.model", "Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz").containsEntry("cpu.logical", "16")
+            .containsEntry("cpu.set", "none").containsEntry("memory", "16");
+        assertThat(key.readableName()).matches("x86-64-intel-core-i9-9880h-cpu-16c-16g-macos-15-jdk25-zgc-[0-9a-f]{8}");
+        assertThat(HostKey.logicalCores("12")).isEqualTo(12);
+        assertThat(HostKey.logicalCores(HostKey.UNKNOWN)).isEqualTo(Runtime.getRuntime().availableProcessors());
     }
 
     @Test

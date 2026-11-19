@@ -23,7 +23,7 @@ record PerformanceProperties(Optional<String> include, Map<String, String> overr
     static final String PREFIX = "soliscode.performance.";
 
     /// The fixtures a run may read, through the fixtures jar alone.
-    static final Set<String> FIXTURES = Set.of("host", "machine", "raw");
+    static final Set<String> FIXTURES = Set.of("host", "machine", "raw", "clock");
 
     private static final String INCLUDE = "include";
     private static final String FIXTURE = "fixture.";

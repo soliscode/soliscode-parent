@@ -123,9 +123,9 @@ class ComparisonTest {
     @Test
     @DisplayName("A re-measure with any metric too noisy makes the case too noisy, even one that did not regress")
     void noisyOtherMetric() throws GateException {
-        MeasuredCase first = new MeasuredCase(GET_ID, "jmh", GET, List.of(time(GET_ID, 130, 1).metrics().getFirst(),
+        MeasuredCase first = MeasuredCase.of(GET_ID, "jmh", GET, List.of(time(GET_ID, 130, 1).metrics().getFirst(),
             new MeasuredMetric("loss", MetricKind.LOSS, "points", 1, 0, 10, "points")), Limits.NONE, List.of());
-        MeasuredCase again = new MeasuredCase(GET_ID, "jmh", GET, List.of(time(GET_ID, 101, 1).metrics().getFirst(),
+        MeasuredCase again = MeasuredCase.of(GET_ID, "jmh", GET, List.of(time(GET_ID, 101, 1).metrics().getFirst(),
             new MeasuredMetric("loss", MetricKind.LOSS, "points", 1, 3, 10, "points")), Limits.NONE, List.of());
 
         Comparison.Result result = comparison(List.of(first), baseline(GET_ID, "score", MetricKind.TIME, 100, 1), true)
@@ -139,10 +139,10 @@ class ComparisonTest {
     void boundsOnRemeasure() throws GateException {
         Limits limits = new Limits(List.of(), List.of(new Limits.Bound(RawOutput.ALLOCATION, 1, "@AllocationBound")),
             Double.NaN, Double.NaN, Double.NaN);
-        MeasuredCase first = new MeasuredCase(GET_ID, "jmh", GET, List.of(time(GET_ID, 130, 1).metrics().getFirst(),
+        MeasuredCase first = MeasuredCase.of(GET_ID, "jmh", GET, List.of(time(GET_ID, 130, 1).metrics().getFirst(),
             new MeasuredMetric(RawOutput.ALLOCATION, MetricKind.ALLOCATION, "B/op", 0, 0, 10, "B/op")), limits,
             List.of());
-        MeasuredCase again = new MeasuredCase(GET_ID, "jmh", GET, List.of(time(GET_ID, 101, 1).metrics().getFirst(),
+        MeasuredCase again = MeasuredCase.of(GET_ID, "jmh", GET, List.of(time(GET_ID, 101, 1).metrics().getFirst(),
             new MeasuredMetric(RawOutput.ALLOCATION, MetricKind.ALLOCATION, "B/op", 24, 0, 10, "B/op")), limits,
             List.of());
         Comparison.Result result = comparison(List.of(first), baseline(GET_ID, "score", MetricKind.TIME, 100, 1), true)
@@ -182,7 +182,7 @@ class ComparisonTest {
     @Test
     @DisplayName("A case too noisy is not compared, and neither is a factor on it; its bounds still are")
     void tooNoisy() throws GateException {
-        MeasuredCase noisy = new MeasuredCase(GET_ID, "jmh", GET, List.of(new MeasuredMetric("score",
+        MeasuredCase noisy = MeasuredCase.of(GET_ID, "jmh", GET, List.of(new MeasuredMetric("score",
             MetricKind.TIME, "ns", 100, 20, 5, "ns/op"), new MeasuredMetric(RawOutput.ALLOCATION,
             MetricKind.ALLOCATION, "B/op", 30, 0, 5, "B/op")), new Limits(List.of(new Limits.Factor("score", REF_ID,
             1.2, "@Factor")), List.of(new Limits.Bound(RawOutput.ALLOCATION, 1, "@AllocationBound")), Double.NaN,
@@ -219,13 +219,13 @@ class ComparisonTest {
     @Test
     @DisplayName("A case's own tolerance applies, and one past its ceiling is refused")
     void ownTolerance() throws GateException {
-        MeasuredCase loose = new MeasuredCase(GET_ID, "jmh", GET, List.of(new MeasuredMetric("score",
+        MeasuredCase loose = MeasuredCase.of(GET_ID, "jmh", GET, List.of(new MeasuredMetric("score",
             MetricKind.TIME, "ns", 120, 1, 10, "ns")), new Limits(List.of(), List.of(), 0.25, Double.NaN,
             Double.NaN), List.of());
         assertThat(comparison(List.of(loose), baseline(GET_ID, "score", MetricKind.TIME, 100, 1), true).regressed())
             .isEmpty();
 
-        MeasuredCase tooLoose = new MeasuredCase(GET_ID, "jmh", GET, loose.metrics(), new Limits(List.of(),
+        MeasuredCase tooLoose = MeasuredCase.of(GET_ID, "jmh", GET, loose.metrics(), new Limits(List.of(),
             List.of(), 0.3, Double.NaN, Double.NaN), List.of());
         assertThatThrownBy(() -> comparison(List.of(tooLoose), null, true)).isInstanceOf(GateException.class)
             .hasMessageContaining("the case " + GET_ID + "'s @Tolerance sets the time tolerance to 0.3")
@@ -240,13 +240,13 @@ class ComparisonTest {
             Comparison.NOT_JUDGED);
         assertThat(verdict(comparison(List.of(time(GET_ID, 300, 1)), null, true))).isEqualTo(Comparison.NO_BASELINE);
         assertThat(verdict(comparison(List.of(time(REF_ID, 300, 1)), baseline, true))).isEqualTo(Comparison.MISSING);
-        MeasuredCase changed = new MeasuredCase(GET_ID, "jmh", GET, time(GET_ID, 300, 1).metrics(), Limits.NONE,
+        MeasuredCase changed = MeasuredCase.of(GET_ID, "jmh", GET, time(GET_ID, 300, 1).metrics(), Limits.NONE,
             List.of("-XX:+UseParallelGC"));
         Comparison comparison = comparison(List.of(changed), baseline, true);
         assertThat(comparison.regressed()).isEmpty();
         assertThat(verdict(comparison)).isEqualTo(Comparison.CHANGED);
         assertThat(comparison.compare(Map.of()).changed()).containsExactly(GET_ID);
-        MeasuredCase kind = new MeasuredCase(GET_ID, "jmh", GET, List.of(metric(GET_ID, "score", MetricKind.RATE,
+        MeasuredCase kind = MeasuredCase.of(GET_ID, "jmh", GET, List.of(metric(GET_ID, "score", MetricKind.RATE,
             1, 0).metrics().getFirst()), Limits.NONE, List.of());
         assertThat(verdict(comparison(List.of(kind), baseline, true))).isEqualTo(Comparison.CHANGED);
         MeasuredCase count = metric(GET_ID, "score", MetricKind.COUNT, 3, 0);
@@ -257,10 +257,10 @@ class ComparisonTest {
     @DisplayName("A case or metric missing from the baseline, and a stale entry, are found; a count is never missing")
     void coverage() throws GateException {
         Baseline baseline = new Baseline("k", Map.of(), List.of(), Map.of(
-            GET_ID, new Baseline.Entry(List.of(), Map.of("score", value(MetricKind.TIME, 100, 1),
+            GET_ID, Baseline.Entry.of(List.of(), Map.of("score", value(MetricKind.TIME, 100, 1),
                 "p99", value(MetricKind.TIME, 1, 0))),
-            "a.B.gone[mode=avgt,threads=1]", new Baseline.Entry(List.of(), Map.of())));
-        MeasuredCase get = new MeasuredCase(GET_ID, "jmh", GET, List.of(time(GET_ID, 100, 1).metrics().getFirst(),
+            "a.B.gone[mode=avgt,threads=1]", Baseline.Entry.of(List.of(), Map.of())));
+        MeasuredCase get = MeasuredCase.of(GET_ID, "jmh", GET, List.of(time(GET_ID, 100, 1).metrics().getFirst(),
             new MeasuredMetric("gc", MetricKind.COUNT, "gcs", 2, 0, 5, "gcs"),
             new MeasuredMetric("p50", MetricKind.TIME, "ns", 1, 0, 5, "ns")), Limits.NONE, List.of());
 
@@ -314,7 +314,7 @@ class ComparisonTest {
     void bounds() throws GateException {
         Limits limits = new Limits(List.of(), List.of(new Limits.Bound(RawOutput.ALLOCATION, 1, "@AllocationBound"),
             new Limits.Bound("score", 10, "the scenario's bound")), Double.NaN, Double.NaN, Double.NaN);
-        MeasuredCase withAllocation = new MeasuredCase(GET_ID, "jmh", GET, List.of(time(GET_ID, 50, 0).metrics()
+        MeasuredCase withAllocation = MeasuredCase.of(GET_ID, "jmh", GET, List.of(time(GET_ID, 50, 0).metrics()
             .getFirst(), new MeasuredMetric(RawOutput.ALLOCATION, MetricKind.ALLOCATION, "B/op", 24, 0, 5, "B/op")),
             limits, List.of());
 
@@ -374,7 +374,7 @@ class ComparisonTest {
     }
 
     private static MeasuredCase withLimits(final MeasuredCase measured, final Limits limits) {
-        return new MeasuredCase(measured.id(), measured.kind(), measured.name(), measured.metrics(), limits,
+        return MeasuredCase.of(measured.id(), measured.kind(), measured.name(), measured.metrics(), limits,
             measured.jvmOptions());
     }
 
@@ -384,13 +384,13 @@ class ComparisonTest {
 
     static MeasuredCase metric(final String id, final String name, final MetricKind kind, final double value,
                                final double error) {
-        return new MeasuredCase(id, "jmh", id.substring(0, id.indexOf('[')), List.of(new MeasuredMetric(name, kind,
+        return MeasuredCase.of(id, "jmh", id.substring(0, id.indexOf('[')), List.of(new MeasuredMetric(name, kind,
             kind.canonicalUnit(), value, error, 10, kind.canonicalUnit())), Limits.NONE, List.of());
     }
 
     static Baseline baseline(final String id, final String metric, final MetricKind kind, final double value,
                              final double error) {
-        return new Baseline("k", Map.of(), List.of(), Map.of(id, new Baseline.Entry(List.of(),
+        return new Baseline("k", Map.of(), List.of(), Map.of(id, Baseline.Entry.of(List.of(),
             Map.of(metric, value(kind, value, error)))));
     }
 

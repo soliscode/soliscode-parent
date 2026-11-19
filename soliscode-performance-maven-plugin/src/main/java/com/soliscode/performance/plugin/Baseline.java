@@ -77,7 +77,7 @@ record Baseline(String hostKey, Map<String, String> factors, List<String> fixtur
                 value.path("error").asDouble(Double.NaN), value.path("samples").asInt(),
                 value.path("run").asText(), value.path("commit").asText(), value.path("date").asText()));
         }
-        return new Entry(strings(entry.path("jvmOptions")), metrics);
+        return new Entry(strings(entry.path("jvmOptions")), entry.path("gc").asText(HostKey.UNKNOWN), metrics);
     }
 
     private static List<String> strings(final JsonNode array) {
@@ -100,7 +100,8 @@ record Baseline(String hostKey, Map<String, String> factors, List<String> fixtur
         Iterator<Map.Entry<String, Entry>> entries = new TreeMap<>(cases).entrySet().iterator();
         while (entries.hasNext()) {
             Map.Entry<String, Entry> entry = entries.next();
-            out.append("\n    ").append(JSON.writeValueAsString(entry.getKey())).append(" : {\n      \"jvmOptions\" : ")
+            out.append("\n    ").append(JSON.writeValueAsString(entry.getKey())).append(" : {\n      \"gc\" : ")
+                .append(JSON.writeValueAsString(entry.getValue().gc())).append(",\n      \"jvmOptions\" : ")
                 .append(JSON.writeValueAsString(entry.getValue().jvmOptions())).append(",\n      \"metrics\" : {");
             appendMetrics(out, entry.getValue().metrics());
             out.append("\n      }\n    }").append(entries.hasNext() ? "," : "");
@@ -127,15 +128,21 @@ record Baseline(String hostKey, Map<String, String> factors, List<String> fixtur
         }
     }
 
-    /// A case's entry: the effective options it was measured under, and its metrics.
+    /// A case's entry: the effective options and the collector it was measured under, and its metrics.
     ///
     /// @param jvmOptions its effective options
+    /// @param gc its JVM's collector, `unknown` in an entry written before #27 read it
     /// @param metrics its metrics, by name
-    record Entry(List<String> jvmOptions, Map<String, Value> metrics) {
+    record Entry(List<String> jvmOptions, String gc, Map<String, Value> metrics) {
 
         Entry {
             jvmOptions = List.copyOf(jvmOptions);
             metrics = Collections.unmodifiableSortedMap(new TreeMap<>(metrics));
+        }
+
+        /// Returns an entry whose collector is not known.
+        static Entry of(final List<String> jvmOptions, final Map<String, Value> metrics) {
+            return new Entry(jvmOptions, HostKey.UNKNOWN, metrics);
         }
     }
 

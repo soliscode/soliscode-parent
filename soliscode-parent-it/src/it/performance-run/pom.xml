@@ -4,7 +4,8 @@
      as #20 says, and the plugin's configuration of its own (JVM options and JMH defaults that keep the run short).
      It runs the gate on its own command, mvn soliscode-performance:run, which builds it through test-compile with
      the gates up to that phase and measures its two benchmarks in forks of their own. The comparison and the outcome
-     follow in #26. -->
+     follow in #26; since #27 it is a real run, the host, the machine and the runner real, its quiet wait alone on a
+     simulated clock. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -51,6 +52,15 @@
       <plugin>
         <groupId>com.soliscode</groupId>
         <artifactId>soliscode-performance-maven-plugin</artifactId>
+        <!-- the fixture readers, for the clock fixture alone (#27): the quiet wait on a simulated clock, so that a
+             full verify's load does not hold this real run for 30 minutes -->
+        <dependencies>
+          <dependency>
+            <groupId>com.soliscode</groupId>
+            <artifactId>soliscode-performance-fixtures</artifactId>
+            <version>@project.version@</version>
+          </dependency>
+        </dependencies>
         <configuration>
           <jvmOptions>
             <jvmOption>-Xmx256m</jvmOption>

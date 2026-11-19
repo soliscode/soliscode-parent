@@ -1,0 +1,9 @@
+## written by hand, not captured (#27): see index.properties
+# The following is the parsable format, which can be fed to other
+# programs. Each different item in every column has an unique ID
+# starting usually from zero.
+# Core,Socket
+0,0
+1,0
+2,0
+3,0

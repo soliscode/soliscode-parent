@@ -90,6 +90,9 @@ public final class ScenarioMain {
         json.put("metrics", result.metrics().stream().map(ScenarioMain::metric).toList());
         json.put("bounds", result.bounds().stream().map(ScenarioMain::bound).toList());
         json.put("factors", result.factors().stream().map(ScenarioMain::factor).toList());
+        // the collector this JVM chose, a case's GC (design.md, section 12.4)
+        json.put("gc", java.lang.management.ManagementFactory.getGarbageCollectorMXBeans().stream()
+            .map(java.lang.management.GarbageCollectorMXBean::getName).toList());
         return json;
     }
 

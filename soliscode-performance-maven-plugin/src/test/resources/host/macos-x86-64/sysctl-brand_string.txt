@@ -1,0 +1,2 @@
+## written by hand, not captured (#27): see index.properties
+Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz

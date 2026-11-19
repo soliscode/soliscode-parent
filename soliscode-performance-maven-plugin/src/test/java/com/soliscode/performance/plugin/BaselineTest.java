@@ -23,9 +23,9 @@ class BaselineTest {
     @DisplayName("A baseline is written with sorted keys, a metric a line, and read back as written")
     void roundTrip() throws Exception {
         Baseline baseline = new Baseline("k-1", Map.of("os.name", "linux", "cpu.arch", "arm64"), List.of("host"),
-            Map.of("b[]", new Baseline.Entry(List.of("-Xmx1g"), Map.of("score", ComparisonTest.value(MetricKind.TIME,
+            Map.of("b[]", Baseline.Entry.of(List.of("-Xmx1g"), Map.of("score", ComparisonTest.value(MetricKind.TIME,
                 4.0, 0.5), "p99", ComparisonTest.value(MetricKind.TIME, 9.0, 1.0))),
-                "a[]", new Baseline.Entry(List.of(), Map.of("loss", ComparisonTest.value(MetricKind.LOSS, 1, 0)))));
+                "a[]", Baseline.Entry.of(List.of(), Map.of("loss", ComparisonTest.value(MetricKind.LOSS, 1, 0)))));
 
         Path file = baseline.write(basedir);
 

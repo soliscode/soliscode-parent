@@ -14,12 +14,19 @@ import java.util.TreeMap;
 /// @param metrics what was measured
 /// @param limits what it declares
 /// @param jvmOptions its effective options: those of its JVM's command line that affect performance, in order
+/// @param gc the collector its JVM chose, as the host key names one, or `unknown`
 record MeasuredCase(String id, String kind, String name, List<MeasuredMetric> metrics, Limits limits,
-                    List<String> jvmOptions) {
+                    List<String> jvmOptions, String gc) {
 
     MeasuredCase {
         metrics = List.copyOf(metrics);
         jvmOptions = List.copyOf(jvmOptions);
+    }
+
+    /// Returns a case whose JVM's collector is not known.
+    static MeasuredCase of(final String id, final String kind, final String name, final List<MeasuredMetric> metrics,
+                           final Limits limits, final List<String> jvmOptions) {
+        return new MeasuredCase(id, kind, name, metrics, limits, jvmOptions, HostKey.UNKNOWN);
     }
 
     /// Returns the metric of the name, if the case has it.

@@ -127,7 +127,7 @@ final class BenchmarkPlanner {
         List<String> append = new ArrayList<>(declaredOptions);
         append.addAll(own(entry.getJvmArgsAppend()).orElse(List.of()));
         return new PlannedBenchmark(name, runModes, effective, applied,
-            List.copyOf(own(entry.getJvmArgs()).orElse(List.of())), append, declared(sources));
+            List.copyOf(own(entry.getJvmArgs()).orElse(List.of())), append, declared(sources), points(entry));
     }
 
     private void refuseTooFewSamples(final String name, final int forks, final int measurement)
@@ -174,6 +174,12 @@ final class BenchmarkPlanner {
         List<AnnotatedElement> sources = new ArrayList<>(members);
         sources.add(type);
         return sources.toArray(AnnotatedElement[]::new);
+    }
+
+    /// The benchmark's `@Param` points: the product of each parameter's values.
+    private static int points(final BenchmarkListEntry entry) {
+        return own(entry.getParams()).map(params -> params.values().stream().mapToInt(values -> values.length)
+            .reduce(1, Math::multiplyExact)).orElse(1);
     }
 
     /// The threads JMH measures with: for a group, the count rounded up to whole groups, each of its members'

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #27: the host-key goal, then a real run on a simulated quiet-wait clock (the clock fixture alone),
+     each naming this machine's key: the same key, with every factor read (design.md, section 12.4). -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>performance-host-key</artifactId>
+  <version>1</version>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.openjdk.jmh</groupId>
+      <artifactId>jmh-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-testCompile</id>
+            <configuration>
+              <annotationProcessorPaths>
+                <path>
+                  <groupId>org.openjdk.jmh</groupId>
+                  <artifactId>jmh-generator-annprocess</artifactId>
+                </path>
+              </annotationProcessorPaths>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>com.soliscode</groupId>
+        <artifactId>soliscode-performance-maven-plugin</artifactId>
+        <!-- the fixture readers, for the clock fixture alone (#27): the quiet wait on a simulated clock, so that a
+             full verify's load does not hold this real run for 30 minutes -->
+        <dependencies>
+          <dependency>
+            <groupId>com.soliscode</groupId>
+            <artifactId>soliscode-performance-fixtures</artifactId>
+            <version>@project.version@</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <jvmOptions>
+            <jvmOption>-Xmx256m</jvmOption>
+          </jvmOptions>
+          <defaults>
+            <forks>1</forks>
+            <warmupIterations>1</warmupIterations>
+            <measurementIterations>5</measurementIterations>
+            <time>50ms</time>
+          </defaults>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

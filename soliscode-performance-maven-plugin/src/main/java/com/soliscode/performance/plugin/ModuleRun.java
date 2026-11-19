@@ -44,6 +44,9 @@ final class ModuleRun {
     /// The gate's directory in the module's build directory.
     static final String GATE = "soliscode-performance";
 
+    /// The runner's own option, for its sampler's native calls (design.md, section 12.4).
+    static final String NATIVE_ACCESS = "--enable-native-access=ALL-UNNAMED";
+
     private static final DateTimeFormatter RUN_ID = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'", Locale.ROOT)
         .withZone(ZoneOffset.UTC);
 
@@ -54,14 +57,16 @@ final class ModuleRun {
     private final Launcher launcher;
     private final Path java;
     private final List<FixtureSource> sources;
+    private final Machine machine;
 
     ModuleRun(final Module target, final LogSink sink, final Launcher process, final Path javaExecutable,
-              final List<FixtureSource> fixtureSources) {
+              final List<FixtureSource> fixtureSources, final Machine host) {
         this.module = target;
         this.log = sink;
         this.launcher = process;
         this.java = javaExecutable;
         this.sources = List.copyOf(fixtureSources);
+        this.machine = host;
     }
 
     /// Runs the module, and returns its outcome; empty for a module the gate does not run on.
@@ -84,49 +89,138 @@ final class ModuleRun {
         refuseOldClasses();
         Tolerances tolerances = Tolerances.module(module.tolerances());
         Fixtures fixtures = fixtures(properties.fixtures());
+        CpuSet cpuSet = CpuSet.of(module.cpuSet(), machine.host());
+        cpuSet.why().ifPresent(why -> log.warn(prefix() + "the cpuSet " + cpuSet.configured().orElseThrow()
+            + " is not applied: " + why + "; the run is keyed cpu.set=" + CpuSet.NONE));
         if (!properties.fixtures().isEmpty()) {
             log.warn(prefix() + "this run reads the fixtures " + properties.fixtures().keySet() + " in place of the "
-                + "real host, machine or runner, so it is not a real run, and its result says so");
+                + "real host, machine, runner or clock, so it is not a real run, and its result says so");
         }
         for (final String stale : module.staleModules()) {
             log.warn(prefix() + "stale module " + stale + ": its classes are not this build's, so what is measured is "
                 + "not the commit's code: run with -am");
         }
-        Optional<MachineReading> before = fixtures.machine().isPresent() ? Optional.empty()
-            : Optional.of(MachineState.before());
+        Path gate = module.buildDirectory().resolve(GATE);
+        if (fixtures.raw().isEmpty()) {
+            plan(gate.resolve("raw-plan"), properties, cpuSet);
+        }
+        try (Machine.Keeping awake = fixtures.machine().isPresent() ? Machine.Awake.NONE.start()
+            : machine.awake().start()) {
+            return Optional.of(measure(properties, tolerances, fixtures, cpuSet, gate, awake));
+        }
+    }
+
+    private Outcome measure(final PerformanceProperties properties, final Tolerances tolerances,
+                            final Fixtures fixtures, final CpuSet cpuSet, final Path gate,
+                            final Machine.Keeping awake) throws GateException, RunFailureException {
+        int cores = HostKey.logicalCores(HostFactors.read(machine.host()).getOrDefault("cpu.logical",
+            HostKey.UNKNOWN));
+        QuietWait.Waited waited = QuietWait.run(() -> before(fixtures, cores),
+            fixtures.machine().isPresent() || fixtures.simulatedClock() ? Machine.WaitClock.simulated()
+                : machine.waitClock(), log, prefix());
         TreeState tree = TreeState.of(module.basedir());
         Instant start = Instant.now();
-        Path gate = module.buildDirectory().resolve(GATE);
+        Launches launches = new Launches(fixtures.machine().isEmpty(), cpuSet, waited.power());
         Launcher first = fixtures.raw().map(raw -> fixtureLauncher(raw, false)).orElse(launcher);
-        RawOutput output = launch(first, gate.resolve("raw"), properties.include(), properties.overrides());
+        RawOutput output = launch(first, gate.resolve("raw"), properties.include(), properties.overrides(), launches);
         report(gate.resolve("raw"), output);
         HostKey host = fixtures.hostFactors().map(HostKey::new)
-            .orElseGet(() -> HostKey.real(output.runner(), module.jvmOptions(), module.hostFactors()));
+            .orElseGet(() -> HostKey.real(machine.host(), output.runner(), module.jvmOptions(), module.hostFactors(),
+                cpuSet));
+        Map<String, String> recorded = recorded(fixtures, output, cpuSet);
         Path baselineFile = Baseline.file(module.basedir(), host.readableName());
         Optional<Baseline> baseline = Baseline.read(baselineFile);
         List<String> used = List.copyOf(properties.fixtures().keySet());
         refuseFixtureBaseline(baseline, module.basedir().relativize(baselineFile), used);
         refuseOtherHost(baseline, module.basedir().relativize(baselineFile), host);
-        MachineState machine = fixtures.machine().map(MachineState::new)
-            .orElseGet(() -> MachineState.real(before.orElseThrow()));
-        List<String> causes = causes(machine, tree, properties, output);
+        List<String> causes = causes(state(fixtures, waited, launches, cores, awake), tree, properties, output);
         boolean full = properties.include().isEmpty();
-        Comparison comparison = new Comparison(new Comparison.Inputs(output.cases(), baseline,
-            module.basedir().relativize(baselineFile), tolerances, Threshold.read(module.basedir()),
-            host.readableName(), causes.isEmpty(), full, module.path()));
-        Map<String, MeasuredCase> remeasured = remeasure(comparison.regressed(), gate, fixtures, properties);
+        Comparison comparison = comparison(output, baseline, baselineFile, tolerances, host, causes, full);
+        Map<String, MeasuredCase> remeasured = remeasure(comparison.regressed(), gate, fixtures, properties,
+            launches);
         if (!tree.sameCommitAndState(TreeState.of(module.basedir()))) {
             throw new RunFailureException(prefix() + "the working copy changed while the run measured it, so what was "
                 + "measured is neither the tree it started on nor the one it ended on: run again on a tree left alone");
         }
+        MachineState state = state(fixtures, waited, launches, cores, awake);
+        List<String> after = causes(state, tree, properties, output);
+        if (!after.equals(causes)) {
+            // a re-measure's window was noisy or unmeasured, so the timings are not judged after all
+            comparison = comparison(output, baseline, baselineFile, tolerances, host, after, full);
+        }
         Comparison.Result result = comparison.compare(remeasured);
-        Outcome outcome = Outcome.of(result, causes, baseline.isPresent(), full);
+        Outcome outcome = Outcome.of(result, after, baseline.isPresent(), full);
         String id = RUN_ID.format(start) + "-" + HexFormat.of().toHexDigits((short) RANDOM.nextInt());
         RunSummary summary = new RunSummary(id, start, Instant.now(), module.name(), module.path(), module.plugin(),
-            full, properties.include(), properties.overrides(), used, tree, host, machine, output.jmh(),
+            full, properties.include(), properties.overrides(), used, tree, host, recorded, state, output.jmh(),
             module.basedir().relativize(baselineFile), result, outcome);
         write(gate, summary);
-        return Optional.of(outcome);
+        return outcome;
+    }
+
+    private Comparison comparison(final RawOutput output, final Optional<Baseline> baseline, final Path baselineFile,
+                                  final Tolerances tolerances, final HostKey host, final List<String> causes,
+                                  final boolean full) throws GateException {
+        return new Comparison(new Comparison.Inputs(output.cases(), baseline,
+            module.basedir().relativize(baselineFile), tolerances, Threshold.read(module.basedir()),
+            host.readableName(), causes.isEmpty(), full, module.path()));
+    }
+
+    /// One read of the machine before measuring: the fixture's `before` reading, or the load average and the power.
+    private QuietWait.Read before(final Fixtures fixtures, final int cores) {
+        if (fixtures.machine().isPresent()) {
+            List<MachineReading> readings = fixtures.machine().get();
+            return new QuietWait.Read(readings.stream().filter(reading -> "before".equals(reading.when()))
+                .findFirst().orElse(readings.getFirst()), Optional.empty());
+        }
+        double load = machine.loadAverage().getAsDouble();
+        PowerReading power = PowerReading.read(machine.host(), Instant.ofEpochMilli(machine.clocks().wallMillis()));
+        return new QuietWait.Read(new MachineReading("before", load, cores, power.onBattery(), power.inLowPower(),
+            load >= 0), Optional.of(power));
+    }
+
+    /// The machine's state: the fixture's readings, or the wait's reading and each launch's windows.
+    private static MachineState state(final Fixtures fixtures, final QuietWait.Waited waited,
+                                      final Launches launches, final int cores, final Machine.Keeping awake) {
+        if (fixtures.machine().isPresent()) {
+            return MachineState.fixture(fixtures.machine().get(), waited.result());
+        }
+        List<MachineReading> readings = new ArrayList<>();
+        readings.add(waited.before());
+        List<Map<String, Object>> windows = new ArrayList<>();
+        for (final Path raw : launches.raws()) {
+            LoadWindows.Launch launch = LoadWindows.read(raw, launches.power(), cores);
+            readings.addAll(launch.readings());
+            windows.addAll(launch.windows());
+        }
+        MachineReading last = readings.removeLast();
+        readings.add(new MachineReading("after", last.load(), last.logicalCores(), last.onBattery(), last.lowPower(),
+            last.measured()));
+        return new MachineState(readings, windows, launches.power(), waited.result(), Optional.of(awake.inPlace()),
+            launches.slept());
+    }
+
+    /// What is recorded beside the key: the container or VM, the CPU limit, the runner's full version, the CPU set.
+    private Map<String, String> recorded(final Fixtures fixtures, final RawOutput output, final CpuSet cpuSet) {
+        Map<String, String> recorded = new LinkedHashMap<>();
+        if (fixtures.hostFactors().isEmpty()) {
+            recorded.putAll(HostFactors.recorded(machine.host()));
+        }
+        recorded.put("jvm.version", output.runner().version());
+        recorded.put("cpuSet", cpuSet.recorded());
+        return recorded;
+    }
+
+    /// Plans every case in the runner's plan mode, which refuses what a run would, and warns where the estimate is
+    /// over 20 minutes (design.md, sections 8.3 and 12.4).
+    private void plan(final Path raw, final PerformanceProperties properties, final CpuSet cpuSet)
+        throws GateException, RunFailureException {
+        RunRequest request = new RunRequest(classpath(), properties.include(), module.defaults(),
+            properties.overrides(), module.jvmOptions(), module.outputs());
+        // pinned as the launches are, so a scenario plans the points the run will measure
+        int exit = start(launcher, raw, request, List.of("plan"), cpuSet.prefix());
+        exitStatus(exit, raw);
+        Estimate.warning(raw, prefix()).forEach(log::warn);
     }
 
     private void refuseOldClasses() throws GateException {
@@ -145,7 +239,7 @@ final class ModuleRun {
     /// The fixtures the properties name, through the fixtures jar alone; none without a property.
     private Fixtures fixtures(final Map<String, String> named) throws GateException {
         if (named.isEmpty()) {
-            return new Fixtures(Optional.empty(), Optional.empty(), Optional.empty());
+            return new Fixtures(Optional.empty(), Optional.empty(), Optional.empty(), false);
         }
         if (sources.isEmpty()) {
             throw new GateException(prefix() + "the fixture properties " + named.keySet().stream()
@@ -189,15 +283,21 @@ final class ModuleRun {
         }
     }
 
-    /// The causes a run is not checked for, but too-noisy cases (design.md, section 6.4).
-    private List<String> causes(final MachineState machine, final TreeState tree,
+    /// The causes a run is not checked for, but too-noisy cases (design.md, sections 6.4 and 12.4).
+    private List<String> causes(final MachineState state, final TreeState tree,
                                 final PerformanceProperties properties, final RawOutput output) {
         List<String> causes = new ArrayList<>();
-        if (machine.noisy()) {
+        if (state.noisy()) {
             causes.add("noisy machine");
         }
-        if (machine.unmeasured()) {
+        if (state.unmeasured()) {
             causes.add("load not measured");
+        }
+        if (!state.unreadPower().isEmpty()) {
+            causes.add("power not read: " + String.join(", ", state.unreadPower()));
+        }
+        if (state.slept()) {
+            causes.add("machine slept");
         }
         if (!tree.inGit()) {
             causes.add("dirty tree (not a git working copy)");
@@ -217,7 +317,8 @@ final class ModuleRun {
     /// Measures each benchmark or scenario with a regressed case once more, in a launch of its own, and returns the
     /// regressed cases' second measurements (design.md, sections 6.3 rule 3 and 12.3).
     private Map<String, MeasuredCase> remeasure(final List<MeasuredCase> regressed, final Path gate,
-                                                final Fixtures fixtures, final PerformanceProperties properties)
+                                                final Fixtures fixtures, final PerformanceProperties properties,
+                                                final Launches launches)
         throws GateException, RunFailureException {
         Map<String, MeasuredCase> again = new LinkedHashMap<>();
         Set<String> names = new LinkedHashSet<>();
@@ -229,7 +330,7 @@ final class ModuleRun {
             log.info(prefix() + "re-measuring " + name + ", which regressed");
             Launcher remeasure = fixtures.raw().map(raw -> fixtureLauncher(raw, true)).orElse(launcher);
             RawOutput output = launch(remeasure, gate.resolve("raw-remeasure-" + launch++),
-                Optional.of("^" + Pattern.quote(name) + "$"), properties.overrides());
+                Optional.of("^" + Pattern.quote(name) + "$"), properties.overrides(), launches);
             output.cases().stream().filter(measured -> ids.contains(measured.id()))
                 .forEach(measured -> again.put(measured.id(), measured));
         }
@@ -246,10 +347,26 @@ final class ModuleRun {
     }
 
     private RawOutput launch(final Launcher process, final Path raw, final Optional<String> include,
-                             final Map<String, String> overrides) throws GateException, RunFailureException {
+                             final Map<String, String> overrides, final Launches launches)
+        throws GateException, RunFailureException {
         RunRequest request = new RunRequest(classpath(), include, module.defaults(), overrides, module.jvmOptions(),
             module.outputs());
-        int exit = start(process, raw, request);
+        // keeping awake goes with the real machine; the pinning always, since the key names it
+        List<String> prefix = new ArrayList<>(launches.polling() ? machine.awake().prefix(module.name()) : List.of());
+        prefix.addAll(launches.cpuSet().prefix());
+        long wall = machine.clocks().wallMillis();
+        long monotonic = machine.clocks().nanoTime();
+        int exit;
+        try (PowerPoll poll = launches.polling() ? PowerPoll.start(machine, launches::add) : PowerPoll.NONE) {
+            exit = start(process, raw, request, List.of(), prefix);
+        }
+        launches.ended(raw, Math.abs((machine.clocks().wallMillis() - wall)
+            - (machine.clocks().nanoTime() - monotonic) / 1_000_000) > Machine.SLEPT.toMillis());
+        exitStatus(exit, raw);
+        return RawOutput.read(raw);
+    }
+
+    private void exitStatus(final int exit, final Path raw) throws GateException, RunFailureException {
         if (exit == RunnerFiles.EXIT_CONFIGURATION) {
             throw new GateException(prefix() + "configuration error: " + error(raw));
         }
@@ -257,7 +374,6 @@ final class ModuleRun {
             throw new RunFailureException(prefix() + "the run failed (exit " + exit + "): " + error(raw)
                 + "; the runner's output is in " + raw.resolve(RunnerFiles.RUNNER_LOG));
         }
-        return RawOutput.read(raw);
     }
 
     private String classpath() throws GateException {
@@ -276,13 +392,18 @@ final class ModuleRun {
             || path.endsWith(Path.of(API, "target", "classes")));
     }
 
-    private int start(final Launcher process, final Path raw, final RunRequest request) throws RunFailureException {
-        List<String> command = new ArrayList<>();
+    /// Starts the runner: under the prefix (`systemd-inhibit`, `taskset`), with the module's options and the native
+    /// access the sampler needs, which no measured JVM gets (design.md, section 12.4).
+    private int start(final Launcher process, final Path raw, final RunRequest request, final List<String> mode,
+                      final List<String> prefix) throws RunFailureException {
+        List<String> command = new ArrayList<>(prefix);
         command.add(java.toString());
         command.addAll(module.jvmOptions());
+        command.add(NATIVE_ACCESS);
         command.add("-cp");
         command.add(request.classpath());
         command.add(Main.class.getName());
+        command.addAll(mode);
         command.add(raw.toString());
         try {
             clear(raw);
@@ -354,7 +475,8 @@ final class ModuleRun {
         result.stale().forEach(id -> log.info(prefix() + "stale in the baseline: " + id + "; remove it with "
             + record + "update"));
         result.changed().forEach(id -> log.info(prefix() + "changed from the baseline: " + id + " was measured under "
-            + "other JVM options, so it was not compared; re-baseline it with " + record + "update"));
+            + "other JVM options or another collector, so it was not compared; re-baseline it with " + record
+            + "update"));
     }
 
     private static String error(final Path raw) {
@@ -378,5 +500,51 @@ final class ModuleRun {
 
     private String prefix() {
         return "soliscode-performance: " + module.name() + ": ";
+    }
+
+    /// The run's launches: their raw directories, the power read around them, whether the machine slept in one, and
+    /// the CPU set they are pinned to.
+    private static final class Launches {
+
+        private final boolean polling;
+        private final CpuSet cpuSet;
+        private final List<Path> raws = new ArrayList<>();
+        private final List<PowerReading> power = new ArrayList<>();
+        private boolean slept;
+
+        Launches(final boolean pollPower, final CpuSet set, final List<PowerReading> before) {
+            this.polling = pollPower;
+            this.cpuSet = set;
+            power.addAll(before);
+        }
+
+        boolean polling() {
+            return polling;
+        }
+
+        CpuSet cpuSet() {
+            return cpuSet;
+        }
+
+        synchronized void add(final PowerReading reading) {
+            power.add(reading);
+        }
+
+        void ended(final Path raw, final boolean sleptThrough) {
+            raws.add(raw);
+            slept |= sleptThrough;
+        }
+
+        List<Path> raws() {
+            return List.copyOf(raws);
+        }
+
+        synchronized List<PowerReading> power() {
+            return power.stream().sorted(Comparator.comparing(PowerReading::time)).toList();
+        }
+
+        boolean slept() {
+            return slept;
+        }
     }
 }

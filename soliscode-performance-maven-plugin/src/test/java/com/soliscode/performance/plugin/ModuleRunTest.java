@@ -15,6 +15,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.soliscode.performance.runner.RunRequest;
 import com.soliscode.performance.runner.RunnerFiles;
 
@@ -22,6 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ModuleRunTest {
+
+    private static final Machine MACHINE = TestMachine.quiet();
 
     private static final Path JAVA = Path.of(System.getProperty("java.home"), "bin", "java");
 
@@ -60,10 +64,12 @@ class ModuleRunTest {
         Module module = module(Map.of("soliscode.performance.include", "SpinBenchmark"), List.of(), List.of(),
             Map.of("forks", "1", "warmupIterations", "0", "measurementIterations", "5", "time", "10ms"));
 
-        Outcome outcome = new ModuleRun(module, log, Launcher.process(), JAVA, List.of()).run().orElseThrow();
+        Outcome outcome = new ModuleRun(module, log, Launcher.process(), JAVA, List.of(), MACHINE).run().orElseThrow();
 
         assertThat(outcome.value()).isEqualTo(Outcome.NOT_CHECKED);
-        assertThat(outcome.causes()).contains("load not measured", "dirty tree (not a git working copy)");
+        // the runner's sampler measured the load on this machine, so only the tree, outside git, is a cause
+        assertThat(outcome.causes()).contains("dirty tree (not a git working copy)")
+            .doesNotContain("load not measured");
         Path gate = basedir.resolve("target/soliscode-performance");
         String id = Files.readString(gate.resolve(Report.LATEST)).strip();
         assertThat(gate.resolve(id).resolve(Report.RESULT)).exists();
@@ -83,6 +89,13 @@ class ModuleRunTest {
         assertThat(lines).anyMatch(line -> line.startsWith("INFO soliscode-performance: core: measured 1 cases"));
         assertThat(lines).anyMatch(line -> line.contains("[mode=avgt,threads=1,tokens=10] score = "));
         assertThat(lines).noneMatch(line -> line.contains("JaCoCo's agent"));
+        assertThat(cases.getFirst().gc()).isNotEqualTo(HostKey.UNKNOWN);
+        JsonNode machine = new ObjectMapper().readTree(gate.resolve(id).resolve(Report.RESULT).toFile())
+            .path("machine");
+        assertThat(machine.path("windows")).isNotEmpty().allSatisfy(window -> assertThat(window.path("measured")
+            .asBoolean()).isTrue());
+        assertThat(machine.path("readings").get(0).path("when").asText()).isEqualTo("before");
+        assertThat(machine.path("power")).hasSizeGreaterThanOrEqualTo(3);
     }
 
     @Test
@@ -92,7 +105,7 @@ class ModuleRunTest {
         Module module = module(Map.of("soliscode.performance.forks", "1"), List.of(), List.of("-Xmx256m"),
             Map.of("forks", "2"));
 
-        Optional<Outcome> outcome = new ModuleRun(module, log, (command, out) -> {
+        Optional<Outcome> outcome = new ModuleRun(module, log, TestMachine.planned((command, out) -> {
             commands.add(command);
             Path raw = Path.of(command.getLast());
             assertThat(RunRequest.load(raw.resolve(RunnerFiles.REQUEST)))
@@ -101,13 +114,14 @@ class ModuleRunTest {
                     List.of(OUTPUT)));
             Files.writeString(raw.resolve(RunnerFiles.DECLARATIONS), "{\"benchmarks\":[],\"scenarios\":[]}");
             return RunnerFiles.EXIT_MEASURED;
-        }, JAVA, List.of()).run();
+        }), JAVA, List.of(), MACHINE).run();
 
         assertThat(outcome).isPresent();
         assertThat(commands).singleElement().satisfies(command -> {
-            assertThat(command.subList(0, 3)).containsExactly(JAVA.toString(), "-Xmx256m", "-cp");
-            assertThat(command.get(4)).isEqualTo("com.soliscode.performance.runner.Main");
-            assertThat(command.get(5)).endsWith("soliscode-performance/raw");
+            assertThat(command.subList(0, 4)).containsExactly(JAVA.toString(), "-Xmx256m", ModuleRun.NATIVE_ACCESS,
+                "-cp");
+            assertThat(command.get(5)).isEqualTo("com.soliscode.performance.runner.Main");
+            assertThat(command.get(6)).endsWith("soliscode-performance/raw");
         });
     }
 
@@ -118,7 +132,8 @@ class ModuleRunTest {
         Files.createDirectories(stale.getParent());
         Files.writeString(stale, "old");
 
-        new ModuleRun(module(Map.of(), List.of(), List.of(), Map.of()), log, measuredNothing(), JAVA, List.of()).run();
+        new ModuleRun(module(Map.of(), List.of(), List.of(), Map.of()), log, measuredNothing(),
+            JAVA, List.of(), MACHINE).run();
 
         assertThat(stale).doesNotExist();
     }
@@ -129,9 +144,9 @@ class ModuleRunTest {
         Files.delete(basedir.resolve(ModuleRun.MARKER));
 
         Optional<Outcome> outcome = new ModuleRun(module(Map.of(), List.of(), List.of(), Map.of()), log,
-            (command, out) -> {
+            TestMachine.planned((command, out) -> {
                 throw new AssertionError("started");
-            }, JAVA, List.of()).run();
+            }), JAVA, List.of(), MACHINE).run();
 
         assertThat(outcome).isEmpty();
         assertThat(lines).containsExactly("INFO soliscode-performance: core: no .performance file, so the gate does "
@@ -144,7 +159,7 @@ class ModuleRunTest {
         Files.delete(basedir.resolve(ModuleRun.MARKER));
         Module module = module(Map.of("soliscode.performance.skip", "true"), List.of(), List.of(), Map.of());
 
-        assertThatThrownBy(() -> new ModuleRun(module, log, measuredNothing(), JAVA, List.of()).run())
+        assertThatThrownBy(() -> new ModuleRun(module, log, measuredNothing(), JAVA, List.of(), MACHINE).run())
             .isInstanceOf(GateException.class)
             .hasMessageStartingWith("soliscode-performance: core: configuration error: "
                 + "soliscode-performance:run has no property soliscode.performance.skip: the gate has no switch");
@@ -153,10 +168,10 @@ class ModuleRunTest {
     @Test
     @DisplayName("A skipped compile, which leaves an earlier build's classes, is refused")
     void testSkipRefused() {
-        Module module = new Module("core", basedir, basedir.resolve("target"), CLASSPATH, Map.of(), Map.of(),
+        Module module = Module.of("core", basedir, basedir.resolve("target"), CLASSPATH, Map.of(), Map.of(),
             List.of(), List.of(), Map.of(), List.of(OUTPUT), true, false, Map.of(), Map.of(), "core", "0-test");
 
-        assertThatThrownBy(() -> new ModuleRun(module, log, measuredNothing(), JAVA, List.of()).run())
+        assertThatThrownBy(() -> new ModuleRun(module, log, measuredNothing(), JAVA, List.of(), MACHINE).run())
             .isInstanceOf(GateException.class)
             .hasMessageContaining("a compile is skipped (maven.test.skip, maven.main.skip");
     }
@@ -164,10 +179,10 @@ class ModuleRunTest {
     @Test
     @DisplayName("Classes older than the module's sources, a compile skipped, are refused")
     void ownStaleClassesRefused() {
-        Module module = new Module("core", basedir, basedir.resolve("target"), CLASSPATH, Map.of(), Map.of(),
+        Module module = Module.of("core", basedir, basedir.resolve("target"), CLASSPATH, Map.of(), Map.of(),
             List.of(), List.of(), Map.of(), List.of(OUTPUT), false, true, Map.of(), Map.of(), "core", "0-test");
 
-        assertThatThrownBy(() -> new ModuleRun(module, log, measuredNothing(), JAVA, List.of()).run())
+        assertThatThrownBy(() -> new ModuleRun(module, log, measuredNothing(), JAVA, List.of(), MACHINE).run())
             .isInstanceOf(GateException.class)
             .hasMessageContaining("the module's classes are older than its sources");
     }
@@ -177,7 +192,7 @@ class ModuleRunTest {
     void staleModuleNamed() throws Exception {
         Module module = module(Map.of(), List.of("com.soliscode.it:lib"), List.of(), Map.of());
 
-        Outcome outcome = new ModuleRun(module, log, measuredNothing(), JAVA, List.of()).run().orElseThrow();
+        Outcome outcome = new ModuleRun(module, log, measuredNothing(), JAVA, List.of(), MACHINE).run().orElseThrow();
 
         assertThat(lines).contains("WARN soliscode-performance: core: stale module com.soliscode.it:lib: its classes "
             + "are not this build's, so what is measured is not the commit's code: run with -am");
@@ -187,10 +202,10 @@ class ModuleRunTest {
     @Test
     @DisplayName("A test class path without the API jar is refused")
     void apiRequired() {
-        Module module = new Module("core", basedir, basedir.resolve("target"), List.of("a.jar"), Map.of(), Map.of(),
+        Module module = Module.of("core", basedir, basedir.resolve("target"), List.of("a.jar"), Map.of(), Map.of(),
             List.of(), List.of(), Map.of(), List.of(), false, false, Map.of(), Map.of(), "core", "0-test");
 
-        assertThatThrownBy(() -> new ModuleRun(module, log, measuredNothing(), JAVA, List.of()).run())
+        assertThatThrownBy(() -> new ModuleRun(module, log, measuredNothing(), JAVA, List.of(), MACHINE).run())
             .isInstanceOf(GateException.class)
             .hasMessageContaining("the module's test class path has no soliscode-performance-api");
     }
@@ -208,7 +223,7 @@ class ModuleRunTest {
     @DisplayName("The runner's configuration error fails the run as the gate's, with the runner's message")
     void configurationErrorRefused() {
         assertThatThrownBy(() -> new ModuleRun(module(Map.of(), List.of(), List.of(), Map.of()), log,
-            exits(RunnerFiles.EXIT_CONFIGURATION, "forks 0"), JAVA, List.of()).run())
+            exits(RunnerFiles.EXIT_CONFIGURATION, "forks 0"), JAVA, List.of(), MACHINE).run())
             .isInstanceOf(GateException.class)
             .hasMessage("soliscode-performance: core: configuration error: forks 0");
     }
@@ -217,11 +232,11 @@ class ModuleRunTest {
     @DisplayName("A runner that fails fails the run, naming its log")
     void runnerFailure() {
         assertThatThrownBy(() -> new ModuleRun(module(Map.of(), List.of(), List.of(), Map.of()), log,
-            exits(RunnerFiles.EXIT_FAILURE, "a benchmark failed"), JAVA, List.of()).run())
+            exits(RunnerFiles.EXIT_FAILURE, "a benchmark failed"), JAVA, List.of(), MACHINE).run())
             .isInstanceOf(RunFailureException.class)
             .hasMessageContaining("the run failed (exit 1): a benchmark failed; the runner's output is in");
         assertThatThrownBy(() -> new ModuleRun(module(Map.of(), List.of(), List.of(), Map.of()), log,
-            (command, out) -> 137, JAVA, List.of()).run())
+            (command, out) -> 137, JAVA, List.of(), MACHINE).run())
             .hasMessageContaining("the run failed (exit 137): the runner wrote no error");
     }
 
@@ -229,14 +244,14 @@ class ModuleRunTest {
     @DisplayName("A runner that cannot start, or a run interrupted, fails the run")
     void launchFailure() {
         assertThatThrownBy(() -> new ModuleRun(module(Map.of(), List.of(), List.of(), Map.of()), log,
-            (command, out) -> {
+            TestMachine.planned((command, out) -> {
                 throw new IOException("no java");
-            }, JAVA, List.of()).run())
+            }), JAVA, List.of(), MACHINE).run())
             .isInstanceOf(RunFailureException.class).hasMessageContaining("the runner could not be started");
         assertThatThrownBy(() -> new ModuleRun(module(Map.of(), List.of(), List.of(), Map.of()), log,
-            (command, out) -> {
+            TestMachine.planned((command, out) -> {
                 throw new InterruptedException();
-            }, JAVA, List.of()).run())
+            }), JAVA, List.of(), MACHINE).run())
             .isInstanceOf(RunFailureException.class).hasMessageContaining("the run was interrupted");
         assertThat(Thread.interrupted()).isTrue();
     }
@@ -249,16 +264,16 @@ class ModuleRunTest {
     private Module module(final Map<String, String> commandLine, final List<String> stale,
                           final List<String> jvmOptions, final Map<String, String> defaults,
                           final Map<String, String> tolerances) {
-        return new Module("core", basedir, basedir.resolve("target"), CLASSPATH, commandLine, Map.of(), stale,
+        return Module.of("core", basedir, basedir.resolve("target"), CLASSPATH, commandLine, Map.of(), stale,
             jvmOptions, defaults, List.of(OUTPUT), false, false, tolerances, Map.of(), "core", "0-test");
     }
 
     private static Launcher measuredNothing() {
-        return (command, out) -> {
+        return TestMachine.planned((command, out) -> {
             Files.writeString(Path.of(command.getLast()).resolve(RunnerFiles.DECLARATIONS),
                 "{\"benchmarks\":[],\"scenarios\":[]}");
             return RunnerFiles.EXIT_MEASURED;
-        };
+        });
     }
 
     private static Launcher exits(final int exit, final String error) {

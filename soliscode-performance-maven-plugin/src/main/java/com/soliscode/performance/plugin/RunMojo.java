@@ -63,6 +63,10 @@ public final class RunMojo extends AbstractMojo {
     @Parameter
     private Map<String, String> hostFactors = new HashMap<>();
 
+    /// The CPUs the module's launches are pinned to on Linux with `taskset -c`, such as `2-5`; keyed as `cpu.set`.
+    @Parameter
+    private String cpuSet = "";
+
     /// The plugin, for its version.
     @Parameter(defaultValue = "${plugin}", readonly = true, required = true)
     private PluginDescriptor plugin;
@@ -84,7 +88,7 @@ public final class RunMojo extends AbstractMojo {
     public void execute() throws MojoExecutionException, MojoFailureException {
         try {
             Optional<Outcome> outcome = new ModuleRun(module(), new MavenLog(getLog()), Launcher.process(),
-                Path.of(System.getProperty("java.home"), "bin", "java"), fixtureSources()).run();
+                Path.of(System.getProperty("java.home"), "bin", "java"), fixtureSources(), Machine.real()).run();
             if (outcome.isPresent() && outcome.get().failed()) {
                 throw new MojoFailureException("soliscode-performance: " + project.getArtifactId() + ": "
                     + outcome.get().line() + ": see the failed checks above");
@@ -103,7 +107,8 @@ public final class RunMojo extends AbstractMojo {
                 strings(session.getUserProperties()), strings(session.getSystemProperties()), staleModules(),
                 jvmOptions, defaults,
                 List.of(project.getBuild().getTestOutputDirectory(), project.getBuild().getOutputDirectory()),
-                compileSkipped(), ownClassesStale(), tolerances, hostFactors, path(), version());
+                compileSkipped(), ownClassesStale(), tolerances, hostFactors, path(), version(),
+                Optional.of(cpuSet).filter(set -> !set.isBlank()));
         } catch (final DependencyResolutionRequiredException e) {
             throw new MojoExecutionException("the module's test class path is not resolved: " + e.getMessage(), e);
         }

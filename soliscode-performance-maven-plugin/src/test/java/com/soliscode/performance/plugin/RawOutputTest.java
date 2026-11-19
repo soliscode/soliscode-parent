@@ -144,7 +144,8 @@ class RawOutputTest {
         assertThat(measured.limits().time()).isEqualTo(0.2);
         assertThat(measured.limits().allocation()).isNaN();
         assertThat(measured.jvmOptions()).containsExactly("-Xmx1g", "-XX:+UseSerialGC");
-        assertThat(output.runner()).isEqualTo(new HostKey.RunnerJvm("Oracle", "25", List.of("G1 Young Generation")));
+        assertThat(output.runner()).isEqualTo(new HostKey.RunnerJvm("Oracle", "unknown", "25",
+            List.of("G1 Young Generation")));
         assertThat(output.jmh()).isEqualTo("1.37");
         assertThat(output.jvmOptions()).containsExactly("-Xmx1g");
     }

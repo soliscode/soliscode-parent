@@ -43,6 +43,43 @@ class MainTest {
     }
 
     @Test
+    @DisplayName("A run writes its load's windows, and each fork its collectors, beside JMH's JSON")
+    void loadAndCollectors() throws IOException {
+        int exit = run(Optional.of("PlainBenchmark\\.noop$"), QUICK, Map.of(), List.of("-XX:+UseSerialGC"));
+
+        assertThat(exit).as(error()).isEqualTo(RunnerFiles.EXIT_MEASURED);
+        String load = Files.readString(raw.resolve(RunnerFiles.LOAD));
+        assertThat(load).contains("\"tickRate\":").contains("\"windows\":[{\"startMillis\":");
+        try (var files = Files.list(raw)) {
+            List<Path> marks = files.filter(file -> file.getFileName().toString().matches("jmh-0-\\d+\\.gc"))
+                .toList();
+            assertThat(marks).hasSize(1);
+            assertThat(Files.readAllLines(marks.getFirst())).contains("Copy", "MarkSweepCompact");
+        }
+    }
+
+    @Test
+    @DisplayName("The plan mode plans and estimates every case and measures nothing; describe writes the JVM alone")
+    void planAndDescribe() throws IOException {
+        new RunRequest(System.getProperty("java.class.path"), Optional.of("PlainBenchmark\\.noop$|^good$"), QUICK,
+            Map.of(), List.of(), List.of(TestOutputs.directory().toString())).store(raw.resolve(RunnerFiles.REQUEST));
+
+        assertThat(Main.run(new String[] {"plan", raw.toString()})).as(error()).isEqualTo(RunnerFiles.EXIT_MEASURED);
+        assertThat(Files.readString(raw.resolve(RunnerFiles.PLAN)))
+            .containsPattern("\\{\"name\":\"com.soliscode.performance.runner.PlainBenchmark.noop\",\"cases\":1,"
+                + "\"seconds\":1\\.0[45]\\d*}")
+            .containsPattern("\\{\"name\":\"good\",\"cases\":2,\"seconds\":10\\.0[45]\\d*}");
+        assertThat(raw.resolve("jmh-0.json")).doesNotExist();
+        assertThat(raw.resolve(RunnerFiles.LOAD)).doesNotExist();
+
+        assertThat(Main.run(new String[] {"describe", raw.toString()})).isEqualTo(RunnerFiles.EXIT_MEASURED);
+        assertThat(Files.readString(raw.resolve(RunnerFiles.RUNNER))).contains("\"vendor\":")
+            .contains("\"feature\":" + Runtime.version().feature()).contains("\"garbageCollectors\":[");
+        assertThat(Main.run(new String[] {"other", raw.toString()})).isEqualTo(RunnerFiles.EXIT_CONFIGURATION);
+        assertThat(Main.run(new String[0])).isEqualTo(RunnerFiles.EXIT_CONFIGURATION);
+    }
+
+    @Test
     @DisplayName("A scenario's every point is run its repeats, each in a fresh JVM, and its results written")
     void scenarioRuns() throws IOException {
         int exit = run(Optional.of("^good$"), Map.of(), Map.of(), List.of("-Dsoliscode.scenario=1"));

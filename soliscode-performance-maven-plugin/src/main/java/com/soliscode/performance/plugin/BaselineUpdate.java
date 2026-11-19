@@ -146,7 +146,8 @@ final class BaselineUpdate {
                     run.path("tree").path("commit").asText(), run.path("run").path("start").asText()));
             }
         }
-        return new Baseline.Entry(strings(measured.path("jvmOptions")), values);
+        return new Baseline.Entry(strings(measured.path("jvmOptions")), measured.path("gc").asText(HostKey.UNKNOWN),
+            values);
     }
 
     /// Prints every metric's old and new value, and each entry removed.

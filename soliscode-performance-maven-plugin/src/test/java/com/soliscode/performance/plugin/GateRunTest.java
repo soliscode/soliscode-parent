@@ -32,6 +32,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /// refusals, and the baseline goal on their results.
 class GateRunTest {
 
+    private static final Machine MACHINE = TestMachine.quiet();
+
     private static final Path JAVA = Path.of(System.getProperty("java.home"), "bin", "java");
 
     private static final List<String> CLASSPATH = Arrays.asList(System.getProperty("surefire.test.class.path",
@@ -68,9 +70,15 @@ class GateRunTest {
     /// The launches' raw outputs, in order: the first, then each re-measure.
     private final List<String> launches = new ArrayList<>();
 
+    /// The windows each launch of a real run writes to its `load.json`, if any.
+    private String windows = "";
+
     @BeforeEach
     void turnOn() throws Exception {
         Files.createFile(basedir.resolve(ModuleRun.MARKER));
+        // target/ ignored, as in a real module: committed, the runner's request (whose comment holds the time) would
+        // dirty the tree whenever a run crossed a second
+        Files.writeString(basedir.resolve(".gitignore"), "target/\n");
         git("init", "-q");
         commit();
     }
@@ -190,7 +198,7 @@ class GateRunTest {
         assertThat(lines).contains("INFO soliscode-performance: core: " + CASE + " score: none -> 102.0 ns");
         assertThatThrownBy(() -> baseline.apply("record", Optional.empty())).hasMessageContaining("record found the "
             + "baseline src/performance/baselines/" + HOST_KEY + ".json for host " + HOST_KEY + ": use update");
-        new Baseline(HOST_KEY, HOST, List.of("host", "machine", "raw"), Map.of(CASE, new Baseline.Entry(List.of(),
+        new Baseline(HOST_KEY, HOST, List.of("host", "machine", "raw"), Map.of(CASE, Baseline.Entry.of(List.of(),
             Map.of("score", ComparisonTest.value(MetricKind.TIME, 102, 1), "p99", ComparisonTest.value(MetricKind.TIME,
                 9, 1))))).write(basedir);
         commit();
@@ -280,9 +288,9 @@ class GateRunTest {
     @DisplayName("The report names the cases missing from, stale in and changed from the baseline")
     void reportCoverage() throws Exception {
         new Baseline(HOST_KEY, HOST, List.of("host", "machine", "raw"), Map.of(
-            CASE, new Baseline.Entry(List.of("-XX:+UseSerialGC"), Map.of("score", ComparisonTest.value(MetricKind.TIME,
+            CASE, Baseline.Entry.of(List.of("-XX:+UseSerialGC"), Map.of("score", ComparisonTest.value(MetricKind.TIME,
                 100, 1))),
-            "a.B.gone[]", new Baseline.Entry(List.of(), Map.of()))).write(basedir);
+            "a.B.gone[]", Baseline.Entry.of(List.of(), Map.of()))).write(basedir);
         commit();
         launches.add(jmh(102, 1));
 
@@ -308,7 +316,7 @@ class GateRunTest {
     @Test
     @DisplayName("A working copy changed while the run measured it fails the run")
     void treeChanged() throws Exception {
-        FixtureSource source = (directory, named) -> new Fixtures(Optional.of(HOST), Optional.of(List.of(QUIET)),
+        FixtureSource source = (directory, named) -> Fixtures.of(Optional.of(HOST), Optional.of(List.of(QUIET)),
             Optional.of((remeasure, raw) -> {
                 writeLaunch(raw);
                 Files.writeString(basedir.resolve("edited.txt"), "an edit while it ran");
@@ -317,7 +325,8 @@ class GateRunTest {
         Map<String, String> properties = Map.of("soliscode.performance.fixture.raw", "r",
             "soliscode.performance.fixture.host", "h", "soliscode.performance.fixture.machine", "m");
 
-        assertThatThrownBy(() -> new ModuleRun(module(properties, Map.of()), log, launcher(), JAVA, List.of(source))
+        assertThatThrownBy(() -> new ModuleRun(module(properties, Map.of()), log, launcher(),
+            JAVA, List.of(source), MACHINE)
             .run()).isInstanceOf(RunFailureException.class)
             .hasMessageContaining("the working copy changed while the run measured it");
     }
@@ -332,11 +341,133 @@ class GateRunTest {
     }
 
     @Test
+    @DisplayName("A real run whose windows are measured and quiet is judged; a noisy or unmeasured one is not")
+    void realWindows() throws Exception {
+        long now = System.currentTimeMillis();
+        windows = window(now - 1000, now, 0.1, true);
+        launches.add(jmh(102, 1));
+        assertThat(real(MACHINE, Optional.empty()).line()).isEqualTo("PASSED");
+        JsonNode machine = latest().path("machine");
+        assertThat(machine.path("windows")).singleElement().satisfies(window -> assertThat(window.path("launch")
+            .asText()).isEqualTo("raw"));
+        assertThat(machine.path("readings")).extracting(reading -> reading.path("when").asText())
+            .containsExactly("before", "after");
+        assertThat(machine.path("wait").path("quiet").asBoolean()).isTrue();
+        assertThat(latest().path("host").path("factors").path("cpu.set").asText()).isEqualTo("none");
+        assertThat(latest().path("host").path("recorded").path("container").asText()).isEqualTo("none");
+
+        windows = window(now - 1000, now, TestMachine.CORES, true);
+        launches.add(jmh(102, 1));
+        assertThat(real(MACHINE, Optional.empty()).line()).isEqualTo("NOT CHECKED (noisy machine)");
+
+        windows = window(now - 1000, now, 0, false);
+        launches.add(jmh(102, 1));
+        assertThat(real(MACHINE, Optional.empty()).line()).isEqualTo("NOT CHECKED (load not measured)");
+
+        windows = "";
+        launches.add(jmh(102, 1));
+        assertThat(real(MACHINE, Optional.empty()).line()).isEqualTo("NOT CHECKED (load not measured)");
+    }
+
+    @Test
+    @DisplayName("A machine on battery, one that slept, and power that cannot be read make a real run not checked")
+    void realMachine() throws Exception {
+        long now = System.currentTimeMillis();
+        windows = window(now - 1000, now, 0.1, true);
+        launches.add(jmh(102, 1));
+        assertThat(real(TestMachine.machine(0, "'Battery Power'"), Optional.empty()).line())
+            .isEqualTo("NOT CHECKED (noisy machine)");
+        assertThat(lines).anyMatch(line -> line.contains("the machine stayed noisy for 30 minutes (load 0.000 of "));
+
+        launches.add(jmh(102, 1));
+        assertThat(real(TestMachine.machine(0, "nothing it knows"), Optional.empty()).line())
+            .isEqualTo("NOT CHECKED (power not read: power source)");
+
+        launches.add(jmh(102, 1));
+        long[] wall = {0};
+        Machine sleeping = new Machine(MACHINE.host(), () -> 0.0, new Machine.Clocks() {
+            @Override
+            public long wallMillis() {
+                wall[0] += 10_000;
+                return now + wall[0];
+            }
+
+            @Override
+            public long nanoTime() {
+                return 0;
+            }
+        }, Machine.Awake.NONE, Machine.WaitClock.simulated());
+        windows = window(0, Long.MAX_VALUE, 0.1, true);
+        assertThat(real(sleeping, Optional.empty()).line()).isEqualTo("NOT CHECKED (machine slept)");
+    }
+
+    @Test
+    @DisplayName("The plan's estimate over 20 minutes warns, naming the longest; the run goes on")
+    void estimate() throws Exception {
+        long now = System.currentTimeMillis();
+        windows = window(now - 1000, now, 0.1, true);
+        launches.add(jmh(102, 1));
+        Launcher planned = (command, out) -> {
+            if ("plan".equals(command.get(command.size() - 2))) {
+                Files.writeString(Path.of(command.getLast()).resolve(RunnerFiles.PLAN), "{\"estimates\":["
+                    + "{\"name\":\"a.B.get\",\"cases\":4,\"seconds\":1500},"
+                    + "{\"name\":\"s\",\"cases\":1,\"seconds\":3}]}");
+                return RunnerFiles.EXIT_MEASURED;
+            }
+            writeLaunch(Path.of(command.getLast()));
+            return RunnerFiles.EXIT_MEASURED;
+        };
+
+        Outcome outcome = new ModuleRun(module(Map.of(), Map.of()), log, planned, JAVA, List.of(), MACHINE).run()
+            .orElseThrow();
+
+        assertThat(outcome.line()).isEqualTo("PASSED");
+        assertThat(lines).anyMatch(line -> line.equals("WARN soliscode-performance: core: the run is estimated at "
+            + "25.05 min, over the 20.00 min a module should take, the quiet wait apart; it goes on, and its outcome "
+            + "is unchanged. The longest: a.B.get (4 cases, 25.00 min), s (1 cases, 0.05000 min). Fewer forks, "
+            + "iterations "
+            + "or points shorten it"));
+    }
+
+    @Test
+    @DisplayName("A cpuSet the taskset probe narrows is refused before anything is launched")
+    void cpuSetNarrowed() {
+        HostSource linux = new TestMachine.Stub("linux", Map.of("taskset -c 2-5 grep Cpus_allowed_list "
+            + "/proc/self/status", "Cpus_allowed_list:\t2-3\n"), Map.of());
+        Machine machine = new Machine(linux, () -> 0.0, Machine.Clocks.REAL, Machine.Awake.NONE,
+            Machine.WaitClock.simulated());
+        Module base = module(Map.of(), Map.of());
+        Module pinned = new Module(base.name(), base.basedir(), base.buildDirectory(), base.testClasspath(),
+            base.commandLine(), base.jvm(), base.staleModules(), base.jvmOptions(), base.defaults(), base.outputs(),
+            false, false, base.tolerances(), base.hostFactors(), base.path(), base.plugin(), Optional.of("2-5"));
+
+        assertThatThrownBy(() -> new ModuleRun(pinned, log, (command, out) -> {
+            throw new AssertionError("launched");
+        }, JAVA, List.of(), machine).run()).isInstanceOf(GateException.class)
+            .hasMessageContaining("the cpuSet 2-5 cannot be applied whole: a process pinned to it may run on 2-3 "
+                + "alone");
+    }
+
+    private Outcome real(final Machine machine, final Optional<String> cpuSet) throws Exception {
+        Module base = module(Map.of(), Map.of());
+        Module module = new Module(base.name(), base.basedir(), base.buildDirectory(), base.testClasspath(),
+            base.commandLine(), base.jvm(), base.staleModules(), base.jvmOptions(), base.defaults(), base.outputs(),
+            false, false, base.tolerances(), base.hostFactors(), base.path(), base.plugin(), cpuSet);
+        return new ModuleRun(module, log, launcher(), JAVA, List.of(), machine).run().orElseThrow();
+    }
+
+    private static String window(final long start, final long end, final double foreign, final boolean measured) {
+        return String.format(Locale.ROOT, "{\"startMillis\":%d,\"endMillis\":%d,\"seconds\":1.0,"
+            + "\"foreignCores\":%s,\"measured\":%s,\"cause\":null}", start, end, measured ? foreign : "null",
+            measured);
+    }
+
+    @Test
     @DisplayName("A fixture property without the fixtures jar is refused")
     void fixturesNeedTheJar() {
         Module module = module(Map.of("soliscode.performance.fixture.raw", "raw"), Map.of());
 
-        assertThatThrownBy(() -> new ModuleRun(module, log, launcher(), JAVA, List.of()).run())
+        assertThatThrownBy(() -> new ModuleRun(module, log, launcher(), JAVA, List.of(), MACHINE).run())
             .isInstanceOf(GateException.class)
             .hasMessageContaining("the fixture properties [soliscode.performance.fixture.raw] need the fixtures jar");
     }
@@ -344,11 +475,13 @@ class GateRunTest {
     @Test
     @DisplayName("A real run refuses a baseline recorded from fixtures")
     void fixtureBaselineRefused() throws Exception {
-        HostKey real = HostKey.real(new HostKey.RunnerJvm("v", "25", List.of()), List.of(), Map.of());
+        HostKey real = HostKey.real(MACHINE.host(), new HostKey.RunnerJvm("v", "25.0.1", "25", List.of()),
+            List.of(), Map.of(), CpuSet.UNPINNED);
         new Baseline(real.readableName(), real.factors(), List.of("raw"), Map.of()).write(basedir);
         launches.add(jmh(102, 1));
 
-        assertThatThrownBy(() -> new ModuleRun(module(Map.of(), Map.of()), log, launcher(), JAVA, List.of()).run())
+        assertThatThrownBy(() -> new ModuleRun(module(Map.of(), Map.of()), log, launcher(),
+            JAVA, List.of(), MACHINE).run())
             .isInstanceOf(GateException.class)
             .hasMessageContaining("configuration error: the baseline src/performance/baselines/" + real.readableName()
                 + ".json was recorded from fixtures [raw], and this run used none");
@@ -359,9 +492,9 @@ class GateRunTest {
     void toleranceRefused() {
         Module module = module(Map.of(), Map.of("time", "0.30"));
 
-        assertThatThrownBy(() -> new ModuleRun(module, log, (command, out) -> {
+        assertThatThrownBy(() -> new ModuleRun(module, log, TestMachine.planned((command, out) -> {
             throw new AssertionError("started");
-        }, JAVA, List.of()).run()).isInstanceOf(GateException.class)
+        }), JAVA, List.of(), MACHINE).run()).isInstanceOf(GateException.class)
             .hasMessage("soliscode-performance: core: configuration error: the module's <tolerances> sets the time "
                 + "tolerance to 0.3, but the gate's ceiling for it is 0.25 and it cannot be below 0: the ceilings are "
                 + "in the plugin's code, and no setting raises one");
@@ -374,22 +507,25 @@ class GateRunTest {
         properties.put("soliscode.performance.fixture.machine", "m");
         properties.put("soliscode.performance.fixture.raw", "r");
         List<MachineReading> readings = machine.length == 0 ? List.of(QUIET) : List.of(machine);
-        FixtureSource source = (directory, named) -> new Fixtures(Optional.of(HOST), Optional.of(readings),
+        FixtureSource source = (directory, named) -> Fixtures.of(Optional.of(HOST), Optional.of(readings),
             Optional.of((remeasure, raw) -> writeLaunch(raw)));
-        return new ModuleRun(module(properties, Map.of()), log, (command, out) -> {
+        return new ModuleRun(module(properties, Map.of()), log, TestMachine.planned((command, out) -> {
             throw new AssertionError("the raw fixture stands for the runner");
-        }, JAVA, List.of(source)).run();
+        }), JAVA, List.of(source), MACHINE).run();
     }
 
     /// A launcher that writes the next launch's raw output, for a run without the raw fixture.
     private Launcher launcher() {
-        return (command, out) -> {
+        return TestMachine.planned((command, out) -> {
             writeLaunch(Path.of(command.getLast()));
             return RunnerFiles.EXIT_MEASURED;
-        };
+        });
     }
 
     private void writeLaunch(final Path raw) throws IOException {
+        if (!windows.isEmpty()) {
+            Files.writeString(raw.resolve(RunnerFiles.LOAD), "{\"windows\":[" + windows + "]}");
+        }
         String launch = launches.removeFirst();
         if (launch.startsWith("{")) {
             Files.writeString(raw.resolve(RunnerFiles.DECLARATIONS), launch);
@@ -413,7 +549,7 @@ class GateRunTest {
     }
 
     private void recordBaseline(final double value, final double error) throws Exception {
-        new Baseline(HOST_KEY, HOST, List.of("host", "machine", "raw"), Map.of(CASE, new Baseline.Entry(List.of(),
+        new Baseline(HOST_KEY, HOST, List.of("host", "machine", "raw"), Map.of(CASE, Baseline.Entry.of(List.of(),
             Map.of("score", ComparisonTest.value(MetricKind.TIME, value, error))))).write(basedir);
         commit();
     }
@@ -425,7 +561,7 @@ class GateRunTest {
     }
 
     private Module module(final Map<String, String> commandLine, final Map<String, String> tolerances) {
-        return new Module("core", basedir, basedir.resolve("target"), CLASSPATH, commandLine, Map.of(), List.of(),
+        return Module.of("core", basedir, basedir.resolve("target"), CLASSPATH, commandLine, Map.of(), List.of(),
             List.of(), Map.of(), List.of(), false, false, tolerances, Map.of(), "core", "0-test");
     }
 

@@ -1,0 +1,2 @@
+## written by hand, not captured (#27): see index.properties
+6.8.0-49-generic

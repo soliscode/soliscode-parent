@@ -7,7 +7,7 @@ def result = { ->
   def dir = new File(basedir, 'target/soliscode-performance')
   new JsonSlurper().parse(new File(new File(dir, new File(dir, 'latest').text.trim()), 'result.json'))
 }
-assert log.contains(gate + 'changed from the baseline: com.soliscode.it.Bench.get[mode=avgt,threads=1] was measured under other JVM options, so it was not compared')
+assert log.contains(gate + 'changed from the baseline: com.soliscode.it.Bench.get[mode=avgt,threads=1] was measured under other JVM options or another collector, so it was not compared')
 assert log.contains(gate + 'missing from the baseline: feed[] p99; add it with')
 assert log =~ /(?m)\[INFO\] soliscode-performance: performance-changed-options: PASSED$/
 def run = result()

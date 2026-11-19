@@ -25,8 +25,12 @@ import org.openjdk.jmh.runner.options.TimeValue;
 /// @param jvmArgs the fork's `jvmArgs`: the benchmark's own `@Fork(jvmArgs)`, or none
 /// @param jvmArgsAppend the fork's `jvmArgsAppend`: the module's declared options, then the benchmark's own
 /// @param declared what the benchmark declares with the API's annotations, for [RunnerFiles#DECLARATIONS]
+/// @param points its `@Param` points: the product of each parameter's values, 1 without one
 record PlannedBenchmark(String name, List<Mode> modes, JmhSettings effective, JmhSettings applied,
-                        List<String> jvmArgs, List<String> jvmArgsAppend, Map<String, Object> declared) {
+                        List<String> jvmArgs, List<String> jvmArgsAppend, Map<String, Object> declared, int points) {
+
+    /// The time a fork takes beyond its iterations, in design.md's section 8.3's estimate.
+    static final double FORK_SECONDS = 1;
 
     PlannedBenchmark {
         modes = List.copyOf(modes);
@@ -61,10 +65,25 @@ record PlannedBenchmark(String name, List<Mode> modes, JmhSettings effective, Jm
         applied.time().ifPresent(options::measurementTime);
         applied.threads().ifPresent(options::threads);
         applied.timeUnit().ifPresent(options::timeUnit);
+        // each fork writes its collectors beside the result (design.md, section 12.4); registered first, so that
+        // JMH runs it before the gc profiler's snapshot, and its allocations are never in a measured iteration
+        options.addProfiler(ForkMark.class, result.toString().replaceFirst("\\.json$", ""));
         if (profilesAllocation()) {
             options.addProfiler(GCProfiler.class);
         }
         return options;
+    }
+
+    /// Returns the estimated time of every case, in seconds: per point, `forks x (warmup x warmup time +
+    /// measurement x time) + forks x 1 s`, times its modes and its points (design.md, sections 8.3 and 12.4).
+    double estimateSeconds() {
+        double iterations = effective.warmupIterations().orElseThrow() * seconds(effective.warmupTime().orElseThrow())
+            + effective.measurementIterations().orElseThrow() * seconds(effective.time().orElseThrow());
+        return (forks() * iterations + forks() * FORK_SECONDS) * modes.size() * points;
+    }
+
+    private static double seconds(final TimeValue time) {
+        return time.convertTo(TimeUnit.NANOSECONDS) / 1e9;
     }
 
     /// Returns what [RunnerFiles#DECLARATIONS] holds for this benchmark.

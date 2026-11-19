@@ -23,23 +23,48 @@ import org.openjdk.jmh.runner.RunnerException;
 /// [RunnerFiles#REQUEST]. It plans every case first, so that a configuration error stops the run before anything is
 /// measured; then runs each JMH benchmark with forks of its own and each scenario point in fresh JVMs, and writes
 /// JMH's JSON, the scenarios' results and [RunnerFiles#DECLARATIONS] into the raw directory (design.md, sections 4
-/// and 5.1). It writes no standard stream: JMH's output and its own errors go to files there. It exits with one of
-/// [RunnerFiles]' codes.
+/// and 5.1), with the machine's load over the run, which its [Sampler] measures, in [RunnerFiles#LOAD] (8.2, 12.4).
+/// With a first argument `plan`, before the raw directory, it plans every case and writes [RunnerFiles#PLAN], each
+/// one's estimated time, measuring nothing; with `describe`, it writes its own JVM into [RunnerFiles#RUNNER] in the
+/// directory and reads no request (section 12.4). It writes no standard stream: JMH's output and its own errors go
+/// to files there. It exits with one of [RunnerFiles]' codes.
 public final class Main {
 
     private Main() {
     }
 
-    /// Runs the request in the given raw directory and exits with the run's status.
+    /// Runs the request in the given raw directory, plans it or describes the runner's JVM, and exits with the
+    /// status.
     ///
-    /// @param args the raw directory
+    /// @param args the raw directory, after `plan` or `describe` for those
     public static void main(final String[] args) {
-        System.exit(args.length == 1 ? run(Path.of(args[0])) : RunnerFiles.EXIT_CONFIGURATION);
+        System.exit(run(args));
+    }
+
+    static int run(final String[] args) {
+        if (args.length == 1) {
+            return run(Path.of(args[0]), Mode.MEASURE);
+        }
+        if (args.length == 2 && args[0].equals("plan")) {
+            return run(Path.of(args[1]), Mode.PLAN);
+        }
+        if (args.length == 2 && args[0].equals("describe")) {
+            return run(Path.of(args[1]), Mode.DESCRIBE);
+        }
+        return RunnerFiles.EXIT_CONFIGURATION;
     }
 
     static int run(final Path raw) {
+        return run(raw, Mode.MEASURE);
+    }
+
+    private static int run(final Path raw, final Mode mode) {
         try {
-            measure(raw, RunRequest.load(raw.resolve(RunnerFiles.REQUEST)));
+            if (mode == Mode.DESCRIBE) {
+                Files.writeString(raw.resolve(RunnerFiles.RUNNER), Json.write(runnerJvm()));
+            } else {
+                measure(raw, RunRequest.load(raw.resolve(RunnerFiles.REQUEST)), mode == Mode.PLAN);
+            }
             return RunnerFiles.EXIT_MEASURED;
         } catch (final ConfigurationException e) {
             return error(raw, String.valueOf(e.getMessage()), RunnerFiles.EXIT_CONFIGURATION);
@@ -51,7 +76,7 @@ public final class Main {
         }
     }
 
-    private static void measure(final Path raw, final RunRequest request)
+    private static void measure(final Path raw, final RunRequest request, final boolean planOnly)
         throws ConfigurationException, MeasurementException, IOException {
         ClassLoader loader = Main.class.getClassLoader();
         Predicate<String> include = include(request);
@@ -66,14 +91,26 @@ public final class Main {
                     .orElse("no JMH benchmark in its test sources and no scenario in its "
                         + "META-INF/services/com.soliscode.performance.PerformanceScenario"));
         }
-        List<Map<String, Object>> benchmarkDeclarations = new ArrayList<>();
-        for (int i = 0; i < benchmarks.size(); i++) {
-            benchmarkDeclarations.add(runBenchmark(raw, benchmarks.get(i), i));
+        if (planOnly) {
+            Files.writeString(raw.resolve(RunnerFiles.PLAN), Json.write(plan(benchmarks, scenarios)));
+            return;
         }
-        ScenarioRunner runner = new ScenarioRunner(request, raw);
+        List<Map<String, Object>> benchmarkDeclarations = new ArrayList<>();
         List<Map<String, Object>> scenarioDeclarations = new ArrayList<>();
-        for (int i = 0; i < scenarios.size(); i++) {
-            scenarioDeclarations.add(scenarios.get(i).declaration(runner.run(scenarios.get(i), i)));
+        Sampler sampler = new Sampler(ProcessTable.forThisOs(), Sampler.INTERVAL);
+        sampler.start();
+        try {
+            for (int i = 0; i < benchmarks.size(); i++) {
+                benchmarkDeclarations.add(runBenchmark(raw, benchmarks.get(i), i));
+            }
+            ScenarioRunner runner = new ScenarioRunner(request, raw);
+            for (int i = 0; i < scenarios.size(); i++) {
+                scenarioDeclarations.add(scenarios.get(i).declaration(runner.run(scenarios.get(i), i)));
+            }
+        } finally {
+            // the last sample, after every fork and scenario JVM is reaped, then the windows (design.md, 12.4)
+            sampler.stop();
+            Files.writeString(raw.resolve(RunnerFiles.LOAD), Json.write(sampler.json()));
         }
         Map<String, Object> declarations = new LinkedHashMap<>();
         declarations.put("format", 1);
@@ -84,6 +121,31 @@ public final class Main {
         declarations.put("benchmarks", benchmarkDeclarations);
         declarations.put("scenarios", scenarioDeclarations);
         Files.writeString(raw.resolve(RunnerFiles.DECLARATIONS), Json.write(declarations));
+    }
+
+    /// Each benchmark's and scenario's estimated time, for the plugin's warning (design.md, sections 8.3 and 12.4).
+    private static Map<String, Object> plan(final List<PlannedBenchmark> benchmarks,
+                                            final List<PlannedScenario> scenarios) {
+        List<Map<String, Object>> estimates = new ArrayList<>();
+        for (final PlannedBenchmark benchmark : benchmarks) {
+            estimates.add(estimate(benchmark.name(), benchmark.modes().size() * benchmark.points(),
+                benchmark.estimateSeconds()));
+        }
+        for (final PlannedScenario scenario : scenarios) {
+            estimates.add(estimate(scenario.name(), scenario.points().size(), scenario.estimateSeconds()));
+        }
+        Map<String, Object> plan = new LinkedHashMap<>();
+        plan.put("format", 1);
+        plan.put("estimates", estimates);
+        return plan;
+    }
+
+    private static Map<String, Object> estimate(final String name, final int cases, final double seconds) {
+        Map<String, Object> estimate = new LinkedHashMap<>();
+        estimate.put("name", name);
+        estimate.put("cases", cases);
+        estimate.put("seconds", seconds);
+        return estimate;
     }
 
     private static Predicate<String> include(final RunRequest request) throws ConfigurationException {
@@ -140,5 +202,10 @@ public final class Main {
             return RunnerFiles.EXIT_FAILURE;
         }
         return exit;
+    }
+
+    /// What the runner is asked to do.
+    private enum Mode {
+        MEASURE, PLAN, DESCRIBE
     }
 }

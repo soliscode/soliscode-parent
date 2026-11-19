@@ -172,13 +172,15 @@ final class Comparison {
             && !changed(measured);
     }
 
-    /// Whether the case's entry was measured under other options, or a metric of it as another kind.
+    /// Whether the case's entry was measured under other options or another collector, or a metric of it as another
+    /// kind.
     private boolean changed(final MeasuredCase measured) {
         Baseline.Entry entry = inputs.baseline().map(baseline -> baseline.cases().get(measured.id())).orElse(null);
         if (entry == null) {
             return false;
         }
-        return !entry.jvmOptions().equals(measured.jvmOptions()) || measured.metrics().stream()
+        return !entry.jvmOptions().equals(measured.jvmOptions()) || !entry.gc().equals(measured.gc())
+            || measured.metrics().stream()
             .anyMatch(metric -> entry.metrics().containsKey(metric.name())
                 && entry.metrics().get(metric.name()).kind() != metric.kind());
     }

@@ -9,6 +9,15 @@ public final class RunnerFiles {
     /// What the runner declares about the run: each case's settings, limits and JVM options, and its own JVM.
     public static final String DECLARATIONS = "declarations.json";
 
+    /// The machine's load over the run: the sampler's samples and windows (design.md, sections 8.2 and 12.4).
+    public static final String LOAD = "load.json";
+
+    /// The plan mode's output: each benchmark's and scenario's estimated time (design.md, section 12.4).
+    public static final String PLAN = "plan.json";
+
+    /// The describe mode's output: the runner's JVM, its vendor, version, feature and collectors.
+    public static final String RUNNER = "runner.json";
+
     /// The runner's error message, written when it exits with [#EXIT_CONFIGURATION] or [#EXIT_FAILURE].
     public static final String ERROR = "error.txt";
 
