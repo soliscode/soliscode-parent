@@ -23,10 +23,21 @@ final class ScenarioRunner {
 
     private final RunRequest request;
     private final Path raw;
+    private final Measurements measurements;
+    private final List<String> properties;
 
     ScenarioRunner(final RunRequest runRequest, final Path rawDirectory) {
+        this(runRequest, rawDirectory, Measurements.NONE, List.of());
+    }
+
+    /// A runner whose every repeat is one measurement under the given schedule, its JVM given the system properties
+    /// after the module's options (design.md, section 12.6).
+    ScenarioRunner(final RunRequest runRequest, final Path rawDirectory, final Measurements around,
+                   final List<String> systemProperties) {
         this.request = runRequest;
         this.raw = rawDirectory;
+        this.measurements = around;
+        this.properties = List.copyOf(systemProperties);
     }
 
     /// Finds the scenarios the module lists in its own `META-INF/services` file, in its output directories, whose
@@ -124,6 +135,7 @@ final class ScenarioRunner {
         List<String> command = new ArrayList<>();
         command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
         command.addAll(request.jvmOptions());
+        command.addAll(properties);
         command.add("-cp");
         command.add(request.classpath());
         command.add(ScenarioMain.class.getName());
@@ -136,7 +148,7 @@ final class ScenarioRunner {
             Files.createDirectories(scratch);
             Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile())
                 .start();
-            int exit = process.waitFor();
+            int exit = waitUnderSchedule(process);
             if (exit != 0) {
                 throw new MeasurementException("the scenario " + scenario.name() + " failed in " + result + " (exit "
                     + exit + "): " + ScenarioMain.error(raw.resolve(result)) + "; its output is in " + log);
@@ -147,6 +159,21 @@ final class ScenarioRunner {
             Thread.currentThread().interrupt();
             throw new MeasurementException("the run was interrupted during the scenario " + scenario.name(), e);
         }
+    }
+
+    /// Waits for one repeat's JVM as one measurement, opened once it has started and ended when it exits, so that
+    /// nothing is frozen for a JVM that never ran (design.md, section 12.6).
+    private int waitUnderSchedule(final Process process) throws MeasurementException, InterruptedException {
+        Measurements.Open open = measurements.open();
+        int exit;
+        try {
+            exit = process.waitFor();
+        } catch (final InterruptedException e) {
+            open.endQuietly();
+            throw e;
+        }
+        open.end();
+        return exit;
     }
 
     private static void writePoint(final Path file, final Map<String, String> point) throws MeasurementException {

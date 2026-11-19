@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #29: the A/B comparison, compare, on real JMH cases under three configurations of the project's test sources: quiet, slow (which makes work sleep and freezes in each fork's measurement) and flaky (whose second start fails). -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>performance-compare</artifactId>
+  <version>1</version>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.openjdk.jmh</groupId>
+      <artifactId>jmh-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-testCompile</id>
+            <configuration>
+              <annotationProcessorPaths>
+                <path>
+                  <groupId>org.openjdk.jmh</groupId>
+                  <artifactId>jmh-generator-annprocess</artifactId>
+                </path>
+              </annotationProcessorPaths>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>com.soliscode</groupId>
+        <artifactId>soliscode-performance-maven-plugin</artifactId>
+        <configuration>
+          <!-- short cases: each launch about 2 s -->
+          <defaults>
+            <forks>1</forks>
+            <warmupIterations>1</warmupIterations>
+            <measurementIterations>5</measurementIterations>
+            <time>50ms</time>
+          </defaults>
+          <!-- each id to its class, a ComparisonConfiguration of the test sources -->
+          <configurations>
+            <quiet>com.soliscode.it.Configurations$Quiet</quiet>
+            <slow>com.soliscode.it.Configurations$Slow</slow>
+            <flaky>com.soliscode.it.Configurations$Flaky</flaky>
+          </configurations>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

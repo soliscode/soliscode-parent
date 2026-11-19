@@ -18,6 +18,9 @@ public final class RunnerFiles {
     /// The describe mode's output: the runner's JVM, its vendor, version, feature and collectors.
     public static final String RUNNER = "runner.json";
 
+    /// A comparison's launch: its configuration and each call made to it (design.md, section 12.6).
+    public static final String CALLS = "calls.json";
+
     /// The runner's error message, written when it exits with [#EXIT_CONFIGURATION] or [#EXIT_FAILURE].
     public static final String ERROR = "error.txt";
 

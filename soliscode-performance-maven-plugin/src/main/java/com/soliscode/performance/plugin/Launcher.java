@@ -11,9 +11,20 @@ interface Launcher {
     /// Runs the command, its output and errors to the log file, and returns its exit code.
     int run(List<String> command, Path log) throws IOException, InterruptedException;
 
-    /// The real launcher: a process of its own.
+    /// The real launcher: a process of its own, killed with its descendants (a JMH fork, a scenario JVM, what a
+    /// comparison's configuration started) if the wait for it is interrupted, so that a cancelled build leaves
+    /// nothing running.
     static Launcher process() {
-        return (command, log) -> new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile())
-            .start().waitFor();
+        return (command, log) -> {
+            Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile())
+                .start();
+            try {
+                return process.waitFor();
+            } catch (final InterruptedException e) {
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
+                process.destroyForcibly();
+                throw e;
+            }
+        };
     }
 }

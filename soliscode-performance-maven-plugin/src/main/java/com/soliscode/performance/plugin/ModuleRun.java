@@ -76,7 +76,7 @@ final class ModuleRun {
             log.info(prefix() + "no " + MARKER + " file, so the gate does not run on this module");
             return Optional.empty();
         }
-        refuseOldClasses();
+        refuseOldClasses(module);
         Tolerances tolerances = Tolerances.module(module.tolerances());
         Fixtures fixtures = fixtures(properties.fixtures());
         CpuSet cpuSet = CpuSet.of(module.cpuSet(), machine.host());
@@ -236,15 +236,16 @@ final class ModuleRun {
         return HostKey.RunnerJvm.read(raw.resolve(RunnerFiles.RUNNER), prefix());
     }
 
-    private void refuseOldClasses() throws GateException {
+    /// Refuses a skipped compile and classes older than their sources, which would measure an earlier build's code.
+    static void refuseOldClasses(final Module module) throws GateException {
         if (module.compileSkipped()) {
-            throw new GateException(prefix() + "a compile is skipped (maven.test.skip, maven.main.skip, or the "
+            throw new GateException(prefix(module) + "a compile is skipped (maven.test.skip, maven.main.skip, or the "
                 + "compiler's skip or skipMain), so the run would measure the classes an earlier build left: remove it "
                 + "(-DskipTests, which compiles them, is fine)");
         }
         if (module.ownClassesStale()) {
-            throw new GateException(prefix() + "the module's classes are older than its sources, so a compile was "
-                + "skipped and the run would measure an earlier build's code: run without maven.main.skip or a "
+            throw new GateException(prefix(module) + "the module's classes are older than its sources, so a compile "
+                + "was skipped and the run would measure an earlier build's code: run without maven.main.skip or a "
                 + "compile's <skip>");
         }
     }
@@ -380,18 +381,29 @@ final class ModuleRun {
     }
 
     private void exitStatus(final int exit, final Path raw) throws GateException, RunFailureException {
+        exitStatus(module, exit, raw);
+    }
+
+    /// Fails on a launch's exit: a configuration error, or a run that failed.
+    static void exitStatus(final Module module, final int exit, final Path raw)
+        throws GateException, RunFailureException {
         if (exit == RunnerFiles.EXIT_CONFIGURATION) {
-            throw new GateException(prefix() + "configuration error: " + error(raw));
+            throw new GateException(prefix(module) + "configuration error: " + error(raw));
         }
         if (exit != RunnerFiles.EXIT_MEASURED) {
-            throw new RunFailureException(prefix() + "the run failed (exit " + exit + "): " + error(raw)
+            throw new RunFailureException(prefix(module) + "the run failed (exit " + exit + "): " + error(raw)
                 + "; the runner's output is in " + raw.resolve(RunnerFiles.RUNNER_LOG));
         }
     }
 
     private String classpath() throws GateException {
+        return classpath(module);
+    }
+
+    /// The module's test class path, which must hold the API jar.
+    static String classpath(final Module module) throws GateException {
         if (module.testClasspath().stream().noneMatch(ModuleRun::isApi)) {
-            throw new GateException(prefix() + "the module's test class path has no " + API + ": the parent's "
+            throw new GateException(prefix(module) + "the module's test class path has no " + API + ": the parent's "
                 + "performance profile adds it to a module with " + MARKER + "; is the parent soliscode-parent?");
         }
         return String.join(File.pathSeparator, module.testClasspath());
@@ -409,6 +421,13 @@ final class ModuleRun {
     /// access the sampler needs, which no measured JVM gets (design.md, section 12.4).
     private int start(final Launcher process, final Path raw, final RunRequest request, final List<String> mode,
                       final List<String> prefix) throws RunFailureException {
+        return start(module, java, process, raw, request, mode, prefix);
+    }
+
+    /// Starts the runner for the module, into the raw directory, which it clears first, and returns its exit.
+    static int start(final Module module, final Path java, final Launcher process, final Path raw,
+                     final RunRequest request, final List<String> mode, final List<String> prefix)
+        throws RunFailureException {
         List<String> command = new ArrayList<>(prefix);
         command.add(java.toString());
         command.addAll(module.jvmOptions());
@@ -423,10 +442,10 @@ final class ModuleRun {
             request.store(raw.resolve(RunnerFiles.REQUEST));
             return process.run(command, raw.resolve(RunnerFiles.RUNNER_LOG));
         } catch (final IOException e) {
-            throw new RunFailureException(prefix() + "the runner could not be started: " + e, e);
+            throw new RunFailureException(prefix(module) + "the runner could not be started: " + e, e);
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new RunFailureException(prefix() + "the run was interrupted", e);
+            throw new RunFailureException(prefix(module) + "the run was interrupted", e);
         }
     }
 
@@ -493,7 +512,8 @@ final class ModuleRun {
             + "update"));
     }
 
-    private static String error(final Path raw) {
+    /// The runner's error message in the raw directory.
+    static String error(final Path raw) {
         try {
             return Files.readString(raw.resolve(RunnerFiles.ERROR)).strip();
         } catch (final IOException e) {
@@ -513,6 +533,11 @@ final class ModuleRun {
     }
 
     private String prefix() {
+        return prefix(module);
+    }
+
+    /// The prefix of every line the gate logs for the module.
+    static String prefix(final Module module) {
         return "soliscode-performance: " + module.name() + ": ";
     }
 

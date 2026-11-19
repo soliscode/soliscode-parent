@@ -55,6 +55,39 @@ public final class TestScenarios {
         }
     }
 
+    /// Writes the comparison's system properties, as its JVM got them, into its scratch directory.
+    public static final class Configured implements PerformanceScenario {
+
+        @Override
+        public String name() {
+            return "configured";
+        }
+
+        @Override
+        public List<Map<String, String>> points() {
+            return List.of(Map.of());
+        }
+
+        @Override
+        public ScenarioResult run(final ScenarioContext context, final Map<String, String> point) throws Exception {
+            Files.writeString(context.scratchDirectory().resolve("properties"),
+                System.getProperty("soliscode.performance.configuration") + " "
+                    + System.getProperty("soliscode.performance.scratch"));
+            return new ScenarioResult(List.of(new ScenarioMetric("p99", MetricKind.TIME, "ms", 1.0)), List.of(),
+                List.of());
+        }
+
+        @Override
+        public Duration estimate(final Map<String, String> point) {
+            return Duration.ofMillis(5);
+        }
+
+        @Override
+        public int repeats() {
+            return PerformanceScenario.MINIMUM_REPEATS;
+        }
+    }
+
     /// Fails on every run.
     public static final class Failing implements PerformanceScenario {
 

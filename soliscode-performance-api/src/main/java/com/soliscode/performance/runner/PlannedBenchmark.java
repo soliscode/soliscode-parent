@@ -1,6 +1,7 @@
 package com.soliscode.performance.runner;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +50,14 @@ record PlannedBenchmark(String name, List<Mode> modes, JmhSettings effective, Jm
 
     /// Returns JMH's options for this benchmark alone, writing its JSON result and its output to the given files.
     ChainedOptionsBuilder options(final Path result, final Path output) {
+        return options(result, output, List.of());
+    }
+
+    /// Returns JMH's options for this benchmark alone, each fork's JVM given the extra arguments last: a comparison's
+    /// system properties (design.md, section 12.6).
+    ChainedOptionsBuilder options(final Path result, final Path output, final List<String> extra) {
+        List<String> append = new ArrayList<>(jvmArgsAppend);
+        append.addAll(extra);
         ChainedOptionsBuilder options = new OptionsBuilder()
             .include("^" + Pattern.quote(name) + "$")
             .shouldFailOnError(true)
@@ -56,7 +65,7 @@ record PlannedBenchmark(String name, List<Mode> modes, JmhSettings effective, Jm
             .result(result.toString())
             .output(output.toString())
             .jvmArgs(jvmArgs.toArray(String[]::new))
-            .jvmArgsAppend(jvmArgsAppend.toArray(String[]::new));
+            .jvmArgsAppend(append.toArray(String[]::new));
         applied.mode().ifPresent(options::mode);
         applied.forks().ifPresent(options::forks);
         applied.warmupIterations().ifPresent(options::warmupIterations);

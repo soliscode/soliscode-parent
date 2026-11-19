@@ -1,12 +1,22 @@
 package com.soliscode.performance;
 
 import java.time.Duration;
+import java.util.Map;
 import java.util.Optional;
 
 /// One configuration of an A/B comparison, the plugin's `compare` goal: what is started before the module's cases
 /// run under it and stopped after, and what is frozen and resumed during each measurement, at the times it names.
-/// A module names its configurations in its plugin configuration.
+/// A module names its configurations in its plugin configuration, by id and class; a class has a public
+/// no-argument constructor.
 public interface ComparisonConfiguration {
+
+    /// Returns the project factors this configuration adds to the module's own host-key factors, its value winning
+    /// for a name in both, so that its key says what differs (`feed=on`).
+    ///
+    /// @return the factors, by name; none by default
+    default Map<String, String> hostFactors() {
+        return Map.of();
+    }
 
     /// Starts the configuration, before the cases run under it.
     ///
