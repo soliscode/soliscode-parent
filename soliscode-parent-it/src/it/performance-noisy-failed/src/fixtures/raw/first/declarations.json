@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "include": null,
+  "overrides": {},
+  "jvmOptions": [],
+  "runner": {
+    "vendor": "Fixture",
+    "version": "25",
+    "feature": 25,
+    "inputArguments": [],
+    "coverageAgent": false,
+    "garbageCollectors": [
+      "G1 Young Generation"
+    ]
+  },
+  "benchmarks": [
+    {
+      "name": "com.soliscode.it.Bench.alloc",
+      "factors": [],
+      "allocationBound": 1.0,
+      "result": "jmh-0.json"
+    }
+  ],
+  "scenarios": []
+}

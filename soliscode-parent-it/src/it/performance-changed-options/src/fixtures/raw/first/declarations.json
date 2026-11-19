@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "include": null,
+  "overrides": {},
+  "jvmOptions": [],
+  "runner": {
+    "vendor": "Fixture",
+    "version": "25",
+    "feature": 25,
+    "inputArguments": [],
+    "coverageAgent": false,
+    "garbageCollectors": [
+      "G1 Young Generation"
+    ]
+  },
+  "benchmarks": [
+    {
+      "name": "com.soliscode.it.Bench.get",
+      "factors": [],
+      "result": "jmh-0.json"
+    }
+  ],
+  "scenarios": [
+    {
+      "class": "com.soliscode.it.Feed",
+      "name": "feed",
+      "repeats": 10,
+      "points": [
+        {
+          "parameters": {},
+          "estimateMillis": 1,
+          "results": [
+            "scenario-0-0-0.json",
+            "scenario-0-0-1.json",
+            "scenario-0-0-2.json",
+            "scenario-0-0-3.json",
+            "scenario-0-0-4.json",
+            "scenario-0-0-5.json",
+            "scenario-0-0-6.json",
+            "scenario-0-0-7.json",
+            "scenario-0-0-8.json",
+            "scenario-0-0-9.json"
+          ]
+        }
+      ]
+    }
+  ]
+}

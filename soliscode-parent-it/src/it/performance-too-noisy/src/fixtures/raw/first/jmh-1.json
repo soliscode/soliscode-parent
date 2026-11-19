@@ -1,0 +1,31 @@
+[
+  {
+    "jmhVersion": "1.37",
+    "benchmark": "com.soliscode.it.Bench.noise",
+    "mode": "avgt",
+    "threads": 1,
+    "forks": 1,
+    "jvmArgs": [],
+    "params": {},
+    "primaryMetric": {
+      "score": 300.0,
+      "scoreError": 90.0,
+      "scoreUnit": "ns/op",
+      "rawData": [
+        [
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ]
+      ]
+    },
+    "secondaryMetrics": {}
+  }
+]

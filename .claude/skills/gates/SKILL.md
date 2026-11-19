@@ -21,12 +21,12 @@ Never pass `-Dinvoker.skip`, `-DskipTests`, `-Djacoco.skip`, `-Dcheckstyle.skip`
    |---|---|
    | Markdown, `.claude/**` only | Nothing from Maven; check links (for the user guide, `python3 -I .claude/skills/guide/scripts/check_links.py docs/guide`), and that the commands `CLAUDE.md`, `build-and-test.md` and the guide give still exist |
 | `claude-plugin/**`, `.claude-plugin/**` | `scripts/test-plugin.sh` (validates the plugin and runs its hooks' tests, in seconds); then `/reload-plugins` and try what changed in this session. The full verify runs it too |
-   | `pom.xml`, `.mvn/**`, `soliscode-build-tools/**`, `soliscode-architecture/**`, `soliscode-performance-api/**`, `soliscode-performance-maven-plugin/**`, `soliscode-parent-it/**`, `scripts/**` | The full verify |
+   | `pom.xml`, `.mvn/**`, `soliscode-build-tools/**`, `soliscode-architecture/**`, `soliscode-performance-api/**`, `soliscode-performance-maven-plugin/**`, `soliscode-performance-fixtures/**`, `soliscode-parent-it/**`, `scripts/**` | The full verify |
 
 3. **Commands**:
 
    ```bash
-   # The full verify, from clean: the plugin's tests, the enforcer, the build-tools jar, the rules jar, the performance modules, and the seventy-four child
+   # The full verify, from clean: the plugin's tests, the enforcer, the build-tools jar, the rules jar, the performance modules, and the ninety-seven child
    # projects, each building against this build's parent, soliscode-build-tools, soliscode-architecture and the performance modules. verify.sh writes its own log and,
    # when green, the record release.sh needs. About four minutes; the first run downloads plugins.
    scripts/verify.sh > <log> 2>&1; echo "exit $?"

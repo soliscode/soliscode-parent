@@ -56,6 +56,13 @@
       <version>${project.version}</version>
       <type>maven-plugin</type>
     </dependency>
+    <!-- Added in #26: the fixture readers, which the performance child projects give the plugin as its dependency;
+         installed into the test repository alone (docs/design/performance/design.md, section 12.2) -->
+    <dependency>
+      <groupId>com.soliscode</groupId>
+      <artifactId>soliscode-performance-fixtures</artifactId>
+      <version>${project.version}</version>
+    </dependency>
   </dependencies>
 
   <build>
@@ -84,6 +91,11 @@
           <settingsFile>src/it/settings.xml</settingsFile>
           <!-- Added in #3: a project may prepare its directory before its build (license-finding and system-scope-finding do) -->
           <preBuildHookScript>prebuild</preBuildHookScript>
+          <!-- Added in #26: the scripts the hooks share, such as the one that makes each performance project a git
+               repository of its own (docs/design/performance/design.md, section 12.3) -->
+          <scriptVariables>
+            <itLib>${project.basedir}/src/it-lib</itLib>
+          </scriptVariables>
           <postBuildHookScript>verify</postBuildHookScript>
           <!-- Added in #3: the artifacts the licence gate's child projects depend on, installed into the test
                repository before the child projects run, so that nothing comes from outside this repository -->

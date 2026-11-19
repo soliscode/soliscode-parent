@@ -20,10 +20,15 @@ import java.util.Map;
 ///                       own `skip` or `skipMain`, so that the run would measure an earlier build's classes
 /// @param ownClassesStale whether the module's own classes or test classes are older than its sources: a compile
 ///                        was skipped (`maven.main.skip`, a compile's `<skip>`), so they are an earlier build's
+/// @param tolerances the module's `<tolerances>`
+/// @param hostFactors the module's own host-key factors, `<hostFactors>`
+/// @param path the module's path from the build's root, for `-pl` in a re-run command; `.` for the root
+/// @param plugin the plugin's version, which the result records
 record Module(String name, Path basedir, Path buildDirectory, List<String> testClasspath,
               Map<String, String> commandLine, Map<String, String> jvm, List<String> staleModules,
               List<String> jvmOptions, Map<String, String> defaults, List<String> outputs,
-              boolean compileSkipped, boolean ownClassesStale) {
+              boolean compileSkipped, boolean ownClassesStale, Map<String, String> tolerances,
+              Map<String, String> hostFactors, String path, String plugin) {
 
     Module {
         testClasspath = List.copyOf(testClasspath);
@@ -33,5 +38,7 @@ record Module(String name, Path basedir, Path buildDirectory, List<String> testC
         jvmOptions = List.copyOf(jvmOptions);
         defaults = Map.copyOf(defaults);
         outputs = List.copyOf(outputs);
+        tolerances = Map.copyOf(tolerances);
+        hostFactors = Map.copyOf(hostFactors);
     }
 }

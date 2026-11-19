@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -23,6 +24,7 @@ import org.apache.maven.model.PluginExecution;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
+import org.apache.maven.plugin.descriptor.PluginDescriptor;
 import org.apache.maven.plugins.annotations.Execute;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
@@ -31,10 +33,14 @@ import org.apache.maven.plugins.annotations.ResolutionScope;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.util.xml.Xpp3Dom;
 
+import com.soliscode.performance.plugin.fixture.FixtureSource;
+
 /// Runs the performance gate on a module with `.performance`: builds it through `test-compile` with every gate that
-/// runs up to that phase, then runs its JMH benchmarks and scenarios in a JVM of its own on its test class path, and
-/// reads what they measured (soliscode-parent's docs/design/performance/design.md, section 3). Run it on its own
-/// command, `mvn soliscode-performance:run`, never in a build's phases; a module without `.performance` is skipped.
+/// runs up to that phase, runs its JMH benchmarks and scenarios in a JVM of its own on its test class path, compares
+/// what they measured with the module's limits and its baseline for the host's key, and writes the result
+/// (soliscode-parent's docs/design/performance/design.md, sections 3 to 7). A failed run fails the build; a passed or
+/// not checked one does not. Run it on its own command, `mvn soliscode-performance:run`, never in a build's phases; a
+/// module without `.performance` is skipped.
 @Mojo(name = "run", requiresDependencyResolution = ResolutionScope.TEST, threadSafe = true)
 @Execute(phase = LifecyclePhase.TEST_COMPILE)
 public final class RunMojo extends AbstractMojo {
@@ -47,6 +53,19 @@ public final class RunMojo extends AbstractMojo {
     /// `measurementIterations`, `time`, `threads`, `timeUnit`. They are not overrides.
     @Parameter
     private Map<String, String> defaults = new HashMap<>();
+
+    /// The module's tolerances for the comparison with its baseline: `time`, `allocation`, `loss`, each up to the
+    /// gate's ceiling.
+    @Parameter
+    private Map<String, String> tolerances = new HashMap<>();
+
+    /// The module's own host-key factors, by name and value, such as an idle mode.
+    @Parameter
+    private Map<String, String> hostFactors = new HashMap<>();
+
+    /// The plugin, for its version.
+    @Parameter(defaultValue = "${plugin}", readonly = true, required = true)
+    private PluginDescriptor plugin;
 
     private final MavenProject project;
     private final MavenSession session;
@@ -64,8 +83,12 @@ public final class RunMojo extends AbstractMojo {
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
         try {
-            new ModuleRun(module(), new MavenLog(getLog()), Launcher.process(),
-                Path.of(System.getProperty("java.home"), "bin", "java")).run();
+            Optional<Outcome> outcome = new ModuleRun(module(), new MavenLog(getLog()), Launcher.process(),
+                Path.of(System.getProperty("java.home"), "bin", "java"), fixtureSources()).run();
+            if (outcome.isPresent() && outcome.get().failed()) {
+                throw new MojoFailureException("soliscode-performance: " + project.getArtifactId() + ": "
+                    + outcome.get().line() + ": see the failed checks above");
+            }
         } catch (final GateException e) {
             throw new MojoFailureException(e.getMessage(), e);
         } catch (final RunFailureException e) {
@@ -80,10 +103,31 @@ public final class RunMojo extends AbstractMojo {
                 strings(session.getUserProperties()), strings(session.getSystemProperties()), staleModules(),
                 jvmOptions, defaults,
                 List.of(project.getBuild().getTestOutputDirectory(), project.getBuild().getOutputDirectory()),
-                compileSkipped(), ownClassesStale());
+                compileSkipped(), ownClassesStale(), tolerances, hostFactors, path(), version());
         } catch (final DependencyResolutionRequiredException e) {
             throw new MojoExecutionException("the module's test class path is not resolved: " + e.getMessage(), e);
         }
+    }
+
+    /// The fixture sources on the plugin's own class path: only the fixtures jar, as the plugin's dependency, has one.
+    private static List<FixtureSource> fixtureSources() {
+        List<FixtureSource> sources = new ArrayList<>();
+        ServiceLoader.load(FixtureSource.class, RunMojo.class.getClassLoader()).forEach(sources::add);
+        return sources;
+    }
+
+    /// The plugin's version, which Maven injects; `unknown` where nothing did (the goal's own tests).
+    private String version() {
+        return Optional.ofNullable((Object) plugin).map(descriptor -> ((PluginDescriptor) descriptor).getVersion())
+            .orElse("unknown");
+    }
+
+    /// The module's path from the build's root, for `-pl`.
+    private String path() {
+        Path root = Optional.ofNullable(session.getExecutionRootDirectory()).map(Path::of)
+            .orElse(project.getBasedir().toPath());
+        String relative = root.relativize(project.getBasedir().toPath()).toString();
+        return relative.isEmpty() ? "." : relative;
     }
 
     private List<String> staleModules() {

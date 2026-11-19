@@ -1,0 +1,13 @@
+{
+  "cpu.arch": "arm64",
+  "cpu.logical": "8",
+  "cpu.model": "Fixture CPU",
+  "cpu.physical": "8",
+  "jvm.feature": "25",
+  "jvm.gc": "g1",
+  "jvm.options": "",
+  "jvm.vendor": "Fixture",
+  "memory": "16",
+  "os.name": "fixture os",
+  "os.version": "1"
+}

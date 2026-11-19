@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #26: real JMH cases on a quiet machine (the machine state alone a fixture): noop's allocation bound met, spin's factor against sleep met, passed or not checked for too-noisy cases alone. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>performance-real</artifactId>
+  <version>1</version>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.openjdk.jmh</groupId>
+      <artifactId>jmh-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-testCompile</id>
+            <configuration>
+              <annotationProcessorPaths>
+                <path>
+                  <groupId>org.openjdk.jmh</groupId>
+                  <artifactId>jmh-generator-annprocess</artifactId>
+                </path>
+              </annotationProcessorPaths>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>com.soliscode</groupId>
+        <artifactId>soliscode-performance-maven-plugin</artifactId>
+        <!-- the fixture readers, which only soliscode-parent's own child projects can resolve -->
+        <dependencies>
+          <dependency>
+            <groupId>com.soliscode</groupId>
+            <artifactId>soliscode-performance-fixtures</artifactId>
+            <version>@project.version@</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <defaults>
+            <forks>1</forks>
+            <warmupIterations>1</warmupIterations>
+            <measurementIterations>10</measurementIterations>
+            <time>50ms</time>
+          </defaults>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

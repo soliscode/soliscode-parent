@@ -2,6 +2,7 @@ package com.soliscode.performance.plugin;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 
 /// One case the runner measured: a JMH benchmark in one mode, thread count and parameter point, or a scenario at one
@@ -9,11 +10,21 @@ import java.util.TreeMap;
 ///
 /// @param id the case's id: its full name, then its mode and threads (a benchmark's) and its parameters, in name order
 /// @param kind `jmh` or `scenario`
+/// @param name the benchmark's full name, or the scenario's, which a re-run's include matches
 /// @param metrics what was measured
-record MeasuredCase(String id, String kind, List<MeasuredMetric> metrics) {
+/// @param limits what it declares
+/// @param jvmOptions its effective options: those of its JVM's command line that affect performance, in order
+record MeasuredCase(String id, String kind, String name, List<MeasuredMetric> metrics, Limits limits,
+                    List<String> jvmOptions) {
 
     MeasuredCase {
         metrics = List.copyOf(metrics);
+        jvmOptions = List.copyOf(jvmOptions);
+    }
+
+    /// Returns the metric of the name, if the case has it.
+    Optional<MeasuredMetric> metric(final String metricName) {
+        return metrics.stream().filter(metric -> metric.name().equals(metricName)).findFirst();
     }
 
     /// Returns a case's id from its name and its labels: `name[label=value,...]`, the parameters in name order after

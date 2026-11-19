@@ -50,12 +50,15 @@
        modules that read it, because the gates' plugins depend on it. Added in #17: soliscode-architecture, the
        architecture gate's rules, which reads soliscode-build-tools through Checkstyle and the licence plugin. Added
        in #25: the performance gate's API jar and its plugin, which read soliscode-build-tools and the rules jar as
-       any module with Java does (docs/design/performance/design.md, section 2.1). -->
+       any module with Java does (docs/design/performance/design.md, section 2.1). Added in #26: the fixture readers of
+       this project's own child projects, after the plugin they implement a contract of, never installed outside
+       target/it-repo (design.md, section 12.2). -->
   <modules>
     <module>soliscode-build-tools</module>
     <module>soliscode-architecture</module>
     <module>soliscode-performance-api</module>
     <module>soliscode-performance-maven-plugin</module>
+    <module>soliscode-performance-fixtures</module>
     <module>soliscode-parent-it</module>
   </modules>
 
@@ -1802,7 +1805,9 @@
                     </requireProperty>
                     <requireProperty>
                       <property>project.build.pluginsAsMap(com.soliscode:soliscode-performance-maven-plugin).dependencies</property>
-                      <regex><![CDATA[\[\]]]></regex>
+                      <!-- Changed in #26: none, or the fixtures jar alone at the parent's revision, which only this
+                           project's child projects can resolve (design.md, sections 11 and 12.3) -->
+                      <regex><![CDATA[\[(Dependency \{groupId=com\.soliscode, artifactId=soliscode-performance-fixtures, version=\Q${revision}\E, type=jar\})?\]]]></regex>
                       <regexMessage><![CDATA[The performance gate's plugin dependencies were changed: soliscode-parent gives soliscode-performance-maven-plugin no dependencies, and this build gives it others. Remove the dependencies this project adds to the plugin (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <requireProperty>

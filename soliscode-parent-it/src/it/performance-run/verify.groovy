@@ -1,5 +1,6 @@
 // The gate's run built the module through test-compile with the gates up to that phase, ran its two benchmarks in
-// forks of their own with the module's options and no coverage agent, and read what they measured (#25).
+// forks of their own with the module's options and no coverage agent, and read what they measured (#25); in a git
+// repository of its own, its outcome not checked for its load alone until #27 (#26).
 import groovy.json.JsonSlurper
 
 def log = new File(basedir, 'build.log').text
@@ -15,10 +16,15 @@ assert !log.contains('Tests run:') : 'the run ran tests'
 assert !log.contains('jacoco:0.8.16:check') : 'the run reached the coverage check'
 
 assert log.contains("soliscode-performance: $module: measured 2 cases; the runner's output is in ") : 'the gate did not measure both cases'
-assert log =~ /com\.soliscode\.it\.ProbeBenchmark\.noop\[mode=avgt,threads=1\] score = [0-9.e+-]+ ± [0-9.e+-]+ ns\/op \(5 samples\)/ : 'noop was not measured with five samples'
+assert log =~ /com\.soliscode\.it\.ProbeBenchmark\.noop\[mode=avgt,threads=1\] score = [0-9.e+-]+ ± [0-9.e+-]+ ns \(5 samples\)/ : 'noop was not measured with five samples'
 assert log =~ /com\.soliscode\.it\.ProbeBenchmark\.noop\[mode=avgt,threads=1\] gc\.alloc\.rate\.norm = / : 'the allocation bound did not turn the gc profiler on'
 assert log =~ /com\.soliscode\.it\.ProbeBenchmark\.spin\[mode=avgt,threads=1\] score = / : 'spin was not measured'
 assert !log.contains("JaCoCo's agent") : 'the runner had the coverage agent'
+// a real run: not checked until #27 reads the machine's load during and at the end of the run (design.md, 12.3),
+// noisy too where the load average before measuring is high, as it is in a full verify, and its real cases too
+// noisy where their iterations vary
+assert log =~ /(?m)\[INFO\] soliscode-performance: $module: NOT CHECKED \((noisy machine, )?load not measured(, too noisy: \d+ cases?)?\)$/ : 'the real run was not left unchecked for its load'
+assert log.contains("soliscode-performance: $module: com.soliscode.it.ProbeBenchmark.noop[mode=avgt,threads=1]: bound @AllocationBound(bytesPerOp = 0.5): passed") : 'the allocation bound was not checked'
 assert log.contains('BUILD SUCCESS')
 
 def raw = new File(basedir, 'target/soliscode-performance/raw')

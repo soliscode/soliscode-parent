@@ -1,0 +1,19 @@
+{
+  "point": {},
+  "metrics": [
+    {
+      "name": "p99",
+      "kind": "TIME",
+      "unit": "ms",
+      "value": 2.07
+    },
+    {
+      "name": "gcs",
+      "kind": "COUNT",
+      "unit": "gcs",
+      "value": 1.0
+    }
+  ],
+  "bounds": [],
+  "factors": []
+}

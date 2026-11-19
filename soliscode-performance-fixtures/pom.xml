@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Added in #26: the performance gate's fixtures (docs/design/performance/design.md, sections 12.2 and 12.3): the
+  readers of the host key's factors, the machine's readings and the runner's raw output that this project's child
+  projects run the gate on, found by the plugin as a FixtureSource service when this jar is the plugin's dependency.
+  Without it the plugin has only its real sources, and a fixture property fails the run.
+
+  Never installed outside target/it-repo: install and deploy are skipped, so neither mvn install, a release nor a
+  deploy puts it in the local or a remote repository; only the invoker installs it, for the child projects. It has
+  src/main/java, so it gets every gate a child's module gets, and no .performance (design.md, section 2.1).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>${revision}</version>
+  </parent>
+  <artifactId>soliscode-performance-fixtures</artifactId>
+  <packaging>jar</packaging>
+  <name>SolisCode Performance Fixtures</name>
+  <description>The fixture readers of the SolisCode parent POM's own tests of its performance gate</description>
+
+  <properties>
+    <!-- the line coverage its unit tests keep -->
+    <jacoco.minimum.coverage>0.90</jacoco.minimum.coverage>
+    <!-- only the invoker installs it, into target/it-repo (design.md, section 12.2) -->
+    <maven.install.skip>true</maven.install.skip>
+    <maven.deploy.skip>true</maven.deploy.skip>
+  </properties>
+
+  <dependencies>
+    <!-- the service contract it implements, and Jackson, which it reads the fixtures with: both on the plugin's own
+         class path when this jar is its dependency, so provided, and the jar brings nothing else -->
+    <dependency>
+      <groupId>com.soliscode</groupId>
+      <artifactId>soliscode-performance-maven-plugin</artifactId>
+      <version>${revision}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

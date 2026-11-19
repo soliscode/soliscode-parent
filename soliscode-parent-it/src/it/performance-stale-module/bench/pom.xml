@@ -49,6 +49,15 @@
       <plugin>
         <groupId>com.soliscode</groupId>
         <artifactId>soliscode-performance-maven-plugin</artifactId>
+        <!-- Added in #26: the fixture readers, for the machine and the raw output: its real measurements, five short
+             iterations with no warmup, are too noisy to be judged (design.md, section 12.3) -->
+        <dependencies>
+          <dependency>
+            <groupId>com.soliscode</groupId>
+            <artifactId>soliscode-performance-fixtures</artifactId>
+            <version>@project.version@</version>
+          </dependency>
+        </dependencies>
         <configuration>
           <defaults>
             <forks>1</forks>

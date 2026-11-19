@@ -1,0 +1,25 @@
+{
+  "readings": [
+    {
+      "when": "before",
+      "load": 6.0,
+      "logicalCores": 8,
+      "onBattery": false,
+      "lowPower": false
+    },
+    {
+      "when": "during",
+      "load": 6.0,
+      "logicalCores": 8,
+      "onBattery": false,
+      "lowPower": false
+    },
+    {
+      "when": "after",
+      "load": 6.0,
+      "logicalCores": 8,
+      "onBattery": false,
+      "lowPower": false
+    }
+  ]
+}

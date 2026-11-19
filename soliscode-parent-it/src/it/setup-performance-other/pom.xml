@@ -2,7 +2,8 @@
 
 <!-- Added in #25: a setup project, installed into the test repository: another version, 0-it, empty, of the
      performance gate's API jar and of its plugin, for the guard-performance projects to name. It has no sources, so
-     no gate of the parent's but the enforcer runs here. The fixtures jar at 0-it follows in #26. -->
+     no gate of the parent's but the enforcer runs here. Added in #26: the fixtures jar at 0-it, for
+     guard-performance-fixtures-finding. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -23,5 +24,6 @@
   <modules>
     <module>api</module>
     <module>plugin</module>
+    <module>fixtures</module>
   </modules>
 </project>

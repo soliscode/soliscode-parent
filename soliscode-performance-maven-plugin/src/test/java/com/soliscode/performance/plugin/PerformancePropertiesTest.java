@@ -19,6 +19,19 @@ class PerformancePropertiesTest {
 
         assertThat(properties.include()).contains("Map");
         assertThat(properties.overrides()).containsExactlyInAnyOrderEntriesOf(Map.of("forks", "1", "threads", "4"));
+        assertThat(properties.fixtures()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The fixture properties are read apart from the overrides; another fixture is refused")
+    void fixtures() throws GateException {
+        PerformanceProperties properties = PerformanceProperties.read(Map.of("soliscode.performance.fixture.raw",
+            "r", "soliscode.performance.fixture.host", "h"), Map.of());
+
+        assertThat(properties.fixtures()).containsExactlyInAnyOrderEntriesOf(Map.of("raw", "r", "host", "h"));
+        assertThat(properties.overrides()).isEmpty();
+        assertThatThrownBy(() -> PerformanceProperties.read(Map.of("soliscode.performance.fixture.clock", "c"),
+            Map.of())).hasMessageContaining("no property soliscode.performance.fixture.clock");
     }
 
     @Test
@@ -35,7 +48,7 @@ class PerformancePropertiesTest {
     void unknownRefused() {
         assertThatThrownBy(() -> PerformanceProperties.read(Map.of("soliscode.performance.skip", "true"), Map.of()))
             .isInstanceOf(GateException.class)
-            .hasMessageContaining("soliscode-performance has no property soliscode.performance.skip")
+            .hasMessageContaining("soliscode-performance:run has no property soliscode.performance.skip")
             .hasMessageContaining("soliscode.performance.include");
         assertThatThrownBy(() -> PerformanceProperties.read(Map.of(), Map.of("soliscode.performance.Forks", "1")))
             .hasMessageContaining("no property soliscode.performance.Forks");

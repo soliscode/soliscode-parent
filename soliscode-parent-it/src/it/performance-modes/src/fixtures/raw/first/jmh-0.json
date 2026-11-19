@@ -1,0 +1,150 @@
+[
+  {
+    "jmhVersion": "1.37",
+    "benchmark": "com.soliscode.it.Bench.get",
+    "mode": "avgt",
+    "threads": 1,
+    "forks": 1,
+    "jvmArgs": [],
+    "params": {},
+    "primaryMetric": {
+      "score": 102.0,
+      "scoreError": 1.02,
+      "scoreUnit": "ns/op",
+      "rawData": [
+        [
+          102.0,
+          102.0,
+          102.0,
+          102.0,
+          102.0,
+          102.0,
+          102.0,
+          102.0,
+          102.0,
+          102.0
+        ]
+      ]
+    },
+    "secondaryMetrics": {}
+  },
+  {
+    "jmhVersion": "1.37",
+    "benchmark": "com.soliscode.it.Bench.get",
+    "mode": "sample",
+    "threads": 1,
+    "forks": 1,
+    "jvmArgs": [],
+    "params": {},
+    "primaryMetric": {
+      "score": 104.0,
+      "scoreError": 1.04,
+      "scoreUnit": "ns/op",
+      "rawDataHistogram": [
+        [
+          [
+            [
+              100.0,
+              8
+            ],
+            [
+              120.0,
+              2
+            ]
+          ],
+          [
+            [
+              100.0,
+              8
+            ],
+            [
+              120.0,
+              2
+            ]
+          ],
+          [
+            [
+              100.0,
+              8
+            ],
+            [
+              120.0,
+              2
+            ]
+          ],
+          [
+            [
+              100.0,
+              8
+            ],
+            [
+              120.0,
+              2
+            ]
+          ],
+          [
+            [
+              100.0,
+              8
+            ],
+            [
+              120.0,
+              2
+            ]
+          ],
+          [
+            [
+              100.0,
+              8
+            ],
+            [
+              120.0,
+              2
+            ]
+          ],
+          [
+            [
+              100.0,
+              8
+            ],
+            [
+              120.0,
+              2
+            ]
+          ],
+          [
+            [
+              100.0,
+              8
+            ],
+            [
+              120.0,
+              2
+            ]
+          ],
+          [
+            [
+              100.0,
+              8
+            ],
+            [
+              120.0,
+              2
+            ]
+          ],
+          [
+            [
+              100.0,
+              8
+            ],
+            [
+              120.0,
+              2
+            ]
+          ]
+        ]
+      ]
+    },
+    "secondaryMetrics": {}
+  }
+]

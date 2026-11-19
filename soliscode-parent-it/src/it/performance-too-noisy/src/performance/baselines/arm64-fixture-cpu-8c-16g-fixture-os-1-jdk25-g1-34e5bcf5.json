@@ -1,0 +1,52 @@
+{
+  "cases": {
+    "com.soliscode.it.Bench.get[mode=avgt,threads=1]": {
+      "jvmOptions": [],
+      "metrics": {
+        "score": {
+          "commit": "fixture",
+          "date": "2026-01-01T00:00:00Z",
+          "error": 1.0,
+          "kind": "time",
+          "run": "fixture",
+          "samples": 10,
+          "value": 100.0
+        }
+      }
+    },
+    "com.soliscode.it.Bench.noise[mode=avgt,threads=1]": {
+      "jvmOptions": [],
+      "metrics": {
+        "score": {
+          "commit": "fixture",
+          "date": "2026-01-01T00:00:00Z",
+          "error": 1.0,
+          "kind": "time",
+          "run": "fixture",
+          "samples": 10,
+          "value": 100.0
+        }
+      }
+    }
+  },
+  "factors": {
+    "cpu.arch": "arm64",
+    "cpu.logical": "8",
+    "cpu.model": "Fixture CPU",
+    "cpu.physical": "8",
+    "jvm.feature": "25",
+    "jvm.gc": "g1",
+    "jvm.options": "",
+    "jvm.vendor": "Fixture",
+    "memory": "16",
+    "os.name": "fixture os",
+    "os.version": "1"
+  },
+  "fixtures": [
+    "host",
+    "machine",
+    "raw"
+  ],
+  "format": 1,
+  "hostKey": "arm64-fixture-cpu-8c-16g-fixture-os-1-jdk25-g1-34e5bcf5"
+}
