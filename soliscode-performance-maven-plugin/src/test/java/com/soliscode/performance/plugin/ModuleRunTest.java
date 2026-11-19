@@ -87,6 +87,9 @@ class ModuleRunTest {
             assertThat(measured.metrics().getFirst().sourceUnit()).isEqualTo("ns/op");
         });
         assertThat(lines).anyMatch(line -> line.startsWith("INFO soliscode-performance: core: measured 1 cases"));
+        // outside git, no run record (design.md, section 12.5)
+        assertThat(lines).contains("INFO soliscode-performance: core: no run record: core is not in a git working "
+            + "copy");
         assertThat(lines).anyMatch(line -> line.contains("[mode=avgt,threads=1,tokens=10] score = "));
         assertThat(lines).noneMatch(line -> line.contains("JaCoCo's agent"));
         assertThat(cases.getFirst().gc()).isNotEqualTo(HostKey.UNKNOWN);

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <!-- Added in #27: the host-key goal, then a real run on a simulated quiet-wait clock (the clock fixture alone),
-     each naming this machine's key: the same key, with every factor read (design.md, section 12.4). -->
+     each naming this machine's key: the same key, with every factor read (design.md, section 12.4). Since #28, then the
+     release check, which finds the run's record under that key and refuses it for its clock fixture (12.5). -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">

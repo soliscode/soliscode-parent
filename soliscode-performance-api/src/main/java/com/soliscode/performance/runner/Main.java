@@ -60,9 +60,12 @@ public final class Main {
 
     private static int run(final Path raw, final Mode mode) {
         try {
-            if (mode == Mode.DESCRIBE) {
+            if (mode != Mode.MEASURE) {
+                // the plan launch's JVM too, so that the plugin has the run's key before it measures anything, for
+                // its pending run record (design.md, section 12.5)
                 Files.writeString(raw.resolve(RunnerFiles.RUNNER), Json.write(runnerJvm()));
-            } else {
+            }
+            if (mode != Mode.DESCRIBE) {
                 measure(raw, RunRequest.load(raw.resolve(RunnerFiles.REQUEST)), mode == Mode.PLAN);
             }
             return RunnerFiles.EXIT_MEASURED;

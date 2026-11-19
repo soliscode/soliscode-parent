@@ -59,7 +59,8 @@ class MainTest {
     }
 
     @Test
-    @DisplayName("The plan mode plans and estimates every case and measures nothing; describe writes the JVM alone")
+    @DisplayName("The plan mode plans and estimates every case, reports its JVM and measures nothing; describe "
+        + "writes the JVM alone")
     void planAndDescribe() throws IOException {
         new RunRequest(System.getProperty("java.class.path"), Optional.of("PlainBenchmark\\.noop$|^good$"), QUICK,
             Map.of(), List.of(), List.of(TestOutputs.directory().toString())).store(raw.resolve(RunnerFiles.REQUEST));
@@ -71,6 +72,10 @@ class MainTest {
             .containsPattern("\\{\"name\":\"good\",\"cases\":2,\"seconds\":10\\.0[45]\\d*}");
         assertThat(raw.resolve("jmh-0.json")).doesNotExist();
         assertThat(raw.resolve(RunnerFiles.LOAD)).doesNotExist();
+        // the plan reports its JVM too, for the run's key before it measures (design.md, section 12.5)
+        assertThat(Files.readString(raw.resolve(RunnerFiles.RUNNER))).contains("\"feature\":"
+            + Runtime.version().feature());
+        Files.delete(raw.resolve(RunnerFiles.RUNNER));
 
         assertThat(Main.run(new String[] {"describe", raw.toString()})).isEqualTo(RunnerFiles.EXIT_MEASURED);
         assertThat(Files.readString(raw.resolve(RunnerFiles.RUNNER))).contains("\"vendor\":")

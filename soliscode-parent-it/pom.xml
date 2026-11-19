@@ -95,6 +95,11 @@
                repository of its own (docs/design/performance/design.md, section 12.3) -->
           <scriptVariables>
             <itLib>${project.basedir}/src/it-lib</itLib>
+            <!-- Added in #28: the outer build's local repository, which src/it/settings.xml reads as a remote one
+                 (the invoker's @localRepositoryUrl@), and the build's version, the plugin's in a run record, for
+                 the release check's projects' hook (docs/design/performance/design.md, section 12.5) -->
+            <outerRepository>${settings.localRepository}</outerRepository>
+            <gateVersion>${revision}</gateVersion>
           </scriptVariables>
           <postBuildHookScript>verify</postBuildHookScript>
           <!-- Added in #3: the artifacts the licence gate's child projects depend on, installed into the test

@@ -26,11 +26,23 @@ import java.util.Optional;
 /// @param path the module's path from the build's root, for `-pl` in a re-run command; `.` for the root
 /// @param plugin the plugin's version, which the result records
 /// @param cpuSet the module's `cpuSet`, the CPUs its launches are pinned to on Linux, if it sets one
+/// @param pom the file name of the module's POM, which its run records name, `pom.xml` unless the build names another
 record Module(String name, Path basedir, Path buildDirectory, List<String> testClasspath,
               Map<String, String> commandLine, Map<String, String> jvm, List<String> staleModules,
               List<String> jvmOptions, Map<String, String> defaults, List<String> outputs,
               boolean compileSkipped, boolean ownClassesStale, Map<String, String> tolerances,
-              Map<String, String> hostFactors, String path, String plugin, Optional<String> cpuSet) {
+              Map<String, String> hostFactors, String path, String plugin, Optional<String> cpuSet, String pom) {
+
+    /// A module whose POM is `pom.xml`.
+    Module(final String artifactId, final Path directory, final Path build, final List<String> classpath,
+           final Map<String, String> userProperties, final Map<String, String> systemProperties,
+           final List<String> stale, final List<String> options, final Map<String, String> settings,
+           final List<String> outputDirectories, final boolean skipped, final boolean ownStale,
+           final Map<String, String> moduleTolerances, final Map<String, String> factors, final String modulePath,
+           final String version, final Optional<String> set) {
+        this(artifactId, directory, build, classpath, userProperties, systemProperties, stale, options, settings,
+            outputDirectories, skipped, ownStale, moduleTolerances, factors, modulePath, version, set, "pom.xml");
+    }
 
 
     Module {

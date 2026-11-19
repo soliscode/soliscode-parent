@@ -1,11 +1,8 @@
 package com.soliscode.performance.plugin;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,20 +21,24 @@ record TreeState(Optional<String> commit, boolean clean, Optional<String> tree) 
 
     /// Reads the state of the working copy the directory is in.
     static TreeState of(final Path directory) {
+        Optional<String> commit = Git.run(directory, "rev-parse", "--verify", "-q", "HEAD").map(String::strip);
+        if (commit.isEmpty()) {
+            return NONE;
+        }
         try {
-            Optional<String> commit = git(directory, Map.of(), "rev-parse", "--verify", "-q", "HEAD")
-                .map(String::strip);
-            if (commit.isEmpty()) {
-                return NONE;
-            }
-            Optional<String> status = git(directory, Map.of(), "status", "--porcelain", "-z",
-                "--untracked-files=all");
-            boolean clean = status.isPresent() && Arrays.stream(status.get().split("\0"))
-                .filter(entry -> !entry.isEmpty()).allMatch(TreeState::buildOutput);
-            return new TreeState(commit, clean, tree(directory));
+            return new TreeState(commit, dirtying(directory).map(List::isEmpty).orElse(false), tree(directory));
         } catch (final IOException e) {
             return NONE;
         }
+    }
+
+    /// The status entries that dirty the working copy the directory is in, every one but a build's output; empty
+    /// where `git status` fails.
+    static Optional<List<String>> dirtying(final Path directory) {
+        // no renames, so that every entry is one path after its status, never a rename's source on its own
+        return Git.run(directory, "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames",
+            "--ignore-submodules=none")
+            .map(status -> Git.entries(status).stream().filter(entry -> !buildOutput(entry)).toList());
     }
 
     /// Whether a status entry is an untracked file under a `target/` directory, a build's output; a tracked file that
@@ -65,32 +66,14 @@ record TreeState(Optional<String> commit, boolean clean, Optional<String> tree) 
         try {
             Files.delete(index);
             Map<String, String> environment = Map.of("GIT_INDEX_FILE", index.toString());
-            Optional<String> top = git(directory, Map.of(), "rev-parse", "--show-toplevel").map(String::strip);
-            if (top.isEmpty() || git(Path.of(top.get()), environment, "read-tree", "HEAD").isEmpty()
-                || git(Path.of(top.get()), environment, "add", "-A").isEmpty()) {
+            Optional<String> top = Git.run(directory, "rev-parse", "--show-toplevel").map(String::strip);
+            if (top.isEmpty() || Git.run(Path.of(top.get()), environment, "read-tree", "HEAD").isEmpty()
+                || Git.run(Path.of(top.get()), environment, "add", "-A").isEmpty()) {
                 return Optional.empty();
             }
-            return git(Path.of(top.get()), environment, "write-tree").map(String::strip);
+            return Git.run(Path.of(top.get()), environment, "write-tree").map(String::strip);
         } finally {
             Files.deleteIfExists(index);
-        }
-    }
-
-    /// Runs git in the directory, and returns its output as it is, or empty if it failed.
-    private static Optional<String> git(final Path directory, final Map<String, String> environment,
-                                        final String... arguments) throws IOException {
-        List<String> command = new ArrayList<>(List.of("git", "-C", directory.toString()));
-        command.addAll(List.of(arguments));
-        ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(false);
-        builder.environment().putAll(environment);
-        builder.redirectError(ProcessBuilder.Redirect.DISCARD);
-        Process process = builder.start();
-        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        try {
-            return process.waitFor() == 0 ? Optional.of(output) : Optional.empty();
-        } catch (final InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return Optional.empty();
         }
     }
 }

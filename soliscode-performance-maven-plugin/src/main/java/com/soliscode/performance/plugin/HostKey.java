@@ -1,6 +1,9 @@
 package com.soliscode.performance.plugin;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -13,6 +16,9 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 /// The host key a run is compared under: its factors, its canonical form and its readable name, which names the
 /// module's baseline file (design.md, sections 8.1, 12.3 and 12.4). The factors of the OS and the hardware are read
 /// by [HostFactors]; one that cannot be read is [#UNKNOWN], and kept in the key.
@@ -22,6 +28,8 @@ record HostKey(Map<String, String> factors) {
 
     /// A factor that could not be read.
     static final String UNKNOWN = "unknown";
+
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     /// The factors the readable name is made of, in its order.
     private static final List<String> READABLE = List.of("cpu.arch", "cpu.model", "cpu.logical", "memory", "os.name",
@@ -131,6 +139,19 @@ record HostKey(Map<String, String> factors) {
 
         RunnerJvm {
             collectors = List.copyOf(collectors);
+        }
+
+        /// Reads the runner's `runner.json`, which its describe and plan modes write.
+        static RunnerJvm read(final Path file, final String prefix) throws RunFailureException {
+            try {
+                JsonNode runner = JSON.readTree(Files.readString(file));
+                List<String> collectors = new ArrayList<>();
+                runner.path("garbageCollectors").forEach(collector -> collectors.add(collector.asText()));
+                return new RunnerJvm(runner.path("vendor").asText(UNKNOWN), runner.path("version").asText(UNKNOWN),
+                    runner.path("feature").asText(UNKNOWN), collectors);
+            } catch (final IOException e) {
+                throw new RunFailureException(prefix + "the runner did not report its JVM in " + file + ": " + e, e);
+            }
         }
     }
 }

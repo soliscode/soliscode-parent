@@ -4,17 +4,12 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.SecureRandom;
 import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -46,11 +41,6 @@ final class ModuleRun {
 
     /// The runner's own option, for its sampler's native calls (design.md, section 12.4).
     static final String NATIVE_ACCESS = "--enable-native-access=ALL-UNNAMED";
-
-    private static final DateTimeFormatter RUN_ID = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'", Locale.ROOT)
-        .withZone(ZoneOffset.UTC);
-
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final Module module;
     private final LogSink log;
@@ -101,33 +91,55 @@ final class ModuleRun {
                 + "not the commit's code: run with -am");
         }
         Path gate = module.buildDirectory().resolve(GATE);
+        Optional<HostKey> key = fixtures.hostFactors().map(HostKey::new);
         if (fixtures.raw().isEmpty()) {
-            plan(gate.resolve("raw-plan"), properties, cpuSet);
+            HostKey.RunnerJvm runner = plan(gate.resolve("raw-plan"), properties, cpuSet);
+            if (key.isEmpty()) {
+                key = Optional.of(HostKey.real(machine.host(), runner, module.jvmOptions(), module.hostFactors(),
+                    cpuSet));
+            }
+        }
+        RunRecords records = new RunRecords(module, properties, log, prefix());
+        // before anything is measured, so that a run that ends early still voids an earlier record (design.md, 12.5)
+        if (key.isPresent()) {
+            records.begin(key.get());
         }
         try (Machine.Keeping awake = fixtures.machine().isPresent() ? Machine.Awake.NONE.start()
             : machine.awake().start()) {
-            return Optional.of(measure(properties, tolerances, fixtures, cpuSet, gate, awake));
+            return Optional.of(measure(properties, tolerances, fixtures, cpuSet, gate, awake,
+                new Keyed(key, records)));
+        } catch (final GateException e) {
+            records.abandon();
+            throw e;
+        } catch (final RunFailureException e) {
+            records.fail();
+            throw e;
         }
     }
 
     private Outcome measure(final PerformanceProperties properties, final Tolerances tolerances,
                             final Fixtures fixtures, final CpuSet cpuSet, final Path gate,
-                            final Machine.Keeping awake) throws GateException, RunFailureException {
+                            final Machine.Keeping awake, final Keyed keyed)
+        throws GateException, RunFailureException {
+        RunRecords records = keyed.records();
         int cores = HostKey.logicalCores(HostFactors.read(machine.host()).getOrDefault("cpu.logical",
             HostKey.UNKNOWN));
         QuietWait.Waited waited = QuietWait.run(() -> before(fixtures, cores),
             fixtures.machine().isPresent() || fixtures.simulatedClock() ? Machine.WaitClock.simulated()
                 : machine.waitClock(), log, prefix());
         TreeState tree = TreeState.of(module.basedir());
+        records.unchangedSince(tree);
         Instant start = Instant.now();
         Launches launches = new Launches(fixtures.machine().isEmpty(), cpuSet, waited.power());
         Launcher first = fixtures.raw().map(raw -> fixtureLauncher(raw, false)).orElse(launcher);
         RawOutput output = launch(first, gate.resolve("raw"), properties.include(), properties.overrides(), launches);
         report(gate.resolve("raw"), output);
-        HostKey host = fixtures.hostFactors().map(HostKey::new)
-            .orElseGet(() -> HostKey.real(machine.host(), output.runner(), module.jvmOptions(), module.hostFactors(),
-                cpuSet));
+        // computed once: from the fixture's host or the plan launch, else (the raw fixture alone) the first launch's
+        HostKey host = keyed.key().orElseGet(() -> HostKey.real(machine.host(), output.runner(), module.jvmOptions(),
+            module.hostFactors(), cpuSet));
         Map<String, String> recorded = recorded(fixtures, output, cpuSet);
+        // a run whose only launch is the raw fixture's has its key only now
+        records.begin(host);
         Path baselineFile = Baseline.file(module.basedir(), host.readableName());
         Optional<Baseline> baseline = Baseline.read(baselineFile);
         List<String> used = List.copyOf(properties.fixtures().keySet());
@@ -150,11 +162,11 @@ final class ModuleRun {
         }
         Comparison.Result result = comparison.compare(remeasured);
         Outcome outcome = Outcome.of(result, after, baseline.isPresent(), full);
-        String id = RUN_ID.format(start) + "-" + HexFormat.of().toHexDigits((short) RANDOM.nextInt());
+        String id = records.id(start);
         RunSummary summary = new RunSummary(id, start, Instant.now(), module.name(), module.path(), module.plugin(),
             full, properties.include(), properties.overrides(), used, tree, host, recorded, state, output.jmh(),
             module.basedir().relativize(baselineFile), result, outcome);
-        write(gate, summary);
+        write(gate, summary, records);
         return outcome;
     }
 
@@ -213,7 +225,7 @@ final class ModuleRun {
 
     /// Plans every case in the runner's plan mode, which refuses what a run would, and warns where the estimate is
     /// over 20 minutes (design.md, sections 8.3 and 12.4).
-    private void plan(final Path raw, final PerformanceProperties properties, final CpuSet cpuSet)
+    private HostKey.RunnerJvm plan(final Path raw, final PerformanceProperties properties, final CpuSet cpuSet)
         throws GateException, RunFailureException {
         RunRequest request = new RunRequest(classpath(), properties.include(), module.defaults(),
             properties.overrides(), module.jvmOptions(), module.outputs());
@@ -221,6 +233,7 @@ final class ModuleRun {
         int exit = start(launcher, raw, request, List.of("plan"), cpuSet.prefix());
         exitStatus(exit, raw);
         Estimate.warning(raw, prefix()).forEach(log::warn);
+        return HostKey.RunnerJvm.read(raw.resolve(RunnerFiles.RUNNER), prefix());
     }
 
     private void refuseOldClasses() throws GateException {
@@ -431,7 +444,7 @@ final class ModuleRun {
     }
 
     /// Writes the result, then logs the checks, the baseline's coverage and the outcome, last.
-    private void write(final Path gate, final RunSummary run) throws RunFailureException {
+    private void write(final Path gate, final RunSummary run, final RunRecords records) throws RunFailureException {
         Path directory;
         try {
             directory = Report.write(gate, run);
@@ -453,6 +466,7 @@ final class ModuleRun {
         result.failures().forEach(failure -> log.warn(prefix() + "failed (" + failure.type() + "): "
             + failure.message()));
         log.info(prefix() + "the result, report and CSV are in " + directory);
+        records.finish(run);
         String line = prefix() + run.outcome().line();
         if (run.outcome().failed()) {
             log.warn(line);
@@ -500,6 +514,10 @@ final class ModuleRun {
 
     private String prefix() {
         return "soliscode-performance: " + module.name() + ": ";
+    }
+
+    /// The run's key, where it is known before measuring, and its records.
+    private record Keyed(Optional<HostKey> key, RunRecords records) {
     }
 
     /// The run's launches: their raw directories, the power read around them, whether the machine slept in one, and

@@ -108,7 +108,8 @@ public final class RunMojo extends AbstractMojo {
                 jvmOptions, defaults,
                 List.of(project.getBuild().getTestOutputDirectory(), project.getBuild().getOutputDirectory()),
                 compileSkipped(), ownClassesStale(), tolerances, hostFactors, path(), version(),
-                Optional.of(cpuSet).filter(set -> !set.isBlank()));
+                Optional.of(cpuSet).filter(set -> !set.isBlank()),
+                Optional.ofNullable(project.getFile()).map(file -> file.getName()).orElse("pom.xml"));
         } catch (final DependencyResolutionRequiredException e) {
             throw new MojoExecutionException("the module's test class path is not resolved: " + e.getMessage(), e);
         }

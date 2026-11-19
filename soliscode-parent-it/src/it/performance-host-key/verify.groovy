@@ -1,4 +1,5 @@
-// the host-key goal and a real run name the same key, every factor of it read on this machine (design.md, 12.4).
+// the host-key goal and a real run name the same key, every factor of it read on this machine (design.md, 12.4);
+// the release check finds the run's record (12.5).
 import groovy.json.JsonSlurper
 
 def log = new File(basedir, 'build.log').text
@@ -21,5 +22,13 @@ assert hostKey.factors['jvm.options'] == '-Xmx256m'
 assert hostKey.factors['cpu.set'] == 'none'
 assert hostKey.key ==~ /[a-z0-9]+(-[a-z0-9]+)*-[0-9a-f]{8}/
 assert hostKey.recorded.container && hostKey.recorded['jvm.version'] != 'unknown'
-assert !log.contains('BUILD FAILURE')
+// the release check found the record run wrote, under the key host-key computed, and refused it at step 3 for its
+// clock fixture, whatever the machine (#28, design.md, section 12.5)
+assert (log =~ /BUILD (SUCCESS|FAILURE)/).collect { it[1] } == ['SUCCESS', 'SUCCESS', 'FAILURE'] : 'expected host-key and the run to pass and the release check to fail'
+def builds = log.split(/BUILD (SUCCESS|FAILURE)/)
+def step = builds[2].readLines().find { it.startsWith('[WARNING] soliscode-performance: release-check: .: ') }
+assert step : 'the release check did not name the module'
+assert step.contains(": step 3: the latest full run, ${result.run.id}, ") : "the check did not find the run's record: ${step}"
+assert step.contains('read the fixtures [clock]') : "the check did not refuse the clock fixture: ${step}"
+assert log.contains('soliscode-performance: release-check: FAILED (1 of 1 modules)')
 true

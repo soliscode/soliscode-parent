@@ -4,6 +4,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -72,6 +74,9 @@ class GateRunTest {
 
     /// The windows each launch of a real run writes to its `load.json`, if any.
     private String windows = "";
+
+    /// A directory the next launch makes read-only, if any.
+    private Path lockDuringLaunch;
 
     @BeforeEach
     void turnOn() throws Exception {
@@ -149,6 +154,124 @@ class GateRunTest {
         launches.add(jmh(131, 1));
         assertThatThrownBy(() -> run(Map.of())).isInstanceOf(RunFailureException.class)
             .hasMessageContaining("with every metric of its first measurement, each of its kind");
+    }
+
+    @Test
+    @DisplayName("A run leaves its record in the git common directory, its pending one gone")
+    void recordWritten() throws Exception {
+        recordBaseline(100, 1);
+        launches.add(jmh(102, 1));
+
+        run(Map.of());
+
+        List<RunRecord> records = records(basedir);
+        assertThat(records).singleElement().satisfies(record -> {
+            assertThat(record.path()).isEqualTo(".");
+            assertThat(record.outcome()).isEqualTo("PASSED");
+            assertThat(record.comparedForEveryMetric()).isTrue();
+            assertThat(record.full()).isTrue();
+            assertThat(record.clean()).isTrue();
+            assertThat(record.plugin()).isEqualTo("0-test");
+            assertThat(record.fixtures()).containsExactly("host", "machine", "raw");
+            assertThat(record.matches(new HostKey(HOST))).isTrue();
+            assertThat(record.id()).isEqualTo(latest().path("run").path("id").asText());
+            // the pending record's start, taken when the run had its key, before the result's
+            assertThat(record.start()).isBeforeOrEqualTo(Instant.parse(latest().path("run").path("start").asText()));
+        });
+        assertThat(lines.get(lines.size() - 2)).startsWith("INFO soliscode-performance: core: run record ");
+    }
+
+    @Test
+    @DisplayName("A run that fails after it has its key leaves a FAILED record in place of its pending one")
+    void failedRecord() throws Exception {
+        recordBaseline(100, 1);
+        launches.add(jmh(130, 1));
+        launches.add("{\"benchmarks\":[],\"scenarios\":[]}");
+
+        assertThatThrownBy(() -> run(Map.of())).isInstanceOf(RunFailureException.class);
+
+        assertThat(records(basedir)).singleElement().satisfies(record -> {
+            assertThat(record.outcome()).isEqualTo("FAILED");
+            assertThat(record.comparedForEveryMetric()).isFalse();
+        });
+    }
+
+    @Test
+    @DisplayName("A first launch that fails after the plan leaves a FAILED record, from the plan's key")
+    void firstLaunchFails() throws Exception {
+        assertThatThrownBy(() -> new ModuleRun(module(Map.of(), Map.of()), log,
+            TestMachine.planned((command, out) -> RunnerFiles.EXIT_FAILURE), JAVA, List.of(), MACHINE).run())
+            .isInstanceOf(RunFailureException.class).hasMessageContaining("the run failed (exit 1)");
+
+        assertThat(records(basedir)).singleElement().satisfies(record -> {
+            assertThat(record.outcome()).isEqualTo("FAILED");
+            assertThat(record.fixtures()).isEmpty();
+        });
+    }
+
+    @Test
+    @DisplayName("A record that cannot be written fails the run, and its pending record stays and voids")
+    void recordUnwritable() throws Exception {
+        recordBaseline(100, 1);
+        launches.add(jmh(102, 1));
+        run(Map.of());
+        RunRecord passed = records(basedir).getFirst();
+        Path runs = basedir.resolve(".git").resolve(RunRecord.RUNS);
+        launches.add(jmh(102, 1));
+        // once the pending record is written, before the first launch, the directory refuses the run's own; the run
+        // is filtered, so the passed one stays the latest full run and the pending one voids it at step 4
+        lockDuringLaunch = runs;
+
+        try {
+            assertThatThrownBy(() -> run(Map.of("soliscode.performance.include", "a\\.B")))
+                .isInstanceOf(RunFailureException.class)
+                .hasMessageContaining("the run record cannot be written into " + runs);
+        } finally {
+            Files.setPosixFilePermissions(runs, PosixFilePermissions.fromString("rwxr-xr-x"));
+        }
+
+        assertThat(records(basedir)).hasSize(2).last().satisfies(record ->
+            assertThat(record.outcome()).isEqualTo(RunRecords.NOT_FINISHED));
+        assertThat(lines).anyMatch(line -> line.contains("the pending record") && line.contains("stays"));
+        // the passed record as a run without fixtures would leave it, so that the check reaches step 4
+        new RunRecord(passed.id(), passed.start(), passed.end(), passed.path(), passed.hostKey(), passed.factors(),
+            false, List.of(), passed.outcome(), true, passed.plugin(), passed.commit(), true, passed.tree(), List.of())
+            .write(runs);
+        ReleaseCheck check = new ReleaseCheck(basedir, List.of(candidate(basedir, ".")), Optional.empty(), "0-test",
+            module -> new HostKey(HOST), log);
+        assertThatThrownBy(check::check).isInstanceOf(GateException.class);
+        assertThat(lines).anyMatch(line -> line.contains(": step 4: the run ")
+            && line.contains(", after the record " + passed.id() + ", is NOT FINISHED"));
+        assertThat(passed.outcome()).isEqualTo("PASSED");
+    }
+
+    @Test
+    @DisplayName("The release check finds the record a run of a sub-module wrote, from the root")
+    void recordFoundFromTheRoot() throws Exception {
+        Path core = basedir.resolve("core");
+        Files.createDirectories(core);
+        Files.createFile(core.resolve(ModuleRun.MARKER));
+        Files.writeString(core.resolve("pom.xml"), "<project/>\n");
+        Files.writeString(basedir.resolve("pom.xml"), "<project/>\n");
+        Files.delete(basedir.resolve(ModuleRun.MARKER));
+        commit();
+        launches.add(jmh(102, 1));
+        Map<String, String> properties = new TreeMap<>(Map.of("soliscode.performance.fixture.host", "h",
+            "soliscode.performance.fixture.machine", "m", "soliscode.performance.fixture.raw", "r"));
+        FixtureSource source = (directory, named) -> Fixtures.of(Optional.of(HOST), Optional.of(List.of(QUIET)),
+            Optional.of((remeasure, raw) -> writeLaunch(raw)));
+        new ModuleRun(Module.of("core", core, core.resolve("target"), CLASSPATH, properties, Map.of(), List.of(),
+            List.of(), Map.of(), List.of(), false, false, Map.of(), Map.of(), "core", "0-test"), log,
+            launcher(), JAVA, List.of(source), MACHINE).run();
+        assertThat(records(core)).singleElement().satisfies(record -> assertThat(record.path()).isEqualTo("core"));
+
+        ReleaseCheck check = new ReleaseCheck(basedir, List.of(candidate(basedir, "."), candidate(core, "core")),
+            Optional.empty(), "0-test", module -> new HostKey(HOST), log);
+
+        assertThatThrownBy(check::check).isInstanceOf(GateException.class)
+            .hasMessage("soliscode-performance: release-check: FAILED (1 of 1 modules)");
+        assertThat(lines).anyMatch(line -> line.startsWith("WARN soliscode-performance: release-check: core: step 3: ")
+            && line.contains("read the fixtures [host, machine, raw]"));
     }
 
     @Test
@@ -412,6 +535,7 @@ class GateRunTest {
                 Files.writeString(Path.of(command.getLast()).resolve(RunnerFiles.PLAN), "{\"estimates\":["
                     + "{\"name\":\"a.B.get\",\"cases\":4,\"seconds\":1500},"
                     + "{\"name\":\"s\",\"cases\":1,\"seconds\":3}]}");
+                Files.writeString(Path.of(command.getLast()).resolve(RunnerFiles.RUNNER), "{\"vendor\":\"v\"}");
                 return RunnerFiles.EXIT_MEASURED;
             }
             writeLaunch(Path.of(command.getLast()));
@@ -485,6 +609,10 @@ class GateRunTest {
             .isInstanceOf(GateException.class)
             .hasMessageContaining("configuration error: the baseline src/performance/baselines/" + real.readableName()
                 + ".json was recorded from fixtures [raw], and this run used none");
+        // its pending record, written from the plan's key before the launch, is deleted: a configuration error
+        // records nothing (design.md, section 12.5)
+        assertThat(records(basedir)).isEmpty();
+        assertThat(basedir.resolve(".git").resolve(RunRecord.RUNS)).isDirectory();
     }
 
     @Test
@@ -523,6 +651,11 @@ class GateRunTest {
     }
 
     private void writeLaunch(final Path raw) throws IOException {
+        if (lockDuringLaunch != null) {
+            Files.setPosixFilePermissions(lockDuringLaunch,
+                PosixFilePermissions.fromString("r-xr-xr-x"));
+            lockDuringLaunch = null;
+        }
         if (!windows.isEmpty()) {
             Files.writeString(raw.resolve(RunnerFiles.LOAD), "{\"windows\":[" + windows + "]}");
         }
@@ -563,6 +696,15 @@ class GateRunTest {
     private Module module(final Map<String, String> commandLine, final Map<String, String> tolerances) {
         return Module.of("core", basedir, basedir.resolve("target"), CLASSPATH, commandLine, Map.of(), List.of(),
             List.of(), Map.of(), List.of(), false, false, tolerances, Map.of(), "core", "0-test");
+    }
+
+    private static List<RunRecord> records(final Path module) throws GateException {
+        return RunRecord.read(RunRecord.place(module).orElseThrow().directory());
+    }
+
+    private static ReleaseCheck.Candidate candidate(final Path module, final String path) {
+        return new ReleaseCheck.Candidate(module.getFileName().toString(), path, module, module.resolve("target"),
+            List.of(), Map.of(), Optional.empty());
     }
 
     private void commit() throws Exception {

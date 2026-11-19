@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #28: a child of two modules with .performance, each with a passed full run record on the hook's commit,
+     carrying this machine's real key from host-key: the release check, from the root, names both records
+     (docs/design/performance/design.md, sections 9.2 and 12.5). alpha declares JVM options and beta none, so each
+     key is the module's own, read from its own model. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>performance-release-check</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+
+  <modules>
+    <module>alpha</module>
+    <module>beta</module>
+  </modules>
+</project>

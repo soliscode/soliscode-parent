@@ -50,6 +50,9 @@ final class TestMachine {
         return (command, log) -> {
             if (command.size() > 1 && "plan".equals(command.get(command.size() - 2))) {
                 Files.writeString(Path.of(command.getLast()).resolve(RunnerFiles.PLAN), "{\"estimates\":[]}");
+                // the runner's JVM, which the plan mode reports as the real one does, for the run's key
+                Files.writeString(Path.of(command.getLast()).resolve(RunnerFiles.RUNNER),
+                    "{\"vendor\":\"v\",\"version\":\"25.0.1\",\"feature\":25,\"garbageCollectors\":[]}");
                 return RunnerFiles.EXIT_MEASURED;
             }
             return launcher.run(command, log);

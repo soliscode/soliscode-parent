@@ -25,7 +25,6 @@ import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.project.MavenProject;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.soliscode.performance.runner.Main;
@@ -91,6 +90,13 @@ public final class HostKeyMojo extends AbstractMojo {
         return strings;
     }
 
+    /// A module's key, and what is recorded beside it.
+    ///
+    /// @param key the key
+    /// @param recorded the values recorded, not keyed
+    record Computed(HostKey key, Map<String, String> recorded) {
+    }
+
     /// The goal's work, apart from Maven's model, for its tests.
     ///
     /// @param name the module's artifact id
@@ -111,14 +117,10 @@ public final class HostKeyMojo extends AbstractMojo {
                 log.info(prefix + "no " + ModuleRun.MARKER + " file, so the gate does not run on this module");
                 return;
             }
-            CpuSet cpuSet = CpuSet.of(set, host);
             Path gate = buildDirectory.resolve(ModuleRun.GATE);
-            Path directory = gate.resolve("raw-host-key");
-            HostKey.RunnerJvm runner = describe(directory, options, cpuSet, prefix);
-            HostKey key = HostKey.real(host, runner, options, project, cpuSet);
-            Map<String, String> recorded = new LinkedHashMap<>(HostFactors.recorded(host));
-            recorded.put("jvm.version", runner.version());
-            recorded.put("cpuSet", cpuSet.recorded());
+            Computed computed = key(options, project, set, "raw-host-key");
+            HostKey key = computed.key();
+            Map<String, String> recorded = computed.recorded();
             log.info(prefix + "host key " + key.readableName());
             key.factors().forEach((factor, value) -> log.info("  " + factor + " = " + value));
             recorded.forEach((value, text) -> log.info("  recorded " + value + " = " + text));
@@ -133,6 +135,20 @@ public final class HostKeyMojo extends AbstractMojo {
                 throw new RunFailureException(prefix + "the host key cannot be written: " + e, e);
             }
             log.info(prefix + "written to " + gate.resolve(FILE));
+        }
+
+        /// Computes the module's key as `run` does: its `cpuSet` checked and probed, the plugin's own runner described
+        /// in the gate's directory `raw`, with the module's options, under the pinning.
+        Computed key(final List<String> options, final Map<String, String> project, final Optional<String> set,
+                     final String raw) throws GateException, RunFailureException {
+            String prefix = "soliscode-performance: " + name + ": ";
+            CpuSet cpuSet = CpuSet.of(set, host);
+            HostKey.RunnerJvm runner = describe(buildDirectory.resolve(ModuleRun.GATE).resolve(raw), options, cpuSet,
+                prefix);
+            Map<String, String> recorded = new LinkedHashMap<>(HostFactors.recorded(host));
+            recorded.put("jvm.version", runner.version());
+            recorded.put("cpuSet", cpuSet.recorded());
+            return new Computed(HostKey.real(host, runner, options, project, cpuSet), recorded);
         }
 
         /// Starts the plugin's own runner in its describe mode, with the module's options, and reads its JVM.
@@ -154,12 +170,7 @@ public final class HostKeyMojo extends AbstractMojo {
                     throw new RunFailureException(prefix + "the runner could not describe its JVM (exit " + exit
                         + "); its output is in " + directory.resolve(RunnerFiles.RUNNER_LOG));
                 }
-                JsonNode runner = JSON.readTree(Files.readString(directory.resolve(RunnerFiles.RUNNER)));
-                List<String> collectors = new ArrayList<>();
-                runner.path("garbageCollectors").forEach(collector -> collectors.add(collector.asText()));
-                return new HostKey.RunnerJvm(runner.path("vendor").asText(HostKey.UNKNOWN),
-                    runner.path("version").asText(HostKey.UNKNOWN), runner.path("feature").asText(HostKey.UNKNOWN),
-                    collectors);
+                return HostKey.RunnerJvm.read(directory.resolve(RunnerFiles.RUNNER), prefix);
             } catch (final IOException e) {
                 throw new RunFailureException(prefix + "the runner could not describe its JVM: " + e, e);
             } catch (final InterruptedException e) {
