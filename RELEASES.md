@@ -33,6 +33,13 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 0.1.12 — 2026-11-20
+
+Commit `b0c7b20`. Full verify: 102 child projects, all as expected.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.12` (pom), `com.soliscode:soliscode-build-tools:0.1.12`, `com.soliscode:soliscode-architecture:0.1.12`, `com.soliscode:soliscode-performance-api:0.1.12` and `com.soliscode:soliscode-performance-maven-plugin:0.1.12` (maven-plugin).
+
+### Changes
 - **A new managed version (T-0031).** `org.hdrhistogram:HdrHistogram` 2.2.2 (`hdrhistogram.version`), for soliscode-test's performance library, which brings it to a child that uses the library at test scope. A library that names its own version of it removes it.
 
 ## 0.1.11 — 2026-11-19
