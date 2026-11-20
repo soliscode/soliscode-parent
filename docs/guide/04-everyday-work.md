@@ -185,8 +185,8 @@ The parent sets the version of each library below. Name them without a `<version
 | AssertJ (`org.assertj:assertj-core`) | 3.27.7 | test |
 | ArchUnit (`com.tngtech.archunit:archunit-junit5`, and `archunit`) | **Since 0.1.9:** 1.5.1 | test, for [rules of your own](03-gates/architecture.md#adding-rules-of-your-own) |
 | JMH (`org.openjdk.jmh:jmh-core`, and its annotation processor `jmh-generator-annprocess`) | **Since 0.1.10:** 1.37 | `jmh-core`: test, for [benchmarks](#benchmarks) (compile for benchmarks in main code); the processor goes on the compiler's processor path, not in your dependencies |
-| Jackson (`com.fasterxml.jackson.core:jackson-databind`) | **From the next release:** 2.23.0 | compile |
-| Maven's plugin API (`org.apache.maven:maven-plugin-api` and `maven-core`, and `org.apache.maven.plugin-tools:maven-plugin-annotations`) | **From the next release:** 3.10.1, and 3.16.0 for the annotations | provided, in a Maven plugin of your own; the parent also manages `maven-plugin-plugin` at 3.16.0, so name it without a version |
+| Jackson (`com.fasterxml.jackson.core:jackson-databind`) | **Since 0.1.11:** 2.23.0 | compile |
+| Maven's plugin API (`org.apache.maven:maven-plugin-api` and `maven-core`, and `org.apache.maven.plugin-tools:maven-plugin-annotations`) | **Since 0.1.11:** 3.10.1, and 3.16.0 for the annotations | provided, in a Maven plugin of your own; the parent also manages `maven-plugin-plugin` at 3.16.0, so name it without a version |
 
 A test library, such as soliscode-test, ships test code to its users, so it uses JUnit and OpenTest4J at compile scope.
 
@@ -196,7 +196,7 @@ Each of these is a [managed version](09-glossary.md#managed-version): one versio
 
 The parent does not manage the SolisCode libraries, since each is released on its own. Name each one you use with its version, as in the `soliscode-greeter` example above.
 
-**From the next release:** one exception: `com.soliscode:soliscode-performance-api`, the performance gate's API, which the parent manages at the parent's own version. Don't name a version for it: in a module with a `.performance` file, a version of your own fails the build.
+**Since 0.1.11:** one exception: `com.soliscode:soliscode-performance-api`, the performance gate's API, which the parent manages at the parent's own version. Don't name a version for it: in a module with a `.performance` file, a version of your own fails the build.
 
 In a library with several modules, the root POM manages its own modules at `${project.version}`, in its `<dependencyManagement>`, and the modules name each other without versions.
 
@@ -270,7 +270,7 @@ With `@{argLine}` in front, the same build ends with `All coverage checks have b
 
 **Since 0.1.10:** the parent manages [JMH](https://github.com/openjdk/jmh), the OpenJDK benchmark harness, and gives you a command that runs your benchmarks. A library on 0.1.9 or earlier has neither.
 
-**From the next release:** to gate your benchmarks against limits and a baseline, see [Performance](03-gates/performance.md).
+**Since 0.1.11:** to gate your benchmarks against limits and a baseline, see [Performance](03-gates/performance.md).
 
 A benchmark measures how fast your code is. You write it in `src/test/java`, beside your tests, and run it when you want numbers. The build never runs it: `mvn verify` checks the benchmark's code with Checkstyle, and leaves the measuring to you.
 

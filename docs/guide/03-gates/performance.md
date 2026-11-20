@@ -2,7 +2,7 @@
 
 This page helps you turn the performance gate on in a module, run it, read what it says, record a baseline, and add its check to your release.
 
-**From the next release:** the performance gate is new. A library on 0.1.10 or earlier does not have it.
+**Since 0.1.11:** the performance gate is new. A library on 0.1.10 or earlier does not have it.
 
 ## What it checks
 

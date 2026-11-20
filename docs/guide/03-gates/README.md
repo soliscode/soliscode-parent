@@ -23,11 +23,11 @@ Maven runs the gates at three points of the build. **Since 0.1.9:** a fourth, `p
 | `verify`, after the tests and the jar | [Javadoc](javadoc.md) | A module with main sources |
 | | [Coverage](coverage.md) | A module with `src/main/java` |
 | `verify`, on request | [Dependency check](dependency-check.md) | When you ask for it with `-P dependency-check` |
-| None: its own command, `mvn soliscode-performance:run` | **From the next release:** [Performance](performance.md), and its release check in your release script | A module with an empty `.performance` file |
+| None: its own command, `mvn soliscode-performance:run` | **Since 0.1.11:** [Performance](performance.md), and its release check in your release script | A module with an empty `.performance` file |
 
 So `mvn -B validate` is a quick way to run the enforcer, Checkstyle and the licence gate alone. In a library with several modules, where one module depends on another, `validate` alone can fail to resolve the sibling's jar; use `mvn -B compile` there ([Troubleshooting](../06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module) says why).
 
-A full build, `mvn -B verify`, runs every gate but the dependency check and (**from the next release**) the performance gate, which has its own command. Here is how each gate looks when it passes, from a library that passes them all (the `passing` [child project](../09-glossary.md#child-project)). This sample was built on `main` just before the 0.1.4 release, and shows what 0.1.4 prints: the `soliscode-…` executions and the `soliscode-guard…` lines (the gate guard) are both new in 0.1.4.
+A full build, `mvn -B verify`, runs every gate but the dependency check and (**since 0.1.11**) the performance gate, which has its own command. Here is how each gate looks when it passes, from a library that passes them all (the `passing` [child project](../09-glossary.md#child-project)). This sample was built on `main` just before the 0.1.4 release, and shows what 0.1.4 prints: the `soliscode-…` executions and the `soliscode-guard…` lines (the gate guard) are both new in 0.1.4.
 
 ```
 [INFO] --- enforcer:3.7.0:enforce (soliscode-enforcer) @ passing ---
@@ -77,7 +77,7 @@ Audit done.
 | [The enforcer](enforcer.md) | Java 25, Maven 3.9, dependency versions that agree, no class twice, no `system`-scope dependency, and the coverage setting | `Rule <n>: <rule> failed with message:` |
 | [Licences](licences.md) | Every dependency under an open-source licence, named in its POM | `License: '<name>' used by <n> dependencies:`, then `There are some forbidden licenses used` |
 | [Architecture](architecture.md) | **Since 0.1.9:** how the main code is put together: no package cycles, no standard streams or `java.util.logging`, no generic exceptions created, no field injection, no Joda-Time, no use of another package's `internal` package, no test code in main | `SolisCodeArchitectureTest.<rule>:<line> Architecture Violation [Priority: MEDIUM] - Rule '…' was violated (<n> times):`, or `… » IllegalState The architecture gate cannot check this module` |
-| [Performance](performance.md) | **From the next release:** the module's benchmarks, against their allocation bounds, factors, thresholds and the [baseline](../09-glossary.md#baseline) for your machine; run on its own command, and enforced at a release | `soliscode-performance: <module>: failed (<check>): …`, then `soliscode-performance: <module>: FAILED (<checks>)` |
+| [Performance](performance.md) | **Since 0.1.11:** the module's benchmarks, against their allocation bounds, factors, thresholds and the [baseline](../09-glossary.md#baseline) for your machine; run on its own command, and enforced at a release | `soliscode-performance: <module>: failed (<check>): …`, then `soliscode-performance: <module>: FAILED (<checks>)` |
 | [Dependency check](dependency-check.md) | Known vulnerabilities in your dependencies; advisory, on request | A report; a finding never fails the build |
 
 ## Why you cannot turn a gate off

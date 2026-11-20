@@ -4,7 +4,7 @@ This page helps you look up the words this guide uses.
 
 ## Baseline
 
-The results of an earlier run of the [performance gate](03-gates/performance.md), kept in a file under a module's `src/performance/baselines/`, one per [host key](#host-key), and committed. **From the next release:** the performance gate keeps baselines. A later run on the same kind of machine fails when it is worse than its baseline by more than the tolerance. A baseline is changed only on purpose, with approval. See [Performance](03-gates/performance.md#recording-a-baseline).
+The results of an earlier run of the [performance gate](03-gates/performance.md), kept in a file under a module's `src/performance/baselines/`, one per [host key](#host-key), and committed. **Since 0.1.11:** the performance gate keeps baselines. A later run on the same kind of machine fails when it is worse than its baseline by more than the tolerance. A baseline is changed only on purpose, with approval. See [Performance](03-gates/performance.md#recording-a-baseline).
 
 ## Build-tools
 
@@ -32,7 +32,7 @@ Checks the parent runs at `validate`, beside the gates, that fail the build when
 
 ## Host key
 
-**From the next release:** the name the [performance gate](03-gates/performance.md) gives a kind of machine, from its CPU, cores, memory, OS, JVM and garbage collector, such as `arm64-apple-m5-pro-18c-64g-macos-27-jdk25-g1-8671f04b`. A run is compared only with the [baseline](#baseline) of its own host key. `mvn soliscode-performance:host-key` prints yours.
+**Since 0.1.11:** the name the [performance gate](03-gates/performance.md) gives a kind of machine, from its CPU, cores, memory, OS, JVM and garbage collector, such as `arm64-apple-m5-pro-18c-64g-macos-27-jdk25-g1-8671f04b`. A run is compared only with the [baseline](#baseline) of its own host key. `mvn soliscode-performance:host-key` prints yours.
 
 ## Managed version
 
@@ -78,4 +78,4 @@ See [For maintainers of the parent](08-maintainers.md).
 
 ## Verify
 
-Maven's `verify` phase, the one that runs every gate but the dependency check and (from the next release) the performance gate: `mvn -B verify`. In your own library, a full verify is `mvn -B verify` from clean (after `mvn -B clean`, or as `mvn -B clean verify`), with none of the flags in [Ground rules](07-ground-rules.md). In the parent's own repository, the full verify is `scripts/verify.sh`, which builds everything from clean, runs every child project, and records the result for a release. See [Everyday work](04-everyday-work.md) and [For maintainers of the parent](08-maintainers.md).
+Maven's `verify` phase, the one that runs every gate but the dependency check and (since 0.1.11) the performance gate: `mvn -B verify`. In your own library, a full verify is `mvn -B verify` from clean (after `mvn -B clean`, or as `mvn -B clean verify`), with none of the flags in [Ground rules](07-ground-rules.md). In the parent's own repository, the full verify is `scripts/verify.sh`, which builds everything from clean, runs every child project, and records the result for a release. See [Everyday work](04-everyday-work.md) and [For maintainers of the parent](08-maintainers.md).

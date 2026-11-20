@@ -54,7 +54,7 @@ or keep the agent explicitly with `@{argLine}`:
 
 ## Don't turn a gate off
 
-Checkstyle, ErrorProne and NullAway, the coverage check, the licence gate and, **since 0.1.9**, the architecture gate (switched on by `src/main/java`) each run in a Maven profile that the parent switches on when your module has the files it checks (`src/main/java`, `src/test/java`, `.errorprone`, and, **from the next release**, `.performance`). Switching that profile off on the command line turns the gate off, and nothing in the parent can stop it. The enforcer and Javadoc run in every build, with no profile to switch off.
+Checkstyle, ErrorProne and NullAway, the coverage check, the licence gate and, **since 0.1.9**, the architecture gate (switched on by `src/main/java`) each run in a Maven profile that the parent switches on when your module has the files it checks (`src/main/java`, `src/test/java`, `.errorprone`, and, **since 0.1.11**, `.performance`). Switching that profile off on the command line turns the gate off, and nothing in the parent can stop it. The enforcer and Javadoc run in every build, with no profile to switch off.
 
 | Don't | What it turns off |
 |-------|-------------------|
@@ -63,7 +63,7 @@ Checkstyle, ErrorProne and NullAway, the coverage check, the licence gate and, *
 | `-P '!coverage'` | The coverage check |
 | `-P '!license-main'` or `-P '!license-test'` | The licence gate |
 | `-P '!architecture'` | **Since 0.1.9:** the architecture gate |
-| `-P '!performance'` | **From the next release:** the [performance gate](03-gates/performance.md), in a module with `.performance` |
+| `-P '!performance'` | **Since 0.1.11:** the [performance gate](03-gates/performance.md), in a module with `.performance` |
 | `-Xep:<Check>:OFF`, `-Xep:<Check>:WARN` or `-XepAllErrorsAsWarnings` in a compiler argument, or `-nowarn` | One ErrorProne check, or all of them, demoted or off; `-nowarn` hides every ErrorProne warning. **Since 0.1.4:** the build refuses them. |
 | `-Denforcer.rules=…` | **Since 0.1.4:** nothing, and the build refuses it. On 0.1.3 and earlier it replaced the enforcer's rules with your own list. |
 
@@ -73,7 +73,7 @@ Putting any of these in `MAVEN_OPTS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` or `J
 
 ## Don't change a performance baseline without approval
 
-**From the next release:** a [baseline](09-glossary.md#baseline) of the [performance gate](03-gates/performance.md) decides what counts as a regression. Record, update, accept or remove one, with `mvn soliscode-performance:baseline` or any other way (an edit, `git rm`, `git checkout`), only with approval, and review the change before you commit it. If you work with Claude Code, the plugin's approval hook asks you before a `baseline` command, an edit of a file under `src/performance/baselines/`, or a shell command that writes to that directory by name; it does not see every command that could change one, and the rule holds for those too.
+**Since 0.1.11:** a [baseline](09-glossary.md#baseline) of the [performance gate](03-gates/performance.md) decides what counts as a regression. Record, update, accept or remove one, with `mvn soliscode-performance:baseline` or any other way (an edit, `git rm`, `git checkout`), only with approval, and review the change before you commit it. If you work with Claude Code, the plugin's approval hook asks you before a `baseline` command, an edit of a file under `src/performance/baselines/`, or a shell command that writes to that directory by name; it does not see every command that could change one, and the rule holds for those too.
 
 ## Don't narrow what a gate checks
 

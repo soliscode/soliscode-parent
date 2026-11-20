@@ -37,7 +37,7 @@ ls ~/.m2/repository/com/soliscode/soliscode-parent/
 maven-metadata-local.xml
 ```
 
-This listing is from before 0.1.3 was made. If `0.1.10` is missing: a release is installed only on the machine where it was made. You, or the parent's maintainer, can install it on yours ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
+This listing is from before 0.1.3 was made. If `0.1.11` is missing: a release is installed only on the machine where it was made. You, or the parent's maintainer, can install it on yours ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
 
 ## What your library adds
 
@@ -57,7 +57,7 @@ In `pom.xml`:
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.10</version>
+    <version>0.1.11</version>
     <relativePath/>
   </parent>
 
@@ -80,7 +80,7 @@ In `pom.xml`:
 </project>
 ```
 
-- **`<version>0.1.10</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it.
+- **`<version>0.1.11</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it.
 - **The empty `<relativePath/>`** tells Maven to take the parent from your local repository. Without it, Maven looks in `../pom.xml` first, and warns when the POM there is not the parent.
 - **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), `0.1-SNAPSHOT`, and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
 
@@ -338,7 +338,7 @@ The root `pom.xml`, with the parent, the library's own `revision`, and its own m
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.10</version>
+    <version>0.1.11</version>
     <relativePath/>
   </parent>
 
