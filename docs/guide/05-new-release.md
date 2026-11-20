@@ -11,7 +11,7 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    <parent>
      <groupId>com.soliscode</groupId>
      <artifactId>soliscode-parent</artifactId>
-     <version>0.1.11</version>
+     <version>0.1.12</version>
      <relativePath/>
    </parent>
    ```
@@ -41,6 +41,8 @@ Moving from 0.1.8 to 0.1.9: a library adds nothing, but three gates check more, 
 Moving from 0.1.9 to 0.1.10: a library adds nothing. If it set its own JMH version, it removes it from its properties, its `jmh-core` dependency and the processor's path: a `jmh.version` property of its own would replace the parent's, so it would not get the managed version, and nothing would fail to tell it ([Javadoc](03-gates/javadoc.md#jmh-benchmarks)). If it names its own version of `exec-maven-plugin`, it removes that too: the parent manages the plugin now, and the benchmark command is tested with the parent's version; check that the library's own exec executions still work on it. Benchmarks can live in the test sources, run by their own command ([Benchmarks](04-everyday-work.md#benchmarks)).
 
 Moving from 0.1.10 to 0.1.11: a library adds nothing. 0.1.11 is the first release with the [performance gate](03-gates/performance.md), which a module turns on with an empty `.performance` file; a library that turns it on also adds the release check to its release script, and, with Claude Code, two entries to its approval list (that page says how). If the library names its own version of `jackson-databind`, `maven-plugin-api`, `maven-core`, `maven-plugin-annotations` or `maven-plugin-plugin`, it removes it: the parent manages them now ([Everyday work](04-everyday-work.md)).
+
+Moving from 0.1.11 to 0.1.12: a library adds nothing. The parent manages HdrHistogram 2.2.2 now; a library that names its own version of `org.hdrhistogram:HdrHistogram` removes it ([Everyday work](04-everyday-work.md)).
 
 ## Reading RELEASES.md
 
@@ -101,7 +103,7 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 
 ## A release, not 0.1-SNAPSHOT
 
-Use a release, such as `0.1.11`, in your `<parent>`.
+Use a release, such as `0.1.12`, in your `<parent>`.
 
 `0.1-SNAPSHOT` is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
 
