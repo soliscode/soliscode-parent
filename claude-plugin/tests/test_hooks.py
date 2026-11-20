@@ -147,6 +147,145 @@ class ApprovalFlags(unittest.TestCase):
     def test_open_quote_is_matched_as_written(self):
         self.assertAsks("mvn -Dcheckstyle.skip verify 'unclosed", "checkstyle.skip")
 
+    def test_baseline_goal_asks(self):
+        for command in [
+            "mvn -B soliscode-performance:baseline -Dsoliscode.performance.baseline=record",
+            "mvn -B -pl bench soliscode-performance:baseline -Dsoliscode.performance.baseline=remove",
+            "mvn com.soliscode:soliscode-performance-maven-plugin:baseline",
+            "mvn com.soliscode:soliscode-performance-maven-plugin:0.1.11:baseline",
+            "mvn soliscode-performance:baseline@x -Dsoliscode.performance.baseline=update",
+            "mvn com.soliscode:soliscode-performance-maven-plugin:0.1.11:baseline@x",
+            "cd lib && ./mvnw soliscode-performance:baseline",
+            "bash -c 'mvn soliscode-performance:baseline'",
+            "echo mvn soliscode-performance:baseline",  # a part with a word naming Maven runs it, for the hook
+        ]:
+            with self.subTest(command=command):
+                self.assertAsks(command, "baseline goal")
+
+    def test_performance_profile_asks(self):
+        self.assertAsks("mvn -P '!performance' soliscode-performance:run", "!performance")
+        self.assertAsks("mvn -P -performance verify", "-performance")
+        self.assertAsks("mvn -Pfoo,!performance verify", "!performance")
+
+    def test_other_performance_goals_pass(self):
+        for command in [
+            "mvn -B soliscode-performance:run",
+            "mvn -B -pl bench -am soliscode-performance:compare -Dsoliscode.performance.configurations=a,b",
+            "mvn -B soliscode-performance:host-key",
+            "mvn -B soliscode-performance:release-check",
+            "mvn -B soliscode-performance:baselines",
+            "mvn -B -P performance verify",
+            "echo soliscode-performance:baseline",
+            "grep -rn 'soliscode-performance:baseline' docs",
+        ]:
+            with self.subTest(command=command):
+                self.assertPasses(command)
+
+    def test_shell_writes_to_a_baseline_ask(self):
+        for command in [
+            "git rm bench/src/performance/baselines/host.json",
+            "git -C bench checkout -- src/performance/baselines/host.json",
+            "git restore src/performance/baselines",
+            "rm -f src/performance/baselines/host.json",
+            "mv src/performance/baselines/a.json /tmp/a.json",
+            "cp /tmp/a.json bench/src/performance/baselines/a.json",
+            "sed -i '' 's/100/131/' src/performance/baselines/a.json",
+            "sed -Ei 's/1/2/' src/performance/baselines/a.json",
+            "sed --in-place 's/1/2/' src/performance/baselines/a.json",
+            "perl -pi -e 's/1/2/' src/performance/baselines/a.json",
+            "echo {} > src/performance/baselines/a.json",
+            "echo {} >>src/performance/baselines/a.json",
+            "jq . x.json > src/Performance/Baselines/a.json",
+            "find src/performance/baselines -name '*.json' -delete",
+            "find src/performance/baselines -name '*.json' | xargs rm",
+            "ls src/performance/baselines/*.json | sh -c 'xargs rm'",
+            "xargs -a list rm src/performance/baselines/a.json",
+            "X=1 rm src/performance/baselines/a.json",
+            "/bin/rm src/performance/baselines/a.json",
+            "cp src/performance/baselines/a.json /tmp/a.json",  # any word naming the directory, a source too
+            "sudo rm src/performance/baselines/a.json",
+            "env -i PATH=/bin rm src/performance/baselines/a.json",
+            "timeout 10 rm src/performance/baselines/a.json",
+            "nice -n 10 rm src/performance/baselines/a.json",
+            "rm $(ls src/performance/baselines/*.json)",
+            "rm -f $(find src/performance/baselines -name '*.json')",
+            "cp x.json \"$(git rev-parse --show-toplevel)/src/performance/baselines/a.json\"",
+            "echo x>src/performance/baselines/a.json",
+            "jq . a.json>src/performance/baselines/a.json",
+            "echo x &> src/performance/baselines/a.json",
+            "echo x >| src/performance/baselines/a.json",
+            "sudo -u root rm src/performance/baselines/a.json",
+            "env -u FOO rm src/performance/baselines/a.json",
+            "timeout -s KILL 10 rm src/performance/baselines/a.json",
+            "find . -path '*src/performance/baselines*' -delete",
+            "sudo --user root rm src/performance/baselines/a.json",
+            "env --unset FOO rm src/performance/baselines/a.json",
+            "timeout --signal KILL 10 rm src/performance/baselines/a.json",
+            "{ rm src/performance/baselines/a.json; }",
+            "! rm src/performance/baselines/a.json",
+            "2>/tmp/log rm src/performance/baselines/a.json",
+            "> /tmp/log git restore src/performance/baselines/a.json",
+            "</dev/null rm src/performance/baselines/a.json",
+        ]:
+            with self.subTest(command=command):
+                self.assertAsks(command, "src/performance/baselines/")
+
+    def test_shell_reads_of_a_baseline_pass(self):
+        for command in [
+            "cat src/performance/baselines/a.json",
+            "git diff -- src/performance/baselines/",
+            "git -C bench log --oneline -- src/performance/baselines",
+            "git add bench/src/performance/baselines/a.json",
+            "find src/performance/baselines -name '*.json'",
+            "ls src/performance/baselines 2>/dev/null",
+            "grep -rn score src/performance/baselines 2>&1 | head",
+            "jq . src/performance/baselines/a.json > /tmp/a.json",
+            "sed -n 1,5p src/performance/baselines/a.json",
+            "perl -MList::Util=sum -ne 'print' src/performance/baselines/a.json",
+            "perl -Ilib -ne 'print' src/performance/baselines/a.json",
+            "rm -f src/performance/thresholds.json",
+            "git commit -m \"$(cat <<'EOF'\nT-0030: ask before an edit of src/performance/baselines/ (D-8).\n\n"
+            "Co-Authored-By: x\nEOF\n)\"",
+        ]:
+            with self.subTest(command=command):
+                self.assertPasses(command)
+
+    def edit(self, tool: str, path: str, key: str = "file_path"):
+        r = run("approval-flags.py", {"tool_name": tool, "tool_input": {key: path}})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)["hookSpecificOutput"] if r.stdout.strip() else None
+
+    def test_edit_of_a_baseline_asks(self):
+        for tool, path, key in [
+            ("Edit", "/repo/bench/src/performance/baselines/host.json", "file_path"),
+            ("Write", "src/performance/baselines/host.json", "file_path"),
+            ("MultiEdit", "/repo/src/performance/baselines/new.json", "file_path"),
+            ("NotebookEdit", "/repo/src/performance/baselines/n.ipynb", "notebook_path"),
+            ("Edit", "/repo/Src/Performance/Baselines/host.json", "file_path"),
+        ]:
+            with self.subTest(tool=tool, path=path):
+                out = self.edit(tool, path, key)
+                self.assertIsNotNone(out)
+                self.assertEqual(out["permissionDecision"], "ask")
+                self.assertIn("src/performance/baselines/", out["permissionDecisionReason"])
+
+    def test_edit_beside_a_baseline_passes(self):
+        for path in [
+            "/repo/src/performance/thresholds.json",
+            "/repo/src/test/java/com/example/baselines/Bench.java",
+            "/repo/src/performance/baselines.md",
+            "/repo/pom.xml",
+        ]:
+            with self.subTest(path=path):
+                self.assertIsNone(self.edit("Edit", path))
+
+    def test_bad_edit_event_passes(self):
+        for event in [{"tool_name": "Edit"}, {"tool_name": "Edit", "tool_input": "x"}, [1],
+                      {"tool_name": ["Edit"], "tool_input": {}}]:
+            with self.subTest(event=event):
+                r = run("approval-flags.py", event)
+                self.assertEqual((r.returncode, r.stdout), (0, ""))
+
 
 class GuardMavenSettings(unittest.TestCase):
     def code(self, command: str) -> int:
@@ -598,6 +737,8 @@ class Components(unittest.TestCase):
         for name in ("session-start.py", "protect-generated.py", "guard-maven-settings.py", "approval-flags.py"):
             self.assertTrue(any(name in c for c in commands), name)
             self.assertTrue(os.path.exists(os.path.join(HOOKS, name)), name)
+        edits = [h["command"] for e in hooks["PreToolUse"] if "Edit" in e["matcher"] for h in e["hooks"]]
+        self.assertTrue(any("approval-flags.py" in c for c in edits), "the approval hook on edits (#30)")
 
 
 if __name__ == "__main__":

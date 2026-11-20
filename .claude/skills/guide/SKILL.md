@@ -15,7 +15,7 @@ description: Write or update the user guide under docs/guide/ — the Markdown g
 | `01-what-the-parent-gives-you.md` | 1. What the parent gives you |
 | `02-getting-started.md` | 2. Getting started |
 | `03-gates/README.md` | 3. The gates: the overview, linking one page per gate |
-| `03-gates/<gate>.md` | `checkstyle`, `javadoc`, `errorprone-nullaway`, `coverage`, `enforcer`, `licences`, `dependency-check` |
+| `03-gates/<gate>.md` | `checkstyle`, `javadoc`, `errorprone-nullaway`, `coverage`, `enforcer`, `licences`, `architecture`, `performance`, `dependency-check` |
 | `04-everyday-work.md` | 4. Everyday work |
 | `05-new-release.md` | 5. Moving to a new release |
 | `06-troubleshooting.md` | 6. Troubleshooting |

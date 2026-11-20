@@ -46,4 +46,4 @@ Never print, change or remove `~/.m2/settings.xml`: it holds credentials, and Ma
 
 ## The approval hook
 
-The plugin's `approval-flags.py` hook asks the user, through the permission prompt, before a command that uses what the project's `CLAUDE.md` says needs their approval (a skip switch, a property that narrows or lowers a gate, a gate's profile turned off). The user's answer is the approval, for that command only. Don't route around a prompt: a command the hook cannot see into is still under the rule.
+The plugin's `approval-flags.py` hook asks the user, through the permission prompt, before a command that uses what the project's `CLAUDE.md` says needs their approval (a skip switch, a property that narrows or lowers a gate, a gate's profile turned off, the performance gate's `baseline` goal), and before an edit or a shell command that changes a performance baseline under `src/performance/baselines/`. The user's answer is the approval, for that command only. Don't route around a prompt: a command the hook cannot see into is still under the rule.

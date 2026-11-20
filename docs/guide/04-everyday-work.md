@@ -270,6 +270,8 @@ With `@{argLine}` in front, the same build ends with `All coverage checks have b
 
 **Since 0.1.10:** the parent manages [JMH](https://github.com/openjdk/jmh), the OpenJDK benchmark harness, and gives you a command that runs your benchmarks. A library on 0.1.9 or earlier has neither.
 
+**From the next release:** to gate your benchmarks against limits and a baseline, see [Performance](03-gates/performance.md).
+
 A benchmark measures how fast your code is. You write it in `src/test/java`, beside your tests, and run it when you want numbers. The build never runs it: `mvn verify` checks the benchmark's code with Checkstyle, and leaves the measuring to you.
 
 ### Writing one

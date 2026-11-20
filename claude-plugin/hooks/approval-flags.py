@@ -2,8 +2,10 @@
 
 CLAUDE.md lists what is never used without the user's approval in the current session: a skip
 switch, a property that narrows or lowers a gate, a gate's profile turned off, an ErrorProne option
-that demotes a check, a property passed to Maven through the JVM's options. This hook spots those in a
-command that runs Maven or the project's scripts and returns "ask", so that Claude Code's permission
+that demotes a check, a property passed to Maven through the JVM's options, and since #30 the performance
+gate's baselines (its `baseline` goal, an edit under src/performance/baselines/, a shell command that writes
+there). This hook spots those in a command that runs Maven or the project's scripts, in an edit, or in a
+command that writes to a baseline, and returns "ask", so that Claude Code's permission
 prompt puts the command, and the rule, to the user; their answer is the approval, for that command
 only. It refuses nothing itself (the user's decision on soliscode/soliscode-parent#13), and the list
 in CLAUDE.md still holds where the hook cannot see (a command built from a variable, say).
@@ -47,15 +49,41 @@ IN_VERIFY = {
 }
 GATE_PROFILES = {
     "error-prone", "checkstyle-main", "checkstyle-test", "coverage", "license-main", "license-test", "architecture",
+    "performance",
 }
 JVM_OPTIONS = ("MAVEN_OPTS", "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS")
 DEMOTE = re.compile(r"-XepAllErrorsAsWarnings|-XepDisableAllChecks|-Xep:[\w.]+:(?:WARN|OFF)\b")
 RUNS_BUILD = re.compile(r"(?:^|/)(?:mvn|mvnw|mvnd|mvnDebug|verify\.sh|release\.sh)$")
 # Parts of a command checked on their own: lines, lists and pipes, and subshells and command
 # substitutions, whose brackets would otherwise stick to the words beside them.
-SEPARATORS = re.compile(r"\n|;|&&|\|\||\||\$\(|[()`]")
+SEPARATORS = re.compile(r"\n|;|&&|\|\||(?<!>)\||\$\(|[()`]")
 SHELLS = {"bash", "sh", "zsh"}
 ZERO_FORKS = re.compile(r"0(?:\.0+)?C?")
+# The performance gate's baseline goal, by its prefix or full coordinates, with or without a version and an
+# execution id (design.md in soliscode-parent, section 12.7).
+BASELINE_GOAL = re.compile(
+    r"(?:soliscode-performance|com\.soliscode:soliscode-performance-maven-plugin(?::[^:@\s]+)?):baseline(?:@\S*)?")
+BASELINE_GOAL_REASON = "the baseline goal records, updates, accepts or removes a performance baseline"
+# A baseline's directory, in any case: macOS's default file system ignores case.
+BASELINES = re.compile(r"(?:^|[/*])src/performance/baselines(?:/|$|\*)", re.IGNORECASE)
+BASELINE_FILE = re.compile(r"(?:^|/)src/performance/baselines/", re.IGNORECASE)
+EDITS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+# The shell's writers of a path they name, and git's, find's and a pipeline's (section 12.7).
+WRITERS = {"rm", "rmdir", "mv", "cp", "ln", "tee", "touch", "truncate", "dd", "install", "rsync", "unlink", "xargs",
+           "parallel"}
+WRAPPERS = {"sudo", "command", "builtin", "exec", "nohup", "time", "nice"}
+IN_PLACE = {"sed", "perl"}
+GIT_WRITERS = {"rm", "mv", "checkout", "restore", "reset", "stash", "clean", "apply"}
+FIND_WRITERS = {"-delete", "-exec", "-execdir", "-ok", "-okdir"}
+PIPED = {"xargs", "parallel"} | SHELLS
+REDIRECT = re.compile(r">>?\|?&?(.*)$")  # anywhere in a word: x>file, 2>file, &>file, >|file
+# Wrappers' options that take an argument, so that it is not read as the program.
+WRAPPER_ARGS = {"sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "--user", "--group", "--chdir"},
+                "env": {"-u", "-C", "-S", "--unset", "--chdir", "--split-string"},
+                "timeout": {"-s", "-k", "--signal", "--kill-after"}, "nice": {"-n", "--adjustment"}}
+# A command's segments, split only where one command ends: a writer's substitutions stay its own words.
+COMMANDS = re.compile(r"\n|;|&&|\|\||(?<!>)\|")
+BASELINE_SHELL_REASON = "this command writes under src/performance/baselines/, which changes a performance baseline"
 
 
 def words(part: str) -> list[str]:
@@ -98,6 +126,94 @@ def profiles(ws: list[str]) -> list[str]:
     return found
 
 
+def names_baselines(word: str) -> bool:
+    return bool(BASELINES.search(word))
+
+
+def program(ws: list[str]) -> tuple[str, list[str]]:
+    """The part's program, by its base name, past NAME=value words and wrappers (sudo, env, timeout <n>, and
+    their options), and the words after it."""
+    wrapper = ""
+    i = 0
+    while i < len(ws):
+        name = os.path.basename(ws[i])
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", ws[i]) or ws[i] in ("{", "!"):
+            i += 1
+        elif re.fullmatch(r"\d*>>?\|?&?.*|&>>?.*|\d*<.*", ws[i]):  # a leading redirection, checked apart
+            i += 2 if re.fullmatch(r"\d*>>?\|?&?|&>>?|\d*<", ws[i]) else 1
+        elif wrapper and ws[i] in WRAPPER_ARGS.get(wrapper, ()):
+            i += 2
+        elif wrapper and re.fullmatch(r"-.*|\d+(?:\.\d+)?[smhd]?", ws[i]):
+            i += 1
+        elif name in WRAPPERS or name in ("env", "timeout"):
+            wrapper = name
+            i += 1
+        else:
+            return name, ws[i + 1:]
+    return "", []
+
+
+def git_subcommand(args: list[str]) -> str:
+    i = 0
+    while i < len(args):
+        if args[i] in ("-C", "-c"):
+            i += 2
+        elif args[i].startswith("-"):
+            i += 1
+        else:
+            return args[i]
+    return ""
+
+
+def redirects_to_baselines(ws: list[str]) -> bool:
+    for i, w in enumerate(ws):
+        m = REDIRECT.search(w)
+        if not m:
+            continue
+        target = m.group(1) or (ws[i + 1] if i + 1 < len(ws) else "")
+        if names_baselines(target):
+            return True
+    return False
+
+
+def writes_baselines(ws: list[str]) -> bool:
+    """Whether a part of a command writes to a path under src/performance/baselines that it names."""
+    if redirects_to_baselines(ws):
+        return True
+    if not any(names_baselines(w) for w in ws):
+        return False
+    name, args = program(ws)
+    if name in WRITERS:
+        return True
+    if name in IN_PLACE:
+        return any(re.fullmatch(r"-[A-Za-z]*i\S*", a) and not a.startswith(("-M", "-I")) or a.startswith("--in-place")
+                   for a in args)
+    if name == "git":
+        return git_subcommand(args) in GIT_WRITERS
+    if name == "find":
+        return any(a in FIND_WRITERS for a in args)
+    return False
+
+
+def pipes_baselines(command: str) -> bool:
+    """Whether a pipeline hands what a part naming the baselines lists to xargs, parallel or a shell."""
+    for line in re.split(r"\n|;|&&|\|\|", command):
+        named = False
+        for part in re.split(r"(?<!>)\|", line):
+            ws = words(part)
+            if named and program(ws)[0] in PIPED:
+                return True
+            named = named or any(names_baselines(w) for w in ws)
+    return False
+
+
+def edit_reasons(tool_input: dict) -> list[str]:
+    path = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
+    if isinstance(path, str) and BASELINE_FILE.search(path):
+        return ["an edit under src/performance/baselines/ changes a performance baseline"]
+    return []
+
+
 def reasons(command: str) -> list[str]:
     found = []
     command = command.replace("\\\n", " ")  # a continued line is one command
@@ -108,10 +224,14 @@ def reasons(command: str) -> list[str]:
         flag = whole[i + 1]
         if os.path.basename(w) in SHELLS and re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", flag):  # -c, -lc, -ec
             found += reasons(whole[i + 2])
+    if pipes_baselines(command) or any(writes_baselines(words(c)) for c in COMMANDS.split(command)):
+        found.append(BASELINE_SHELL_REASON)
     for part in SEPARATORS.split(command):
         ws = words(part)
         if not ws:
             continue
+        if writes_baselines(ws):
+            found.append(BASELINE_SHELL_REASON)
         for w in ws:
             name, eq, value = w.partition("=")
             if eq and name in JVM_OPTIONS and "-D" in value:
@@ -134,6 +254,8 @@ def reasons(command: str) -> list[str]:
         for w in ws:
             if DEMOTE.search(w):
                 found.append(f"{DEMOTE.search(w).group(0)} turns an ErrorProne check off or demotes it")
+            if BASELINE_GOAL.fullmatch(w):
+                found.append(BASELINE_GOAL_REASON)
     return list(dict.fromkeys(found))
 
 
@@ -142,11 +264,18 @@ def main() -> None:
         event = json.load(sys.stdin)
     except ValueError:
         sys.exit(0)  # never block on a malformed event
-    command = (event.get("tool_input") or {}).get("command") or ""
-    found = reasons(command)
+    tool_input = event.get("tool_input") if isinstance(event, dict) else None
+    if not isinstance(tool_input, dict):
+        sys.exit(0)  # never block on an event it cannot read
+    tool_name = event.get("tool_name")
+    if isinstance(tool_name, str) and tool_name in EDITS:
+        found = edit_reasons(tool_input)
+    else:
+        command = tool_input.get("command") or ""
+        found = reasons(command) if isinstance(command, str) else []
     if not found:
         sys.exit(0)
-    reason = ("This command uses what CLAUDE.md says needs the user's approval in this session: "
+    reason = ("This call uses what CLAUDE.md says needs the user's approval in this session: "
               + "; ".join(found) + ". Approve it only if you mean to.")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
                                              "permissionDecision": "ask",
