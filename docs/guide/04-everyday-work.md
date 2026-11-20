@@ -187,8 +187,9 @@ The parent sets the version of each library below. Name them without a `<version
 | JMH (`org.openjdk.jmh:jmh-core`, and its annotation processor `jmh-generator-annprocess`) | **Since 0.1.10:** 1.37 | `jmh-core`: test, for [benchmarks](#benchmarks) (compile for benchmarks in main code); the processor goes on the compiler's processor path, not in your dependencies |
 | Jackson (`com.fasterxml.jackson.core:jackson-databind`) | **Since 0.1.11:** 2.23.0 | compile |
 | Maven's plugin API (`org.apache.maven:maven-plugin-api` and `maven-core`, and `org.apache.maven.plugin-tools:maven-plugin-annotations`) | **Since 0.1.11:** 3.10.1, and 3.16.0 for the annotations | provided, in a Maven plugin of your own; the parent also manages `maven-plugin-plugin` at 3.16.0, so name it without a version |
+| HdrHistogram (`org.hdrhistogram:HdrHistogram`) | **From the next release:** 2.2.2 | test, or compile in a test library |
 
-A test library, such as soliscode-test, ships test code to its users, so it uses JUnit and OpenTest4J at compile scope.
+A test library, such as soliscode-test, ships test code to its users, so it uses JUnit and OpenTest4J at compile scope. **From the next release:** a test library with performance support uses HdrHistogram at compile scope too.
 
 Each of these is a [managed version](09-glossary.md#managed-version): one version for every SolisCode library, changed in one place. A version of your own would split them apart.
 

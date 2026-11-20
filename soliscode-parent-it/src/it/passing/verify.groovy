@@ -17,9 +17,13 @@ assert log.contains('--- license:2.6.0:add-third-party (soliscode-license) @ pas
 def thirdParty = new File(basedir, 'target/generated-sources/license/THIRD-PARTY.txt')
 assert thirdParty.exists() : 'the licence gate wrote no THIRD-PARTY.txt'
 ['org.junit.jupiter:junit-jupiter-api:', 'org.apache.commons:commons-lang3:', 'org.apache.commons:commons-math3:',
- 'one.util:streamex:', 'org.jspecify:jspecify:', 'org.assertj:assertj-core:', 'org.opentest4j:opentest4j:'].each {
+ 'one.util:streamex:', 'org.jspecify:jspecify:', 'org.assertj:assertj-core:', 'org.opentest4j:opentest4j:',
+ 'org.hdrhistogram:HdrHistogram:'].each {
   assert thirdParty.text.contains(it) : "the licence gate did not check $it"
 }
+// HdrHistogram's POM names CC0 and BSD-2-Clause; the gate allows it on BSD-2-Clause, which its line lists (#31)
+def hdrHistogram = thirdParty.readLines().find { it.contains('(org.hdrhistogram:HdrHistogram:') }
+assert hdrHistogram?.contains('(BSD-2-Clause)') : "HdrHistogram was not listed under BSD-2-Clause: $hdrHistogram"
 assert !new File(basedir, 'target/classes/THIRD-PARTY.txt').exists() : 'THIRD-PARTY.txt went into the jar'
 
 // The site's Javadoc uses the stylesheet unpacked from soliscode-build-tools, not javadoc's own.

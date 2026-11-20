@@ -33,6 +33,8 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **A new managed version (T-0031).** `org.hdrhistogram:HdrHistogram` 2.2.2 (`hdrhistogram.version`), for soliscode-test's performance library, which brings it to a child that uses the library at test scope. A library that names its own version of it removes it.
+
 ## 0.1.11 — 2026-11-19
 
 Commit `46822c2`. Full verify: 102 child projects, all as expected.

@@ -60,5 +60,11 @@
       <artifactId>opentest4j</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- Added in #31: HdrHistogram, whose POM names two licences, CC0 and BSD-2-Clause (design.md, section 16) -->
+    <dependency>
+      <groupId>org.hdrhistogram</groupId>
+      <artifactId>HdrHistogram</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 </project>

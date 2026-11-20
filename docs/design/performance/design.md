@@ -580,7 +580,7 @@ Each version is a property of the parent; #24 takes the current release on Maven
 | Dependency | Licence | Scope, and who uses it |
 |------------|---------|------------------------|
 | JMH, `org.openjdk.jmh:jmh-core` and `jmh-generator-annprocess` (#20) | GPL-2.0 with the Classpath exception (`GPL-2.0-only` by `license-merges.txt`, #8) | the API jar, compile; a child, test, through the profile's API dependency and #20's processor |
-| HdrHistogram, `org.hdrhistogram:HdrHistogram` 2.2.2 | CC0 1.0 or BSD-2-Clause, its POM naming both; #24 checks the licence gate maps the names, and adds a merge if not | soliscode-test, compile; a child that uses the library, test |
+| HdrHistogram, `org.hdrhistogram:HdrHistogram` 2.2.2 (Built, #31: `hdrhistogram.version`) | CC0 1.0 or BSD-2-Clause, its POM naming both; the licence gate allows it on `BSD-2-Clause` with no merge, as `passing` checks (#31) | soliscode-test, compile; a child that uses the library, test |
 | Jackson, `com.fasterxml.jackson.core:jackson-databind` 2.x (with `jackson-core` and `jackson-annotations`) | Apache 2.0 | the plugin, compile: on the plugin's class path in Maven, never on a child's |
 | `org.apache.maven:maven-plugin-api`, `maven-core`, `org.apache.maven.plugin-tools:maven-plugin-annotations`; `maven-plugin-plugin` | Apache 2.0 | this project's plugin module only, `provided`; the plugin plugin in this project's build |
 
