@@ -33,6 +33,13 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 0.1.13 — 2026-11-21
+
+Commit `0f2eea4`. Full verify: 104 child projects, all as expected, the performance-* ones included.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.13` (pom), `com.soliscode:soliscode-build-tools:0.1.13`, `com.soliscode:soliscode-architecture:0.1.13`, `com.soliscode:soliscode-performance-api:0.1.13` and `com.soliscode:soliscode-performance-maven-plugin:0.1.13` (maven-plugin).
+
+### Changes
 - **A new Checkstyle rule: every Java file starts with a copyright header (T-0032).** In main and test sources, each `.java` file must begin with a block comment of one or more `Copyright <year> <holder>` lines and an `SPDX-License-Identifier: <id>` line, any holder and any id:
 
   ```java
