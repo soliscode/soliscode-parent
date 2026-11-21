@@ -1,3 +1,5 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
 """Check every relative link in the user guide.
 
 Run from the repository root:

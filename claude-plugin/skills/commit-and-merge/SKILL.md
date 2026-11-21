@@ -16,12 +16,17 @@ Run this only on the user's explicit "commit and merge" for the task on the curr
 
    ```bash
    git checkout main && git pull --ff-only
+   # The CLA check, on a current main, before the squash; --merge-request <M> for a branch fetched from merge
+   # request !M (git fetch origin merge-requests/<M>/head:T-####-<slug>). Stop unless it exits 0.
+   python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/commit-and-merge/scripts/check_cla.py" [--merge-request <M>] main T-####-<slug>
    git merge --squash T-####-<slug>
-   git commit -m "T-####: <summary> (squash of T-####-<slug>)" -m "Closes #N" -m "Co-Authored-By: <the session's trailer>"
+   git commit -m "T-####: <summary> (squash of T-####-<slug>)" -m "<the check's CLA: lines and quotes, if any>" -m "Closes #N" -m "<the check's Co-Authored-By: trailers, if any, and the session's>"
    git push origin main
    ```
 
+   **The CLA check.** A project without `CLA-SIGNATURES.md` on `main` takes no CLA, and the check passes (exit 0). Exit 1 is a failure: stop and report it. Exit 2 is a list for the maintainer to confirm in person: put it to the user (AskUserQuestion), with the merge request's author from `glab mr view <M>` for a merge request, and only on their word run the check again with `--confirmed` added. On a pass, the check prints lines for the squash commit's message: put the `CLA:` lines and quotes after the body, and its `Co-Authored-By:` trailers with the session's in the last paragraph. If `git merge --squash` reports a conflict in `CLA.md` or `CLA-SIGNATURES.md`, stop and ask the user; the branch is brought up to date and checked again first.
+
    Only `main` is pushed; the task branch stays local (squashed branches are not merged in git's sense, so delete one only when the user asks).
-4. **Close out the issue** and its child tasks. The push closes #N, and each child, through `Closes`; confirm each with `glab issue view N` (`state: closed`), and close it with `glab issue close N` if not. Remove the `workflow::` label from each, whichever it has: `glab issue update N --unlabel workflow::planned,workflow::in-progress,workflow::blocked`.
+4. **Close out the issue** and its child tasks. The push closes #N, and each child, through `Closes`; confirm each with `glab issue view N` (`state: closed`), and close it with `glab issue close N` if not. Remove the `workflow::` label from each, whichever it has: `glab issue update N --unlabel workflow::planned,workflow::in-progress,workflow::blocked`. For a branch fetched from merge request `!M`, which GitLab does not see as merged, add a note naming the squash commit and close it: `glab mr note <M> -m "Merged as <hash> on main."`, then `glab mr close <M>`.
 5. **Reconcile**: for each `workflow::blocked` issue whose blockers are all closed now, swap to `workflow::planned` and mark the line `— cleared YYYY-MM-DD` (`soliscode:gitlab-task`).
 6. **Report**: the squash commit's hash, that `main` is pushed, the issue closed, any task unblocked, and a one-line recommendation to clear the context before the next task (the shared rules, "Context").

@@ -28,7 +28,7 @@ From a library with a protected method that has no comment (the `javadoc-finding
 ```
 [INFO] --- javadoc:3.12.0:javadoc-no-fork (javadoc) @ javadoc-finding ---
 [WARNING] Javadoc Warnings
-[WARNING] …/src/main/java/com/soliscode/it/Greeter.java:11: warning: no comment
+[WARNING] …/src/main/java/com/soliscode/it/Greeter.java:16: warning: no comment
 [WARNING] protected String greet(final String name) {
 [WARNING] ^
 [WARNING] 1 warning
@@ -75,6 +75,8 @@ A class needs a comment of its own, as a member does. A package comment is optio
 [WARNING] 1 warning
 ```
 
+That is the guide's trial library, printed without the copyright header; with the header, the line is 6.
+
 The SolisCode libraries each have a `package-info.java`, with a comment.
 
 ## JMH benchmarks
@@ -100,7 +102,7 @@ Since 0.1.5, the gate neither documents nor checks any file in a `jmh_generated`
 ```
 [INFO] --- javadoc:3.12.0:javadoc-no-fork (soliscode-javadoc) @ javadoc-generated-finding ---
 [WARNING] Javadoc Warnings
-[WARNING] …/src/main/java/com/soliscode/it/GreetingBenchmark.java:28: warning: no comment
+[WARNING] …/src/main/java/com/soliscode/it/GreetingBenchmark.java:33: warning: no comment
 [WARNING] public String farewell() {
 [WARNING] ^
 [WARNING] 1 warning

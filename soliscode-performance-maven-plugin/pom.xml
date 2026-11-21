@@ -111,6 +111,34 @@
           </execution>
         </executions>
       </plugin>
+      <!-- Added in #32: the licence and the notice in the jar's META-INF, as Apache 2.0 asks of a redistributed
+           work; copied from the root, in this module's POM and not the parent's, which a child inherits
+           (docs/design/reference/licensing.md, "The shipped jars") -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-legal</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}/META-INF</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}/..</directory>
+                  <includes>
+                    <include>LICENSE.txt</include>
+                    <include>NOTICE</include>
+                  </includes>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

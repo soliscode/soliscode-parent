@@ -33,6 +33,20 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **A new Checkstyle rule: every Java file starts with a copyright header (T-0032).** In main and test sources, each `.java` file must begin with a block comment of one or more `Copyright <year> <holder>` lines and an `SPDX-License-Identifier: <id>` line, any holder and any id:
+
+  ```java
+  /*
+   * Copyright 2025 Evan Bergstrom
+   * SPDX-License-Identifier: Apache-2.0
+   */
+  ```
+
+  A file without it fails as `[CopyrightHeader]`, at the first line that does not match. A count on 2026-11-21 found no file with a header in any child, so each child adds one to every file when it moves to this release: soliscode-test 776 files, soliscode-common 252, soliscode-quant 521, soliscode-market 2,371. The fix is mechanical: prepend the header. The guide's Checkstyle page says how.
+- **The copyright holder in your site and Javadoc (T-0032).** The parent now has an `<organization>`, Evan Bergstrom, which a child inherits: its Javadoc's `bottom` now prints `Copyright © 2025 Evan Bergstrom.`, where it printed no holder and the range `2025–1980` (Maven's default build timestamp), and its site footer `© 2025–<year> Evan Bergstrom`. A child with another holder sets its own `<organization>`.
+- **The jars carry their licence (T-0032).** `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin` carry `META-INF/LICENSE.txt` and `META-INF/NOTICE`; build-tools also `META-INF/licenses/UPL-1.0.txt`, for the JDK's Javadoc stylesheet it bundles. You add nothing.
+- **A CLA check before each merge (T-0032).** The plugin's `soliscode:commit-and-merge` runs a CLA check before the squash merge. In a project without `CLA-SIGNATURES.md` it passes and does nothing; a project that adopts the CLA adds `CLA.md` and `CLA-SIGNATURES.md` ([licensing.md](docs/design/reference/licensing.md)).
+
 ## 0.1.12 — 2026-11-20
 
 Commit `b0c7b20`. Full verify: 102 child projects, all as expected.

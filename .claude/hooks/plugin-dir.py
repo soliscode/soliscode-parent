@@ -1,3 +1,5 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
 """SessionStart hook of this repository: say where the shared skills, hooks and rules come from.
 
 This repository works on the soliscode plugin from its working copy, loaded with

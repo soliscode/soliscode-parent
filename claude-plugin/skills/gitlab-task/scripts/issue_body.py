@@ -1,3 +1,5 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
 """Change a task issue's description without touching anything else in it.
 
 Run from the project's root, whose .claude/soliscode-project.md names the GitLab project

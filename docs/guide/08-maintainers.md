@@ -20,6 +20,8 @@ The repository is one Maven build of seven modules. Its only Java code is what i
 | `scripts/` | `verify.sh`, `test-plugin.sh`, `release/release.sh`, the git hooks and their installer |
 | `claude-plugin/`, `.claude-plugin/` | The Claude Code [plugin](09-glossary.md#plugin) the libraries share, and its marketplace ([Claude Code](10-claude-code.md)). It is released with the parent, but is not part of the Maven build |
 | `RELEASES.md` | The version scheme, and an entry for each release |
+| `LICENSE.txt`, `NOTICE`, `licenses/` | **From the next release:** the licence (Apache 2.0), with a section for the JDK's Javadoc stylesheet that build-tools bundles under the UPL, whose text is in `licenses/`; and the notice. The four jars the parent ships carry the licence and the notice under `META-INF/` |
+| `CONTRIBUTING.md`, `CLA.md`, `CLA-SIGNATURES.md`, `.gitlab/merge_request_templates/` | **From the next release:** how to contribute, the contributor licence agreement and who has signed it, and the merge request template. The plugin's `soliscode:commit-and-merge` checks the signatures before each merge, and lists what you must confirm in person ([licensing.md](../design/reference/licensing.md#the-check)) |
 | `docs/design/` | The design documents: the full reference |
 | `docs/guide/` | This guide |
 

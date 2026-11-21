@@ -3,7 +3,7 @@
 def lines = new File(basedir, 'build.log').readLines()
 def findings = lines.findAll { it.startsWith('[ERROR] ') && it =~ /\[[A-Za-z]+\]$/ }
 def expected = [
-    ['src/test/java/com/soliscode/it/LongHelpersTest.java', 16, 'Method overLimit length is 201 lines (max allowed is 200).']
+    ['src/test/java/com/soliscode/it/LongHelpersTest.java', 21, 'Method overLimit length is 201 lines (max allowed is 200).']
 ]
 
 expected.each { file, line, message ->

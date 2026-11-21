@@ -32,7 +32,7 @@ From a library that compares a string with `==` (the `errorprone-finding` [child
 …
 [WARNING] COMPILATION WARNING : 
 [INFO] -------------------------------------------------------------
-[WARNING] …/src/main/java/com/soliscode/it/Greeter.java:[16,18] [ReferenceEquality] Comparison using reference equality instead of value equality
+[WARNING] …/src/main/java/com/soliscode/it/Greeter.java:[21,18] [ReferenceEquality] Comparison using reference equality instead of value equality
     (see https://errorprone.info/bugpattern/ReferenceEquality)
   Did you mean 'if ("".equals(name)) {'?
 [INFO] 1 warning
@@ -70,7 +70,7 @@ From a library whose method returns `null` but does not say it may (`nullaway-fi
 …
 [ERROR] COMPILATION ERROR : 
 [INFO] -------------------------------------------------------------
-[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:[17,13] [NullAway] returning @Nullable expression from method with @NonNull return type
+[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:[22,13] [NullAway] returning @Nullable expression from method with @NonNull return type
     (see http://t.uber.com/nullaway )
 [INFO] 1 error
 ```

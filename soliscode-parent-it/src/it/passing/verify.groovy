@@ -43,3 +43,14 @@ assert greeter : 'the site JaCoCo report does not list Greeter'
 assert (greeter.split(',')[8] as int) > 0 : 'the site JaCoCo report shows no lines of Greeter covered'
 assert siteCsv.text == verifyCsv.text : 'the site JaCoCo report differs from the verify report'
 assert !new File(basedir, 'target/site/en/jacoco-aggregate').exists() : 'the site still has a JaCoCo Aggregate report'
+
+// The Javadoc names the copyright holder from the parent's <organization>, with the first year alone (#32): the
+// default bottom ended its range at the build's timestamp, 1980.
+['target/reports/apidocs/index-all.html', 'target/site/en/apidocs/index-all.html'].each { path ->
+  def page = new File(basedir, path)
+  assert page.exists() : "no ${path}"
+  def bottom = page.readLines().find { it.contains('Copyright') }
+  assert bottom?.contains('2025') && bottom.contains('Evan Bergstrom') : "${path} does not name the holder: ${bottom}"
+  assert !bottom.contains('1980') && !bottom.contains('&#x2013;') : "${path} prints a range: ${bottom}"
+}
+true

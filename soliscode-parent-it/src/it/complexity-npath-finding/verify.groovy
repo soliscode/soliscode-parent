@@ -3,7 +3,7 @@
 def lines = new File(basedir, 'build.log').readLines()
 def findings = lines.findAll { it.startsWith('[ERROR] ') && it =~ /\[[A-Za-z]+\]$/ }
 def expected = [
-    ['src/main/java/com/soliscode/it/Scores.java', 15, 'NPath Complexity is 512 (max allowed is 500).']
+    ['src/main/java/com/soliscode/it/Scores.java', 20, 'NPath Complexity is 512 (max allowed is 500).']
 ]
 
 expected.each { file, line, message ->

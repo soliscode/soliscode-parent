@@ -1,3 +1,8 @@
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.soliscode.performance.runner;
 
 /// What runs around each measurement the runner makes: a JMH fork's measurement phase, or one repeat of a scenario

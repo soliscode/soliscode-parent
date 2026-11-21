@@ -44,6 +44,8 @@ Moving from 0.1.10 to 0.1.11: a library adds nothing. 0.1.11 is the first releas
 
 Moving from 0.1.11 to 0.1.12: a library adds nothing. The parent manages HdrHistogram 2.2.2 now; a library that names its own version of `org.hdrhistogram:HdrHistogram` removes it ([Everyday work](04-everyday-work.md)).
 
+**From the next release:** moving from 0.1.12, a library adds the copyright header to every Java file, in main and test code, or [Checkstyle](03-gates/checkstyle.md#the-copyright-header) fails it as `[CopyrightHeader]`. `## Unreleased` in `RELEASES.md` counts how many files each SolisCode library must change. Your library's site and Javadoc will also name the copyright holder, Evan Bergstrom, from the parent's `<organization>`. A library with another holder sets its own `<organization><name>…</name></organization>`, and its own `<inceptionYear>`.
+
 ## Reading RELEASES.md
 
 Releases are listed newest first. Each entry has the version, its date, and a list of changes. Each change starts with a sentence in bold that says what you will see, followed by what to do about it. A change you must act on says so: a method to rename, a dependency to replace, a property to add.

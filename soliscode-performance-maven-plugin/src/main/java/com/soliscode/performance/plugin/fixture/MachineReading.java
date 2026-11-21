@@ -1,3 +1,8 @@
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.soliscode.performance.plugin.fixture;
 
 /// One reading of the machine's state: before measuring, during the run, or at its end (design.md, section 8.2).

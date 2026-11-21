@@ -26,6 +26,14 @@
   <url>https://soliscode.com</url>
   <inceptionYear>2025</inceptionYear>
 
+  <!-- Added in #32: the copyright holder, which the site's footer and the Javadoc's bottom print with the years
+       from inceptionYear. Inherited: a child with another holder sets its own (docs/design/reference/licensing.md,
+       "The licence and the copyright holder") -->
+  <organization>
+    <name>Evan Bergstrom</name>
+    <url>https://soliscode.com</url>
+  </organization>
+
   <licenses>
     <license>
       <name>The Apache License, Version 2.0</name>
@@ -362,6 +370,12 @@
             <!-- Changed in #7: doclint, failOnWarnings, failOnError and the -Xmax options moved into the gate's
                  execution, where a child's plugin-level configuration cannot replace them -->
             <quiet>true</quiet>
+            <!-- Added in #32: the first year alone, as the copyright headers have it. The default bottom ends its
+                 range at the year of project.build.outputTimestamp, which Maven's super POM sets to 1980, so it
+                 printed 2025-1980. The year is the child's own inceptionYear, interpolated: the plugin's
+                 {inceptionYear} placeholder is left unreplaced when the timestamp's year is the same
+                 (docs/design/reference/licensing.md, "The licence and the copyright holder") -->
+            <bottom><![CDATA[Copyright &#169; ${project.inceptionYear} {organizationName}.]]></bottom>
             <tags>
               <tag>
                 <name>apiNote</name>
@@ -2056,6 +2070,8 @@
               <head>Complexity:</head>
             </tag>
           </tags>
+          <!-- Added in #32: as in pluginManagement, which the site's report does not read -->
+          <bottom><![CDATA[Copyright &#169; ${project.inceptionYear} {organizationName}.]]></bottom>
         </configuration>
         <reportSets>
           <reportSet>

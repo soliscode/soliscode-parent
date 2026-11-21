@@ -1,3 +1,5 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
 """PreToolUse hook: refuse edits to build output and generated code.
 
 They are rebuilt by every build and never committed, so an edit there is lost and hides the real

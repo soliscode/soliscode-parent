@@ -4,8 +4,8 @@
 def lines = new File(basedir, 'build.log').readLines()
 def findings = lines.findAll { it.startsWith('[ERROR] ') && it =~ /\[[A-Za-z]+\]$/ }
 def expected = [
-    ['src/main/java/com/soliscode/it/Codes.java', 15, 'Cyclomatic Complexity is 16 (max allowed is 15).'],
-    ['src/main/java/com/soliscode/it/Codes.java', 91, 'Cyclomatic Complexity is 16 (max allowed is 15).']
+    ['src/main/java/com/soliscode/it/Codes.java', 20, 'Cyclomatic Complexity is 16 (max allowed is 15).'],
+    ['src/main/java/com/soliscode/it/Codes.java', 96, 'Cyclomatic Complexity is 16 (max allowed is 15).']
 ]
 
 expected.each { file, line, message ->

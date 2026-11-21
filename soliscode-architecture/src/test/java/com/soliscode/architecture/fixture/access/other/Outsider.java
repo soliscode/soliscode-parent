@@ -1,3 +1,8 @@
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.soliscode.architecture.fixture.access.other;
 
 import com.soliscode.architecture.fixture.access.owner.internal.Helper;

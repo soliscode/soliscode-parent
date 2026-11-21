@@ -1,6 +1,6 @@
 # Checkstyle
 
-This page helps you fix a build that failed on Checkstyle: code style and naming (and, since 0.1.9, how complex and long a method may be).
+This page helps you fix a build that failed on Checkstyle: code style and naming (and, since 0.1.9, how complex and long a method may be; from the next release, a copyright header in every file).
 
 ## What it checks
 
@@ -17,6 +17,7 @@ It runs at `validate`, before anything compiles, in each module that has `src/ma
 | Test methods | camelCase with no underscores (below); by convention, not a rule, the readable sentence goes in `@DisplayName` |
 | Imports | No star imports, static ones included; no unused or redundant imports; groups in the order `java`, `javax`, `jakarta`, `net`, `org`, `com`, then others, a blank line between groups, static imports last |
 | Code | `final` on method, constructor, catch and for-each parameters; braces on every `if`, `else`, `for`, `while` and `do`; no assignment inside an expression; declarations in order (fields, then constructors, then methods); no field hidden by a parameter or local variable, in constructors and setters too, so `this.name = name` is a finding; no `System.out` or `System.err`; no `Thread.sleep` in test code; no `FIXME:`, `HACK:` or `XXX:` comments (`TODO` is allowed); no `main` method except in a class whose name ends in `Main` or `Application` |
+| Copyright header | **From the next release:** every file starts with a copyright header, any holder and any licence ([below](#the-copyright-header)) |
 | Complexity and length | **Since 0.1.9:** a method's cyclomatic complexity at most 15, its NPath complexity at most 500, and its length at most 200 lines ([below](#complexity-and-method-length)) |
 | Classes | One top-level class per file, named as the file; a class with only private constructors is `final`; a class of static methods has a private constructor; no interface of constants only; no public fields other than constants |
 
@@ -33,7 +34,7 @@ import java.util.*;
 ```
 [INFO] --- checkstyle:3.6.0:check (validate) @ checkstyle-finding ---
 [INFO] Starting audit...
-[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:3:17: Using the '.*' form of import should be avoided - java.util.*. [AvoidStarImport]
+[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:8:17: Using the '.*' form of import should be avoided - java.util.*. [AvoidStarImport]
 Audit done.
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD FAILURE
@@ -63,9 +64,9 @@ A method annotated `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory
 ```
 
 ```
-[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:10:10: Test method name 'greet_name_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
-[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:15:10: Test method name 'greet_otherName_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
-[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:20:27: Method name 'greet_helper' must be camelCase. [MethodName]
+[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:15:10: Test method name 'greet_name_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
+[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:20:10: Test method name 'greet_otherName_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
+[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:25:27: Method name 'greet_helper' must be camelCase. [MethodName]
 Audit done.
 …
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check (validate) on project test-method-name-finding: Failed during checkstyle execution: There are 3 errors reported by Checkstyle 13.4.2 with soliscode/checkstyle.xml ruleset. -> [Help 1]
@@ -132,8 +133,8 @@ The messages give the number and the limit, at the line of the method's first an
 [INFO] --- checkstyle:3.6.0:check (soliscode-checkstyle) @ complexity-cyclomatic-finding ---
 …
 [INFO] Starting audit...
-[ERROR] …/src/main/java/com/soliscode/it/Codes.java:15:5: Cyclomatic Complexity is 16 (max allowed is 15). [CyclomaticComplexity]
-[ERROR] …/src/main/java/com/soliscode/it/Codes.java:91:5: Cyclomatic Complexity is 16 (max allowed is 15). [CyclomaticComplexity]
+[ERROR] …/src/main/java/com/soliscode/it/Codes.java:20:5: Cyclomatic Complexity is 16 (max allowed is 15). [CyclomaticComplexity]
+[ERROR] …/src/main/java/com/soliscode/it/Codes.java:96:5: Cyclomatic Complexity is 16 (max allowed is 15). [CyclomaticComplexity]
 Audit done.
 …
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check (soliscode-checkstyle) on project complexity-cyclomatic-finding: Failed during checkstyle execution: There are 2 errors reported by Checkstyle 13.4.2 with soliscode/checkstyle.xml ruleset. -> [Help 1]
@@ -142,11 +143,11 @@ Audit done.
 From nine `if`s in a row (`complexity-npath-finding`) and a test helper of 201 lines (`method-length-finding`):
 
 ```
-[ERROR] …/src/main/java/com/soliscode/it/Scores.java:15:5: NPath Complexity is 512 (max allowed is 500). [NPathComplexity]
+[ERROR] …/src/main/java/com/soliscode/it/Scores.java:20:5: NPath Complexity is 512 (max allowed is 500). [NPathComplexity]
 ```
 
 ```
-[ERROR] …/src/test/java/com/soliscode/it/LongHelpersTest.java:16:5: Method overLimit length is 201 lines (max allowed is 200). [MethodLength]
+[ERROR] …/src/test/java/com/soliscode/it/LongHelpersTest.java:21:5: Method overLimit length is 201 lines (max allowed is 200). [MethodLength]
 ```
 
 The fix is to make the method simpler or shorter:
@@ -167,6 +168,49 @@ The fix is to make the method simpler or shorter:
 
 Nothing suppresses these rules for one method or one file. If a limit is wrong for every library, ask for a change in [soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues).
 
+## The copyright header
+
+**From the next release:** every `.java` file, in main and test code, must start with a comment that names who holds its copyright and its licence:
+
+```java
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package com.example.greeting;
+```
+
+- The comment comes first in the file: before the `package` line, and before the `///` comment of a `package-info.java` or `module-info.java`. It starts with `/*` (not `/**`, which would be a Javadoc comment), on a line of its own.
+- Then one or more lines ` * Copyright <year> <holder>`: a year, or a range such as `2025-2026`, right after `Copyright ` (no `(c)` or `©`), then any holder. A file with several holders has one line for each.
+- Then ` * SPDX-License-Identifier: <id>`, naming the licence by its [SPDX id](https://spdx.org/licenses/), such as `Apache-2.0` or `MIT`, with no spaces (`Apache-2.0 OR MIT` fails).
+- Then ` */`.
+
+Any holder and any licence pass: the rule checks that the header is there, not what it says. **In a SolisCode library, the header is exactly the one shown**: `Copyright 2025 Evan Bergstrom` and `Apache-2.0`. The year is when the project began, not when the file was written, and it never changes ([licensing.md](../../design/reference/licensing.md#the-copyright-header)). A library with another holder uses its own.
+
+A file without it fails as `[CopyrightHeader]`, at the first line that does not match, with the pattern that line should match (a file of fewer than four lines gets the message without a pattern). The line has no column. From the `copyright-header-finding` [child project](../09-glossary.md#child-project), whose files have no `Copyright` line, no SPDX line, and no header at all:
+
+```
+[ERROR] …/src/main/java/com/soliscode/it/NoCopyright.java:2: The file must start with the copyright header: '/*', ' * Copyright <year> <holder>', ' * SPDX-License-Identifier: <id>', ' */' (this line does not match '^ \* Copyright \d{4}(-\d{4})? \S.*$'). [CopyrightHeader]
+[ERROR] …/src/main/java/com/soliscode/it/NoSpdx.java:3: The file must start with the copyright header: '/*', ' * Copyright <year> <holder>', ' * SPDX-License-Identifier: <id>', ' */' (this line does not match '^ \* SPDX-License-Identifier: \S+$'). [CopyrightHeader]
+[ERROR] …/src/main/java/com/soliscode/it/NoHeader.java:1: The file must start with the copyright header: '/*', ' * Copyright <year> <holder>', ' * SPDX-License-Identifier: <id>', ' */' (this line does not match '^/\*$'). [CopyrightHeader]
+…
+[ERROR] BUILD FAILURE
+```
+
+**The fix:** add the header to the top of each file. For a library with many files, this script adds the SolisCode header to each checked file that has none. From the library's root:
+
+```bash
+git ls-files -- '*src/main/java/*.java' '*src/test/java/*.java' | while read -r f; do
+  if ! grep -q 'SPDX-License-Identifier' "$f"; then
+    { printf '/*\n * Copyright 2025 Evan Bergstrom\n * SPDX-License-Identifier: Apache-2.0\n */\n\n'; cat "$f"; } > "$f.new"
+    mv "$f.new" "$f"
+  fi
+done
+```
+
+A library with another holder puts its own year, holder and licence in it. The script skips a file with an SPDX line already, in any form; such a file, and one with an old licence header, is fixed by hand: replace that header with this one. Adding the header moves every line of a file down by five, so a test that checks a line number, such as in a stack trace or a compiler message, changes too.
+
 ## How to fix the usual cases
 
 | Rule in brackets | Fix |
@@ -178,7 +222,8 @@ Nothing suppresses these rules for one method or one file. If a limit is wrong f
 | `DeclarationOrder` | Move fields above constructors, and constructors above methods |
 | `TestMethodName`, `MethodName` | Rename in camelCase; for a test, move the sentence to `@DisplayName` |
 | `LineLength` | Break the line at 120 characters |
-| `CyclomaticComplexity`, `NPathComplexity`, `MethodLength` | Split the method ([below](#complexity-and-method-length)) |
+| `CyclomaticComplexity`, `NPathComplexity`, `MethodLength` | Split the method ([above](#complexity-and-method-length)) |
+| `CopyrightHeader` | Add the copyright header at the top of the file ([above](#the-copyright-header)) |
 
 Run the gate alone, without compiling, with:
 
@@ -198,6 +243,7 @@ The parent fixes Checkstyle's switches in its own configuration, so its `skip`, 
 
 - [The gates](README.md)
 - [Javadoc](javadoc.md): the gate that checks documentation comments.
+- [licensing.md, "The copyright header"](../../design/reference/licensing.md#the-copyright-header): the rule's patterns, and how many files each SolisCode library had to change.
 - [Troubleshooting](../06-troubleshooting.md)
 - [build-and-test.md, "Checkstyle"](../../design/reference/build-and-test.md#checkstyle), ["Method names, in test code too"](../../design/reference/build-and-test.md#method-names-in-test-code-too) and ["Complexity and method length"](../../design/reference/build-and-test.md#complexity-and-method-length)
 - [build-and-test.md, "Flags never to use"](../../design/reference/build-and-test.md#flags-never-to-use)

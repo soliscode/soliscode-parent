@@ -1,3 +1,8 @@
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /* Generated SBE (Simple Binary Encoding) message codec: a stand-in for what sbe-tool writes */
 package com.soliscode.it.codec.sbe.generated;
 

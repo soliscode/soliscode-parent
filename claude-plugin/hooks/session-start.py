@@ -1,3 +1,5 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
 """SessionStart hook: check the plugin's pin, then add the shared rules and the project file's values to the context.
 
 Runs for every source (startup, resume, clear, compact), so the rules are there again after a

@@ -1,3 +1,8 @@
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.soliscode.it.internal;
 
 /// Builds farewells. No test calls it, so the module is below its 0.90 minimum unless it is left out.

@@ -1,3 +1,5 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
 """PreToolUse hook: ask the user before a shell command that uses what needs their approval.
 
 CLAUDE.md lists what is never used without the user's approval in the current session: a skip

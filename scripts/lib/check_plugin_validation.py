@@ -1,3 +1,5 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
 """Judge `claude plugin validate --strict --json` results for the soliscode plugin
 (docs/design/reference/claude-plugin.md, "Tests"). Used by scripts/test-plugin.sh, and tested by
 claude-plugin/tests/test_hooks.py.

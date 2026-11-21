@@ -79,13 +79,13 @@ From a library with one finding for each of five rules (the `architecture-coding
 [INFO]
 [ERROR] Failures:
 …
-[ERROR]   SolisCodeArchitectureTest.noJavaUtilLogging:50 Architecture Violation [Priority: MEDIUM] - Rule 'no classes that classes in the SolisCode packages should depend on classes that reside in a package 'java.util.logging..', because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no java.util.logging")' was violated (3 times):
+[ERROR]   SolisCodeArchitectureTest.noJavaUtilLogging:55 Architecture Violation [Priority: MEDIUM] - Rule 'no classes that classes in the SolisCode packages should depend on classes that reside in a package 'java.util.logging..', because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no java.util.logging")' was violated (3 times):
 Field <com.soliscode.it.Logs.LOG> has type <java.util.logging.Logger> in (Logs.java:0)
-Method <com.soliscode.it.Logs.log(java.lang.String)> calls method <java.util.logging.Logger.info(java.lang.String)> in (Logs.java:16)
-Static Initializer <com.soliscode.it.Logs.<clinit>()> calls method <java.util.logging.Logger.getLogger(java.lang.String)> in (Logs.java:8)
+Method <com.soliscode.it.Logs.log(java.lang.String)> calls method <java.util.logging.Logger.info(java.lang.String)> in (Logs.java:21)
+Static Initializer <com.soliscode.it.Logs.<clinit>()> calls method <java.util.logging.Logger.getLogger(java.lang.String)> in (Logs.java:13)
 …
-[ERROR]   SolisCodeArchitectureTest.noStandardStreams:40 Architecture Violation [Priority: MEDIUM] - Rule 'no classes that classes in the SolisCode packages should access standard streams, because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no standard streams")' was violated (1 times):
-Method <com.soliscode.it.Report.print(java.lang.String)> gets field <java.lang.System.out> in (Report.java:14)
+[ERROR]   SolisCodeArchitectureTest.noStandardStreams:45 Architecture Violation [Priority: MEDIUM] - Rule 'no classes that classes in the SolisCode packages should access standard streams, because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no standard streams")' was violated (1 times):
+Method <com.soliscode.it.Report.print(java.lang.String)> gets field <java.lang.System.out> in (Report.java:19)
 [INFO]
 [ERROR] Tests run: 8, Failures: 5, Errors: 0, Skipped: 0
 …
@@ -111,6 +111,11 @@ Rules that only your library has, such as its layers, are ordinary tests in `src
 Then write a test class (from the `architecture-own-rule` [child project](../09-glossary.md#child-project)):
 
 ```java
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.soliscode.it;
 
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -139,8 +144,8 @@ They run with your other tests, before the shared rules. `ImportOption.DoNotIncl
 ```
 [ERROR] Failures:
 [ERROR]   OwnArchitectureTest.API_APART_FROM_IMPL Architecture Violation [Priority: MEDIUM] - Rule 'no classes that reside in a package '..api..' should depend on classes that reside in a package '..impl..', because this library's api is apart from its implementation' was violated (2 times):
-Static Initializer <com.soliscode.it.api.Greeting.<clinit>()> calls constructor <com.soliscode.it.impl.Greeter.<init>()> in (Greeting.java:9)
-Static Initializer <com.soliscode.it.api.Greeting.<clinit>()> calls method <com.soliscode.it.impl.Greeter.word()> in (Greeting.java:9)
+Static Initializer <com.soliscode.it.api.Greeting.<clinit>()> calls constructor <com.soliscode.it.impl.Greeter.<init>()> in (Greeting.java:14)
+Static Initializer <com.soliscode.it.api.Greeting.<clinit>()> calls method <com.soliscode.it.impl.Greeter.word()> in (Greeting.java:14)
 [INFO]
 [ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0
 …

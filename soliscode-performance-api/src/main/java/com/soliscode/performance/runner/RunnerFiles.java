@@ -1,3 +1,8 @@
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.soliscode.performance.runner;
 
 /// The names the runner and the plugin share: the files in the run's raw directory, and the runner's exit codes.

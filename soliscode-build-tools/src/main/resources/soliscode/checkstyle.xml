@@ -44,6 +44,21 @@
     <!-- Every file must end with a newline character -->
     <module name="NewlineAtEndOfFile"/>
 
+    <!-- Added in #32: every file starts with the copyright header, a block comment holding one or more
+         'Copyright <year> <holder>' lines and an 'SPDX-License-Identifier: <id>' line, any holder and any id
+         (docs/design/reference/licensing.md, "The Checkstyle rule"). Header line 3 repeats line 2's pattern
+         and is in multiLines, so one Copyright line is required and more may follow. -->
+    <module name="RegexpHeader">
+        <property name="id" value="CopyrightHeader"/>
+        <property name="header"
+                  value="^/\*$\n^ \* Copyright \d{4}(-\d{4})? \S.*$\n^ \* Copyright \d{4}(-\d{4})? \S.*$\n^ \* SPDX-License-Identifier: \S+$\n^ \*/$"/>
+        <property name="multiLines" value="3"/>
+        <message key="header.mismatch"
+                 value="The file must start with the copyright header: ''/*'', '' * Copyright &lt;year&gt; &lt;holder&gt;'', '' * SPDX-License-Identifier: &lt;id&gt;'', '' */'' (this line does not match ''{0}'')."/>
+        <message key="header.missing"
+                 value="The file must start with the copyright header: ''/*'', '' * Copyright &lt;year&gt; &lt;holder&gt;'', '' * SPDX-License-Identifier: &lt;id&gt;'', '' */''."/>
+    </module>
+
     <!-- No System.out.println / System.err.print on any path -->
     <module name="RegexpSingleline">
         <property name="id" value="NoSystemOutErr"/>

@@ -200,3 +200,13 @@
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+   ---------------------------------------------------------------------------
+
+   THIRD-PARTY MATERIAL
+
+   The soliscode-build-tools jar bundles soliscode/javadoc/stylesheet.css,
+   the JDK's Javadoc stylesheet, Copyright (c) 2010, 2024, Oracle and/or its
+   affiliates, licensed under the Universal Permissive License (UPL),
+   Version 1.0. Its text is in licenses/UPL-1.0.txt in this repository, and
+   in META-INF/licenses/UPL-1.0.txt in that jar.

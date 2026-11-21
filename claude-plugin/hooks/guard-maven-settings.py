@@ -1,3 +1,5 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
 """PreToolUse hook: refuse shell commands that could print, change or remove ~/.m2/settings.xml.
 
 It holds the user's credentials. Maven reads it itself and needs no command that names it. The

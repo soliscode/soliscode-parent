@@ -148,7 +148,11 @@ Every build that reaches `process-resources` writes a `.flattened-pom.xml` besid
 
 No plugin versions, no `maven.compiler.release`, no Checkstyle rules, and no Surefire, Javadoc or JaCoCo configuration: the parent has them all. Your library also inherits the parent's `<licenses>` (Apache 2.0), `<url>` and `<developers>`, which the SolisCode libraries share.
 
+**From the next release:** it also inherits `<organization>`, Evan Bergstrom, which your site and Javadoc print as the copyright holder. A library with another holder sets its own `<organization>` and `<inceptionYear>`.
+
 ## Code that passes the gates
+
+**From the next release:** every Java file, main and test, starts with a copyright header ([Checkstyle](03-gates/checkstyle.md#the-copyright-header)). The files below have it; on 0.1.12 it is optional. The trial's outputs on this page were printed without it, so their line numbers are five lower than in the files shown.
 
 Your code must pass every [gate](09-glossary.md#gate) from the start. The trial library's class shows the shape: a Javadoc comment on the class and on every public member (classic `/** */` or Markdown `///`), and `final` parameters.
 
@@ -168,6 +172,11 @@ The class declares its constructor and documents it. A class with no constructor
 `src/main/java/com/example/greeting/Greeter.java`:
 
 ```java
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.example.greeting;
 
 /// Builds greetings.
@@ -203,6 +212,11 @@ public final class Greeter {
 The trial's, with its comment:
 
 ```java
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /// Greetings, for the guide's trial library.
 package com.example.greeting;
 ```
@@ -210,6 +224,11 @@ package com.example.greeting;
 `src/test/java/com/example/greeting/GreeterTest.java`. The class name ends in `Test`, or Surefire won't run it. The method name is plain camelCase, with the readable sentence in `@DisplayName`:
 
 ```java
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.example.greeting;
 
 import org.junit.jupiter.api.DisplayName;

@@ -1,16 +1,5 @@
-# Copyright 2026 Evan Bergstrom
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
 
 # Shared by verify.sh, release.sh and the git hooks: where the build records live, and how a
 # working copy's tree is named (docs/design/reference/build-and-test.md, "Releases" and "Git hooks").

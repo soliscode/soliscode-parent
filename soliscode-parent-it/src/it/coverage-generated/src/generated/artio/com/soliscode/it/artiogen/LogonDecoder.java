@@ -1,3 +1,8 @@
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /* Generated Fix Gateway message codec: a stand-in for what Artio's codec generator writes */
 package com.soliscode.it.artiogen;
 

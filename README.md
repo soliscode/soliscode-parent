@@ -26,7 +26,7 @@ Then add what every library adds: a `.mvn/jvm.config` for ErrorProne, an empty `
 Java 25 and Maven 3.9 or later.
 
 ```bash
-scripts/verify.sh          # the full verify: builds ninety-seven child projects that show each gate pass or fail
+scripts/verify.sh          # the full verify: builds a hundred and four child projects that show each gate pass or fail
 mvn -B install             # install 0.1-SNAPSHOT into ~/.m2
 ```
 
@@ -34,4 +34,8 @@ mvn -B install             # install 0.1-SNAPSHOT into ~/.m2
 
 ## Licence
 
-Apache License 2.0 ([LICENSE.txt](LICENSE.txt)).
+Apache License 2.0 ([LICENSE.txt](LICENSE.txt)), copyright Evan Bergstrom ([NOTICE](NOTICE)). The build-tools jar bundles the JDK's Javadoc stylesheet, under the Universal Permissive License ([licenses/UPL-1.0.txt](licenses/UPL-1.0.txt)).
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change. Every outside contribution needs a signed [contributor licence agreement](CLA.md) ([who has signed](CLA-SIGNATURES.md)).

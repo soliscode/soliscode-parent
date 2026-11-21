@@ -1,3 +1,5 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
 """Tests of the soliscode plugin's hooks: each hook is run as Claude Code runs it, a separate
 python3 -I with the event on standard input, and its exit code and output are checked
 (docs/design/reference/claude-plugin.md in soliscode-parent, "Tests").

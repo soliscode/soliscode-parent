@@ -162,13 +162,13 @@ See [The enforcer](03-gates/enforcer.md).
 ```
 [INFO] --- checkstyle:3.6.0:check (validate) @ checkstyle-finding ---
 [INFO] Starting audit...
-[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:3:17: Using the '.*' form of import should be avoided - java.util.*. [AvoidStarImport]
+[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:8:17: Using the '.*' form of import should be avoided - java.util.*. [AvoidStarImport]
 Audit done.
 …
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check (validate) on project checkstyle-finding: Failed during checkstyle execution: There is 1 error reported by Checkstyle 13.4.2 with soliscode/checkstyle.xml ruleset. -> [Help 1]
 ```
 
-**Cause.** The code breaks one of the style rules. Each `[ERROR]` line gives the file, line and column, the message, and the rule in brackets: here a star import, at line 3.
+**Cause.** The code breaks one of the style rules. Each `[ERROR]` line gives the file, line and column, the message, and the rule in brackets: here a star import, at line 8.
 
 **Fix.** Change the code at that place, then run the check again: `mvn -B validate` takes a few seconds in a library with one module. In a library with several modules, where one depends on another, run `mvn -B compile` instead ([below](#mvn-validate-cannot-resolve-a-sibling-module)). [Checkstyle](03-gates/checkstyle.md) has the fix for each common rule.
 
@@ -177,7 +177,7 @@ Audit done.
 **Since 0.1.9:** a library on 0.1.8 or earlier does not have these rules.
 
 ```
-[ERROR] …/src/main/java/com/soliscode/it/Scores.java:15:5: NPath Complexity is 512 (max allowed is 500). [NPathComplexity]
+[ERROR] …/src/main/java/com/soliscode/it/Scores.java:20:5: NPath Complexity is 512 (max allowed is 500). [NPathComplexity]
 ```
 
 **Cause.** The method at that line is over one of three limits: `[CyclomaticComplexity]` (a complexity over 15: 1 plus one for each decision, so 15 decisions are too many), `[NPathComplexity]` (more than 500 paths) or `[MethodLength]` (more than 200 lines). The line is the method's first annotation or modifier.
@@ -187,9 +187,9 @@ Audit done.
 ## A test method name is refused
 
 ```
-[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:10:10: Test method name 'greet_name_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
-[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:15:10: Test method name 'greet_otherName_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
-[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:20:27: Method name 'greet_helper' must be camelCase. [MethodName]
+[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:15:10: Test method name 'greet_name_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
+[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:20:10: Test method name 'greet_otherName_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
+[ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:25:27: Method name 'greet_helper' must be camelCase. [MethodName]
 ```
 
 **Cause.** A method's name has an underscore. `[TestMethodName]` is a test method (`@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory` or `@TestTemplate`); `[MethodName]` is any other method, a helper in test code included.
@@ -285,7 +285,7 @@ The error shows only when a module is compiled. A build with nothing to recompil
 ```
 [WARNING] COMPILATION WARNING : 
 [INFO] -------------------------------------------------------------
-[WARNING] …/src/main/java/com/soliscode/it/Greeter.java:[16,18] [ReferenceEquality] Comparison using reference equality instead of value equality
+[WARNING] …/src/main/java/com/soliscode/it/Greeter.java:[21,18] [ReferenceEquality] Comparison using reference equality instead of value equality
     (see https://errorprone.info/bugpattern/ReferenceEquality)
   Did you mean 'if ("".equals(name)) {'?
 …
@@ -303,7 +303,7 @@ The error shows only when a module is compiled. A build with nothing to recompil
 ```
 [ERROR] COMPILATION ERROR : 
 [INFO] -------------------------------------------------------------
-[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:[17,13] [NullAway] returning @Nullable expression from method with @NonNull return type
+[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:[22,13] [NullAway] returning @Nullable expression from method with @NonNull return type
     (see http://t.uber.com/nullaway )
 ```
 
@@ -342,16 +342,16 @@ expected: "Hi, Ada"
 From the `architecture-cycles-finding` [child project](09-glossary.md#child-project), whose packages `a` and `b` use each other:
 
 ```
-[ERROR]   SolisCodeArchitectureTest.noPackageCycles:30 Architecture Violation [Priority: MEDIUM] - Rule 'slices assigned from the SolisCode packages should be free of cycles, because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no package cycles")' was violated (1 times):
+[ERROR]   SolisCodeArchitectureTest.noPackageCycles:35 Architecture Violation [Priority: MEDIUM] - Rule 'slices assigned from the SolisCode packages should be free of cycles, because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no package cycles")' was violated (1 times):
 Cycle detected: Slice com.soliscode.it.a ->
                 Slice com.soliscode.it.b ->
                 Slice com.soliscode.it.a
   1. Dependencies of Slice com.soliscode.it.a
     - Method <com.soliscode.it.a.Alpha.beta()> has return type <com.soliscode.it.b.Beta> in (Alpha.java:0)
-    - Method <com.soliscode.it.a.Alpha.beta()> calls constructor <com.soliscode.it.b.Beta.<init>()> in (Alpha.java:14)
+    - Method <com.soliscode.it.a.Alpha.beta()> calls constructor <com.soliscode.it.b.Beta.<init>()> in (Alpha.java:19)
   2. Dependencies of Slice com.soliscode.it.b
     - Method <com.soliscode.it.b.Beta.alpha()> has return type <com.soliscode.it.a.Alpha> in (Beta.java:0)
-    - Method <com.soliscode.it.b.Beta.alpha()> calls constructor <com.soliscode.it.a.Alpha.<init>()> in (Beta.java:14)
+    - Method <com.soliscode.it.b.Beta.alpha()> calls constructor <com.soliscode.it.a.Alpha.<init>()> in (Beta.java:19)
 [INFO]
 [ERROR] Tests run: 8, Failures: 1, Errors: 0, Skipped: 0
 …
@@ -372,7 +372,7 @@ From the `architecture-empty-finding` [child project](09-glossary.md#child-proje
 
 ```
 [ERROR] Failures: 
-[ERROR]   SolisCodeArchitectureTest.noFieldInjection:70 Rule 'classes that classes in the SolisCode packages should not use field injection, because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no field injection")' failed to check any classes. This means either that no classes have been passed to the rule at all, or that no classes passed to the rule matched the `that()` clause. To allow rules being evaluated without checking any classes you can either use `ArchRule.allowEmptyShould(true)` on a single rule or set the configuration property `archRule.failOnEmptyShould = false` to change the behavior globally.
+[ERROR]   SolisCodeArchitectureTest.noFieldInjection:75 Rule 'classes that classes in the SolisCode packages should not use field injection, because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no field injection")' failed to check any classes. This means either that no classes have been passed to the rule at all, or that no classes passed to the rule matched the `that()` clause. To allow rules being evaluated without checking any classes you can either use `ArchRule.allowEmptyShould(true)` on a single rule or set the configuration property `archRule.failOnEmptyShould = false` to change the behavior globally.
 …
 ```
 
@@ -404,7 +404,7 @@ The rule named, here `noJodaTime`, is not the problem: the jar's filter had drop
 ```
 [INFO] --- javadoc:3.12.0:javadoc-no-fork (javadoc) @ javadoc-finding ---
 [WARNING] Javadoc Warnings
-[WARNING] …/src/main/java/com/soliscode/it/Greeter.java:11: warning: no comment
+[WARNING] …/src/main/java/com/soliscode/it/Greeter.java:16: warning: no comment
 [WARNING] protected String greet(final String name) {
 [WARNING] ^
 [WARNING] 1 warning
