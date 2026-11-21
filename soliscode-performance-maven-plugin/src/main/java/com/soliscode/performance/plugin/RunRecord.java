@@ -103,6 +103,13 @@ record RunRecord(String id, Instant start, Instant end, String path, String host
     /// Where a module's records are: the git common directory's `soliscode/performance/runs/` and the module's path
     /// from the working copy's top, as git computes it; empty outside a git working copy.
     static Optional<Place> place(final Path module) {
+        return place(module, RUNS);
+    }
+
+    /// Where a module's files of a kind are: the git common directory's `under` and the module's path from the working
+    /// copy's top; empty outside a git working copy. Records are under [#RUNS], the baseline goal's stamps under
+    /// [BaselineStamp#STAMPS].
+    static Optional<Place> place(final Path module, final Path under) {
         Optional<String> common = Git.run(module, "rev-parse", "--git-common-dir").map(String::strip);
         Optional<String> prefix = Git.run(module, "rev-parse", "--show-prefix").map(String::strip);
         if (common.isEmpty() || prefix.isEmpty()) {
@@ -110,7 +117,7 @@ record RunRecord(String id, Instant start, Instant end, String path, String host
         }
         // resolved against the module's directory where git prints it relative (git before 2.31 has no
         // --path-format)
-        Path runs = module.resolve(common.get()).normalize().resolve(RUNS);
+        Path runs = module.resolve(common.get()).normalize().resolve(under);
         String path = prefix.get().isEmpty() ? "." : prefix.get().substring(0, prefix.get().length() - 1);
         return Optional.of(new Place(prefix.get().isEmpty() ? runs : runs.resolve(path), path));
     }

@@ -52,11 +52,11 @@ class ReleaseCheckTest {
     @BeforeEach
     void repository() throws Exception {
         core = root.resolve("core");
-        Files.createDirectories(core.resolve("src"));
+        Files.createDirectories(core.resolve("src/main"));
         Files.writeString(root.resolve("pom.xml"), "<project/>\n");
         Files.writeString(core.resolve("pom.xml"), "<project/>\n");
         Files.createFile(core.resolve(ModuleRun.MARKER));
-        Files.writeString(core.resolve("src/A.java"), "a\n");
+        Files.writeString(core.resolve("src/main/A.java"), "a\n");
         Files.writeString(root.resolve(".gitignore"), "target/\n");
         Files.writeString(root.resolve("README"), "r\n");
         TestGit.init(root);
@@ -139,15 +139,23 @@ class ReleaseCheckTest {
     }
 
     @Test
-    @DisplayName("Step 5 passes a commit since which only a README changed, and fails one since which a src/, POM or "
-        + ".mvn/ file changed")
+    @DisplayName("Step 5 passes a commit since which a README, test source, POM, .mvn/ or .performance file changed, "
+        + "and fails one since which a main source changed, the module's or another's (D-23)")
     void tree() throws Exception {
         String first = head();
         write(record("a", T0, Outcome.PASSED, first));
-        Files.writeString(root.resolve("README"), "changed\n");
-        TestGit.commit(root);
+        for (final String path : List.of("README", "core/src/test/java/ABench.java", "pom.xml", "core/pom.xml",
+            "core/.mvn/maven.config", ".mvn/jvm.config", "core/.performance", "core/src/performance/thresholds.json",
+            "other/src/performance/baselines/k.json")) {
+            Files.createDirectories(root.resolve(path).getParent());
+            Files.writeString(root.resolve(path), "changed " + path + "\n");
+            TestGit.commit(root);
+        }
+        lines.clear();
         check();
-        for (final String path : List.of("core/src/A.java", "pom.xml", "core/.mvn/maven.config", ".mvn/jvm.config")) {
+        assertThat(lines).contains("INFO soliscode-performance: release-check: PASSED (1 modules)");
+        for (final String path : List.of("core/src/main/A.java", "other/src/main/java/B.java",
+            "core/src/main/resources/r.txt")) {
             Files.createDirectories(root.resolve(path).getParent());
             Files.writeString(root.resolve(path), "changed " + path + "\n");
             TestGit.commit(root);
@@ -159,7 +167,7 @@ class ReleaseCheckTest {
     }
 
     @Test
-    @DisplayName("Step 5 holds a module's own POM by its path whatever its name, as a build with -f has it")
+    @DisplayName("Step 5 passes a change to a module's own POM whatever its name, as a build with -f has it (D-23)")
     void otherPom() throws Exception {
         Files.writeString(core.resolve("build.xml"), "<project/>\n");
         TestGit.commit(root);
@@ -172,26 +180,174 @@ class ReleaseCheckTest {
             List.of(), Map.of(), Optional.empty(), "build.xml");
         lines.clear();
 
-        assertThatThrownBy(() -> check(List.of(candidate(root, "."), built)).check())
-            .isInstanceOf(GateException.class);
-        assertThat(lines).contains("WARN soliscode-performance: release-check: core: step 5: since the record's commit "
-            + first.substring(0, 12) + ", core/build.xml changed, so it is not the release's code; make a record "
-            + "with: mvn soliscode-performance:run -pl core -am");
+        check(List.of(candidate(root, "."), built)).check();
+
+        assertThat(lines).contains("INFO soliscode-performance: release-check: core: record a (" + T0 + ", commit "
+            + first.substring(0, 12) + ")");
     }
 
     @Test
-    @DisplayName("Step 5 sees a file moved out of src/ and a name that is not ASCII, whatever git's configuration")
+    @DisplayName("Step 5 sees a file moved out of src/main/ and a name that is not ASCII, whatever git's "
+        + "configuration")
     void treePaths() throws Exception {
         String first = head();
         write(record("a", T0, Outcome.PASSED, first));
         TestGit.run(root, "config", "diff.renames", "true");
-        TestGit.run(root, "mv", "core/src/A.java", "core/A.java");
+        TestGit.run(root, "mv", "core/src/main/A.java", "core/A.java");
         TestGit.commit(root);
-        assertThat(failure()).contains("core/src/A.java changed");
+        assertThat(failure()).contains("core/src/main/A.java changed");
         TestGit.run(root, "reset", "-q", "--hard", "HEAD~1");
-        Files.writeString(core.resolve("src/Café.java"), "c\n");
+        Files.writeString(core.resolve("src/main/Café.java"), "c\n");
         TestGit.commit(root);
-        assertThat(failure()).contains("core/src/Café.java changed");
+        assertThat(failure()).contains("core/src/main/Café.java changed");
+    }
+
+    @Test
+    @DisplayName("Step 5 counts src/main itself, as a symlink or submodule there changes it, not src/mainx or "
+        + "src/main-old")
+    void mainItself() throws Exception {
+        TestGit.run(root, "rm", "-q", "-r", "core/src/main");
+        Files.createDirectories(core.resolve("src"));
+        Files.createDirectories(root.resolve("src"));
+        Files.createSymbolicLink(core.resolve("src/main"), Path.of("../lib"));
+        Files.createSymbolicLink(root.resolve("src/main"), Path.of("lib"));
+        TestGit.commit(root);
+        String first = head();
+        write(record("a", T0, Outcome.PASSED, first));
+        for (final String path : List.of("core/src/mainx/A.java", "core/src/main-old", "src/main-old")) {
+            Files.createDirectories(root.resolve(path).getParent());
+            Files.writeString(root.resolve(path), "changed " + path + "\n");
+            TestGit.commit(root);
+        }
+        lines.clear();
+        check();
+        assertThat(lines).contains("INFO soliscode-performance: release-check: PASSED (1 modules)");
+        for (final String path : List.of("core/src/main", "src/main")) {
+            Files.delete(root.resolve(path));
+            Files.createSymbolicLink(root.resolve(path), Path.of("elsewhere"));
+            TestGit.commit(root);
+            assertThat(failure()).isEqualTo("core: step 5: since the record's commit " + first.substring(0, 12)
+                + ", " + path + " changed, so it is not the release's code; make a record with: mvn "
+                + "soliscode-performance:run -pl core -am");
+            TestGit.run(root, "reset", "-q", "--hard", "HEAD~1");
+        }
+    }
+
+    @Test
+    @DisplayName("Step 5 passes the module's baseline the baseline goal stamped from the record's run, as committed")
+    void stampedBaseline() throws Exception {
+        String first = head();
+        write(record("a", T0, Outcome.PASSED, first));
+        Path file = baseline("k", "from a\n");
+        BaselineStamp.stamp(core, "a", file);
+        TestGit.commit(root);
+        lines.clear();
+
+        check();
+
+        assertThat(lines).contains("INFO soliscode-performance: release-check: PASSED (1 modules)");
+    }
+
+    @Test
+    @DisplayName("Step 5 passes the baseline the baseline goal's update wrote from the record's run, committed alone")
+    void updatedBaseline() throws Exception {
+        new Baseline(KEY.readableName(), KEY.factors(), List.of(), Map.of()).write(core);
+        TestGit.commit(root);
+        String first = head();
+        write(record("a", T0, Outcome.PASSED, first));
+        Path gate = core.resolve("target").resolve(ModuleRun.GATE);
+        Files.createDirectories(gate.resolve("a"));
+        Files.writeString(gate.resolve(Report.LATEST), "a\n");
+        Files.writeString(gate.resolve("a").resolve(Report.RESULT), """
+            {"run": {"id": "a", "full": true, "start": "%s", "fixtures": []},
+             "tree": {"clean": true, "commit": "%s"},
+             "outcome": {"value": "PASSED", "causes": [], "notChecked": []},
+             "host": {"key": "%s", "factors": {"cpu.arch": "arm64", "jvm.feature": "25"}},
+             "cases": [{"id": "c", "verdict": "passed", "jvmOptions": [], "gc": "g1",
+                        "metrics": [{"name": "score", "kind": "time", "value": 10.0, "error": 0.1, "samples": 5}]}]}
+            """.formatted(T0, first, KEY.readableName()));
+
+        Path file = new BaselineUpdate(core, core.resolve("target"), "core", log).apply("update", Optional.empty());
+        TestGit.commit(root);
+        lines.clear();
+        check();
+
+        assertThat(Baseline.read(file).orElseThrow().cases()).containsOnlyKeys("c");
+        assertThat(lines).contains("INFO soliscode-performance: release-check: core: record a (" + T0 + ", commit "
+            + first.substring(0, 12) + ")", "INFO soliscode-performance: release-check: PASSED (1 modules)");
+    }
+
+    @Test
+    @DisplayName("Step 5 fails the module's baseline edited after its stamp, stamped from another run, unstamped, or "
+        + "removed")
+    void unstampedBaseline() throws Exception {
+        Path file = baseline("k", "first\n");
+        TestGit.commit(root);
+        String first = head();
+        write(record("a", T0, Outcome.PASSED, first));
+        String expected = "core: step 5: since the record's commit " + first.substring(0, 12) + ", "
+            + "core/src/performance/baselines/k.json changed, and the baseline goal did not write it from the run a: "
+            + "run the module again, and update its baseline from that run; make a record with: mvn "
+            + "soliscode-performance:run -pl core -am";
+
+        Files.writeString(file, "unstamped\n");
+        TestGit.commit(root);
+        assertThat(failure()).isEqualTo(expected);
+
+        BaselineStamp.stamp(core, "other", file);
+        assertThat(failure()).isEqualTo(expected);
+
+        BaselineStamp.stamp(core, "a", file);
+        Files.writeString(file, "edited after the goal\n");
+        TestGit.commit(root);
+        assertThat(failure()).isEqualTo(expected);
+
+        Files.delete(file);
+        TestGit.commit(root);
+        assertThat(failure()).isEqualTo(expected);
+    }
+
+    @Test
+    @DisplayName("Step 5 fails the module's baselines directory itself retargeted, as a symlink, and not a sibling "
+        + "of it")
+    void baselinesItself() throws Exception {
+        Path directory = core.resolve(Baseline.DIRECTORY);
+        Files.createDirectories(directory.getParent());
+        Files.createSymbolicLink(directory, Path.of("../../baselines-a"));
+        TestGit.commit(root);
+        String first = head();
+        write(record("a", T0, Outcome.PASSED, first));
+        Path sibling = core.resolve("src/performance/baselines-old/k.json");
+        Files.createDirectories(sibling.getParent());
+        Files.writeString(sibling, "old\n");
+        TestGit.commit(root);
+        lines.clear();
+        check();
+        assertThat(lines).contains("INFO soliscode-performance: release-check: PASSED (1 modules)");
+
+        Files.delete(directory);
+        Files.createSymbolicLink(directory, Path.of("../../baselines-b"));
+        TestGit.commit(root);
+
+        assertThat(failure()).isEqualTo("core: step 5: since the record's commit " + first.substring(0, 12) + ", "
+            + "core/src/performance/baselines changed, and the baseline goal did not write it from the run a: run "
+            + "the module again, and update its baseline from that run; make a record with: mvn "
+            + "soliscode-performance:run -pl core -am");
+    }
+
+    @Test
+    @DisplayName("Step 5 fails a stamp it cannot read, naming it")
+    void brokenStamp() throws Exception {
+        String first = head();
+        write(record("a", T0, Outcome.PASSED, first));
+        baseline("k", "b\n");
+        TestGit.commit(root);
+        Path stamps = RunRecord.place(core, BaselineStamp.STAMPS).orElseThrow().directory();
+        Files.createDirectories(stamps);
+        Files.writeString(stamps.resolve("a.json"), "{\"format\": 1, \"run\": \"b\", \"blobs\": {}}\n");
+
+        assertThat(failure()).startsWith("core: step 5: the baseline stamp ").contains("is not a stamp of format 1 "
+            + "of the run a");
     }
 
     @Test
@@ -390,6 +546,14 @@ class ReleaseCheckTest {
                                     final String commit) {
         return new RunRecord(id, start, start, "core", KEY.readableName(), KEY.factors(), false, List.of(), outcome,
             Outcome.PASSED.equals(outcome), VERSION, commit, true, Optional.empty(), List.of());
+    }
+
+    /// Writes the module's baseline file for the key, uncommitted.
+    private Path baseline(final String key, final String content) throws Exception {
+        Path file = Baseline.file(core, key);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, content);
+        return file;
     }
 
     private void write(final RunRecord record) throws Exception {

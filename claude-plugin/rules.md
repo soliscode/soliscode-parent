@@ -27,6 +27,12 @@ Every task's design is reviewed before it is built, and every branch before "com
 - To spend fewer tokens: the first round gets a tight brief, later rounds resume the same reviewer on what changed since, and a documentation-only fix waits for the next round.
 - Run the stand-ins at effort high, not max: max-effort rounds use the usage limits too fast.
 
+## Performance tests
+
+The performance gate (`mvn soliscode-performance:run`), in a project that has it, runs before a release, not before a merge (the user's decision D-23 on soliscode-parent#33):
+- **No merge needs a performance run.** While working on a performance change, run what shows its effect, a filtered run (`-Dsoliscode.performance.include=<regex>`) or one module's, and report it; none is required, and none is a merge's gate.
+- **A release runs the gate only where main code changed.** From the parent's release after 0.1.12, the release check (`mvn soliscode-performance:release-check`) keeps a module's last passing record until a path under `src/main/` changes anywhere in the repository (one module's benchmarks may measure another's code), or one of the module's own baselines changes other than by the `baseline` goal from that run: a benchmark, a test source, a POM or a document keeps it. So before a release, run the gate on the modules the check names. A new or changed benchmark is best measured, and its baseline recorded, when it is added, though no merge requires it.
+
 ## Context
 
 Recommend clearing the context (`/clear`, or a new session) in one line of the closing report; never clear it yourself. The points:

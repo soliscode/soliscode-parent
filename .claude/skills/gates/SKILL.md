@@ -21,16 +21,21 @@ Never pass `-Dinvoker.skip`, `-DskipTests`, `-Djacoco.skip`, `-Dcheckstyle.skip`
    |---|---|
    | Markdown, `.claude/**` only | Nothing from Maven; check links (for the user guide, `python3 -I .claude/skills/guide/scripts/check_links.py docs/guide`), and that the commands `CLAUDE.md`, `build-and-test.md` and the guide give still exist |
 | `claude-plugin/**`, `.claude-plugin/**` | `scripts/test-plugin.sh` (validates the plugin and runs its hooks' tests, in seconds); then `/reload-plugins` and try what changed in this session. The full verify runs it too |
-   | `pom.xml`, `.mvn/**`, `soliscode-build-tools/**`, `soliscode-architecture/**`, `soliscode-performance-api/**`, `soliscode-performance-maven-plugin/**`, `soliscode-performance-fixtures/**`, `soliscode-parent-it/**`, `scripts/**` | The full verify |
+   | `pom.xml`, `.mvn/**`, `soliscode-build-tools/**`, `soliscode-architecture/**`, `soliscode-performance-api/**`, `soliscode-performance-maven-plugin/**`, `soliscode-performance-fixtures/**`, `soliscode-parent-it/**`, `scripts/**` | The full verify (without the `performance-*` child projects, #33) |
+   | `soliscode-performance-*/src/main/**`, `soliscode-parent-it/src/it/performance-*/**` | Optionally the `performance-*` child projects the change touches, by name (`-Dinvoker.test`): useful, never required to merge; the whole set runs before the next release, in `scripts/verify.sh --release` |
 
 3. **Commands**:
 
    ```bash
-   # The full verify, from clean: the plugin's tests, the enforcer, the build-tools jar, the rules jar, the performance modules, and the hundred and four child
-   # projects, each building against this build's parent, soliscode-build-tools, soliscode-architecture and the performance modules. verify.sh writes its own log and,
-   # when green, the record release.sh needs. About four minutes; the first run downloads plugins.
+   # The full verify, from clean: the plugin's tests, the enforcer, the build-tools jar, the rules jar, the performance modules, and the child projects but the
+   # twenty-nine performance-* ones (since #33 they run before a release, not a merge), each building against this build's parent, soliscode-build-tools,
+   # soliscode-architecture and the performance modules. verify.sh writes its own log and, when green, its record. About four minutes; the first run downloads plugins.
    scripts/verify.sh > <log> 2>&1; echo "exit $?"
    tail -3 <log>; grep -E 'Passed:|BUILD|ERROR|The build exited' "$(git rev-parse --git-common-dir)/soliscode/verify.log" | tail -20
+
+   # Optional, never required to merge: a task on the performance modules or a performance-* child project may run those it touches, by name,
+   # one Maven build, after the full verify
+   mvn -B -Dinvoker.test='performance-release-check*' verify > <log> 2>&1; echo "exit $?"
    ```
 
    A child project's own log is `soliscode-parent-it/target/it/<project>/build.log`; read it for why one failed. Run the full verify last, once nothing else is to change: its record is keyed by the working copy's tree, so an edit after it leaves the merge without a record.

@@ -11,6 +11,9 @@ def environment = [
 performanceGit = { List<String> arguments ->
     def command = ['git', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', '-c', 'init.defaultBranch=main'] + arguments
     def builder = new ProcessBuilder(command).directory(basedir).redirectErrorStream(true)
+    // Added in #33: without the variables git sets for its hooks, which name the committing repository
+    builder.environment().keySet().removeAll(['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR',
+        'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_PREFIX', 'GIT_NAMESPACE'])
     builder.environment().putAll(environment)
     def process = builder.start()
     def output = process.inputStream.text

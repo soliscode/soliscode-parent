@@ -110,8 +110,22 @@ final class BaselineUpdate {
         } catch (final IOException e) {
             throw new GateException(prefix() + "the baseline " + file + " cannot be written: " + e.getMessage());
         }
-        log.info(prefix() + action + ": wrote " + basedir.relativize(file) + " from run "
-            + run.path("run").path("id").asText() + "; review it, and commit it");
+        String runId = run.path("run").path("id").asText();
+        log.info(prefix() + action + ": wrote " + basedir.relativize(file) + " from run " + runId + "; review it, and "
+            + "commit it");
+        // so that committing the file alone keeps the run's record for a release (design.md, section 12.8)
+        Optional<Path> stamp;
+        try {
+            stamp = BaselineStamp.stamp(basedir, runId, file);
+        } catch (final GateException e) {
+            throw new GateException(prefix() + "wrote the baseline " + basedir.relativize(file) + ", but did not stamp "
+                + "it from run " + runId + ": " + e.getMessage() + "; the release check needs a run after the "
+                + "baseline's commit");
+        }
+        if (stamp.isEmpty()) {
+            log.info(prefix() + "no baseline stamp could be written (no git working copy, or git could not hash the "
+                + "file): the release check needs a run after the baseline's commit");
+        }
         return file;
     }
 

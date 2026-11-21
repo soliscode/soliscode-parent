@@ -30,9 +30,10 @@ The repository is one Maven build of seven modules. Its only Java code is what i
 Run every command from the repository root. You need JDK 25 on the `PATH` and Maven 3.9 or later; the build refuses anything older. `scripts/verify.sh` also needs `claude` (Claude Code) on the `PATH`: it validates the plugin and runs its hooks' tests before Maven, and stops if `claude` is missing.
 
 ```bash
-scripts/verify.sh                       # the full verify from clean, recorded for release.sh
-mvn -B verify                           # the same build, not recorded
-mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/
+scripts/verify.sh                       # the full verify from clean, recorded: every child project but the performance-* ones
+scripts/verify.sh --release             # a release's: the performance-* ones too, where the performance gate's code changed since the last release
+mvn -B verify                           # the merge's build, not recorded
+mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/ (a performance-* one too)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that needs the setup projects (below)
 mvn -B install                          # install 0.1-SNAPSHOT of the parent, build-tools, the rules jar and the performance jars into ~/.m2
 mvn -B install && mvn -B site           # this project's site, which needs build-tools installed first
@@ -42,34 +43,40 @@ mvn -B install && mvn -B site           # this project's site, which needs build
 
 **`mvn -B install` changes other projects.** Every library on your machine that names the [snapshot](09-glossary.md#snapshot), `0.1-SNAPSHOT`, as its parent builds with what you just installed. A library on a [release](09-glossary.md#release) (`0.1.N`) is not affected. Install only when you mean a library to try your working copy.
 
-A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git/soliscode/verify.log`; it took about three minutes on the machine it ran on):
+A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git/soliscode/verify.log`; it took about four minutes on the machine it ran on):
 
 ```
 [INFO] Build Summary:
-[INFO]   Passed: 31, Failed: 0, Errors: 0, Skipped: 0
+[INFO]   Passed: 75, Failed: 0, Errors: 0, Skipped: 0
 [INFO] -------------------------------------------------
 …
 [INFO] Reactor Summary for SolisCode Parent 0.1-SNAPSHOT:
 [INFO] 
-[INFO] SolisCode Parent ................................... SUCCESS [  1.900 s]
-[INFO] SolisCode Build Tools .............................. SUCCESS [  0.607 s]
-[INFO] SolisCode Parent Tests ............................. SUCCESS [03:16 min]
+[INFO] SolisCode Parent ................................... SUCCESS [  1.014 s]
+[INFO] SolisCode Build Tools .............................. SUCCESS [  0.180 s]
+[INFO] SolisCode Architecture ............................. SUCCESS [  4.271 s]
+[INFO] SolisCode Performance API .......................... SUCCESS [ 15.322 s]
+[INFO] SolisCode Performance Maven Plugin ................. SUCCESS [ 27.818 s]
+[INFO] SolisCode Performance Fixtures ..................... SUCCESS [  2.412 s]
+[INFO] SolisCode Parent Tests ............................. SUCCESS [03:21 min]
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 …
 ```
 
-and `verify.sh` then prints this line to the terminal (it is not in the log). The tree it names is the one in its record for that build, `.git/soliscode/verified/03c56ba15e42ffe75b51527c4df3780630e554d6`:
+and `verify.sh` then prints this line to the terminal (it is not in the log). The tree it names is the one in its record for that build, `.git/soliscode/verified/17809b34756ea9fc209e2231583c07fc72278dc4`:
 
 ```
-verify.sh: green. Child projects: 31, all as expected. Recorded for tree 03c56ba15e42ffe75b51527c4df3780630e554d6.
+verify.sh: green. Child projects: 75, all as expected; the performance-* ones: left-out (a merge's verify). Recorded for tree 17809b34756ea9fc209e2231583c07fc72278dc4.
 ```
 
-`verify.sh` takes no arguments, and refuses to run if `MAVEN_ARGS` is set or `MAVEN_OPTS` (or a JVM options variable) sets a property: anything added to the build would make the record stand for a different build.
+`verify.sh` takes no arguments but `--release`, and refuses to run if `MAVEN_ARGS` is set or `MAVEN_OPTS` (or a JVM options variable) sets a property: anything added to the build would make the record stand for a different build.
 
 ## The child projects
 
 The parent's own Java is the architecture rules and the performance gate's jars, which have unit tests in their modules; everything else is tested by small Maven projects that inherit the parent as a library would. The invoker plugin builds each one during the verify, against this build's parent, build-tools, rules jar and performance jars, in a local repository of its own (`soliscode-parent-it/target/it-repo`), so an earlier install never leaks in.
+
+The twenty-nine `performance-*` child projects test the performance gate itself, and run before a release, not in every verify, as the gate itself does in a library ([When to run it](03-gates/performance.md#when-to-run-it)). `scripts/verify.sh` leaves them out, and its record says so. `scripts/verify.sh --release` runs them when the performance gate's code changed since the last release tag: the root `pom.xml`, the main code or POM of `soliscode-performance-api`, `soliscode-performance-maven-plugin` or `soliscode-performance-fixtures`, or the `performance-*` child projects and their shared scripts. `release.sh` refuses a record without them then. When you work on the performance jars, you may run the ones your change touches by name, though no merge requires it, `mvn -B -Dinvoker.test='performance-release-check*' verify`, or all of them, `mvn -B -Dinvoker.test='performance-*' verify`.
 
 | Kind | Projects | Passing means |
 |------|----------|---------------|
@@ -122,7 +129,7 @@ A release is made only when the [project owner](09-glossary.md#owner) asks for o
 **Since 0.1.8:** the tag also holds the Claude Code [plugin](09-glossary.md#plugin) at the release's version, and `release.sh` pushes the tag to GitLab, so that a library can pin the plugin to it. Until 1.0.0 the Maven artifacts stay in `~/.m2`; from 1.0.0 a release will also deploy them to a remote repository.
 
 1. Be on `main`, with a clean working copy (`git status --porcelain` prints nothing), and no other build running. `claude` must be on the `PATH`, and `git push origin` must work without a prompt, since the script validates the plugin and pushes the tag.
-2. Run `scripts/verify.sh` on that tree, if it has no green record yet. `release.sh` refuses to release a tree without one.
+2. Run `scripts/verify.sh --release` on that tree, if it has no green record yet, or only a merge's one and the performance gate's code changed since the last release. `release.sh` refuses to release a tree without one.
 3. Write the release's changes, as Markdown bullets without a heading, to a file outside the repository: a file inside it leaves the working copy unclean, and `release.sh` refuses that. Start from the bullets under `## Unreleased` in `RELEASES.md`.
 4. Run:
 
@@ -161,7 +168,7 @@ The repository is public: over SSH, as above, you need a GitLab key; `git clone 
 
 1. Change the version's property in `pom.xml`, and nowhere else. No library and no module names a [managed version](09-glossary.md#managed-version).
 2. Read the library's or plugin's release notes for changes in behaviour, and note them in the task.
-3. Run the full verify. The child projects show whether every gate still runs, and still fails where it should.
+3. Run the full verify. The child projects show whether every gate still runs, and still fails where it should. The verify leaves out the `performance-*` ones; a version change in `pom.xml` makes the release's verify (`scripts/verify.sh --release`) run them, or run them now by name, `mvn -B -Dinvoker.test='performance-*' verify`.
 4. Add a bullet under `## Unreleased` in `RELEASES.md`: a managed version reaches every library.
 
 A new managed library is the owner's decision, proposed with its reason, its licence and the alternatives.

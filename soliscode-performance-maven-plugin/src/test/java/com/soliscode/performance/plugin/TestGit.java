@@ -32,7 +32,9 @@ final class TestGit {
         List<String> command = new ArrayList<>(List.of("git", "-C", directory.toString(), "-c", "user.name=t", "-c",
             "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"));
         command.addAll(List.of(arguments));
-        Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+        ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
+        Git.isolate(builder.environment());
+        Process process = builder.start();
         String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         if (process.waitFor() != 0) {
             throw new IllegalStateException("git " + List.of(arguments) + " failed: " + output);

@@ -110,6 +110,8 @@ class StateTest {
         List<String> command = new ArrayList<>(List.of("git", "-C", directory.toString(), "-c",
             "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"));
         command.addAll(List.of(arguments));
-        assertThat(new ProcessBuilder(command).inheritIO().start().waitFor()).isZero();
+        ProcessBuilder builder = new ProcessBuilder(command).inheritIO();
+        Git.isolate(builder.environment());
+        assertThat(builder.start().waitFor()).isZero();
     }
 }

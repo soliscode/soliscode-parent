@@ -107,6 +107,13 @@
           <setupIncludes>
             <setupInclude>setup-*/pom.xml</setupInclude>
           </setupIncludes>
+          <!-- Added in #33: the performance gate's own projects run before a release, not in a merge's verify
+               (docs/design/performance/design.md, section 12.8): the profile it-performance, which verify.sh's
+               release mode and release.sh turn on, runs them; -Dinvoker.test, which replaces these patterns, runs
+               any of them by name -->
+          <pomExcludes>
+            <pomExclude>performance-*/pom.xml</pomExclude>
+          </pomExcludes>
           <streamLogsOnFailures>true</streamLogsOnFailures>
           <goals>
             <goal>verify</goal>
@@ -124,4 +131,23 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- Added in #33: every child project, the performance gate's included, as a release needs them when the
+         performance gate's code changed since the last release (design.md, section 12.8) -->
+    <profile>
+      <id>it-performance</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-invoker-plugin</artifactId>
+            <configuration>
+              <pomExcludes combine.self="override"/>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

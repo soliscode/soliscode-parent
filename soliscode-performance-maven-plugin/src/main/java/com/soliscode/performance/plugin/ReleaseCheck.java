@@ -24,9 +24,10 @@ final class ReleaseCheck {
     /// The prefix of every line the check logs.
     static final String PREFIX = "soliscode-performance: release-check: ";
 
-    /// The paths whose change since a record makes it another tree's: a module's sources and baselines, a POM, Maven's
-    /// configuration.
-    private static final Pattern MEASURED = Pattern.compile("(^|/)src/|(^|/)pom\\.xml$|(^|/)\\.mvn/");
+    /// The paths whose change since a record makes it another tree's: any module's main sources (D-23, design.md,
+    /// section 12.8), `src/main` itself included, which a submodule or a symlink mounted there changes. A module's own
+    /// baselines count too, unless the baseline goal stamped them from the record's run.
+    private static final Pattern MEASURED = Pattern.compile("(^|/)src/main(/|$)");
 
     private static final Pattern COMMIT = Pattern.compile("[0-9a-f]{40}([0-9a-f]{24})?");
 
@@ -40,9 +41,6 @@ final class ReleaseCheck {
     private final String plugin;
     private final KeySource keys;
     private final LogSink log;
-
-    /// Every module's POM by its path from the working copy's top, which step 5 holds unchanged whatever its name.
-    private final Set<String> poms = new HashSet<>();
 
     /// Each module's records as the check read them, by its path, to be read again at its end.
     private final Map<String, List<RunRecord>> read = new LinkedHashMap<>();
@@ -116,10 +114,7 @@ final class ReleaseCheck {
     private void refuseOutside(final Set<String> tracked) throws GateException {
         Set<String> reactor = new HashSet<>();
         for (final Candidate module : modules) {
-            prefix(module).ifPresent(path -> {
-                reactor.add(path);
-                poms.add(path + module.pom());
-            });
+            prefix(module).ifPresent(reactor::add);
         }
         List<String> outside = new ArrayList<>();
         for (final String file : tracked.stream().sorted().toList()) {
@@ -231,7 +226,7 @@ final class ReleaseCheck {
             return Optional.of("step 4: the run " + later.get().id() + ", after the record " + record.id() + ", is "
                 + later.get().outcome() + make);
         }
-        Optional<String> tree = tree(record, release, poms);
+        Optional<String> tree = tree(record, release, module);
         if (tree.isPresent()) {
             return Optional.of("step 5: " + tree.get() + (release.dirty().isEmpty() ? make : ""));
         }
@@ -272,8 +267,9 @@ final class ReleaseCheck {
         return state;
     }
 
-    /// Step 5: the release's tree clean, and nothing measured changed between the record's commit and `HEAD`.
-    private static Optional<String> tree(final RunRecord record, final Release release, final Set<String> poms) {
+    /// Step 5: the release's tree clean, no main source changed between the record's commit and `HEAD`, and each of
+    /// the module's baselines that changed stamped by the baseline goal from the record's run as it is at `HEAD`.
+    private static Optional<String> tree(final RunRecord record, final Release release, final Candidate module) {
         if (!release.dirty().isEmpty()) {
             return Optional.of("the release's tree is not clean: " + named(release.dirty())
                 + "; commit or remove them");
@@ -291,14 +287,48 @@ final class ReleaseCheck {
         if (changed.isEmpty()) {
             return Optional.of("the record's commit " + record.commit() + " is not in this repository");
         }
-        // the patterns, and every module's own POM by its path, whatever its name (-f build.xml)
-        List<String> measured = changed.get().stream().filter(path -> MEASURED.matcher(path).find()
-            || poms.contains(path)).toList();
+        List<String> measured = changed.get().stream().filter(path -> MEASURED.matcher(path).find()).toList();
         if (!measured.isEmpty()) {
             return Optional.of("since the record's commit " + record.commit().substring(0, SHORT) + ", "
                 + named(measured) + " changed, so it is not the release's code");
         }
+        return baselines(record, release, module, changed.get());
+    }
+
+    /// The module's own baselines among the changed paths, the directory itself included, each of which the record's
+    /// run's stamp must hold with its blob at `HEAD`; a removed one, or the directory, has none.
+    private static Optional<String> baselines(final RunRecord record, final Release release, final Candidate module,
+                                              final List<String> changed) {
+        // the directory itself too: a symlink or submodule there, which no stamp can hold, so its change always counts
+        String own = prefix(module).orElse("") + Baseline.DIRECTORY.toString().replace('\\', '/');
+        List<String> baselines = changed.stream().filter(path -> path.equals(own) || path.startsWith(own + "/"))
+            .toList();
+        if (baselines.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<String, String> stamped;
+        try {
+            Optional<RunRecord.Place> place = RunRecord.place(module.basedir(), BaselineStamp.STAMPS);
+            stamped = place.isEmpty() ? Map.of() : BaselineStamp.read(place.get().directory(), record.id())
+                .map(BaselineStamp::blobs).orElse(Map.of());
+        } catch (final GateException e) {
+            return Optional.of(String.valueOf(e.getMessage()));
+        }
+        List<String> unstamped = baselines.stream().filter(path -> !stamped(release, path, stamped)).toList();
+        if (!unstamped.isEmpty()) {
+            return Optional.of("since the record's commit " + record.commit().substring(0, SHORT) + ", "
+                + named(unstamped) + " changed, and the baseline goal did not write "
+                + (unstamped.size() == 1 ? "it" : "them") + " from the run " + record.id() + ": run the module "
+                + "again, and update its baseline from that run");
+        }
         return Optional.empty();
+    }
+
+    /// Whether the stamp holds the path with its blob at `HEAD`: a path it lacks, or one removed at `HEAD`, is not.
+    private static boolean stamped(final Release release, final String path, final Map<String, String> stamped) {
+        Optional<String> blob = Optional.ofNullable(stamped.get(path));
+        return blob.isPresent() && blob.equals(Git.run(release.top(), "rev-parse", "-q", "--verify", "HEAD:" + path)
+            .map(String::strip));
     }
 
     private static String named(final List<String> paths) {

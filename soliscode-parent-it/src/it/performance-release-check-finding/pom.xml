@@ -2,7 +2,10 @@
 
 <!-- Added in #28: a child of seven modules with .performance, each with run records the hook wrote with this
      machine's real key: passing holds, and each other one fails the step it is named for (design.md, sections 9.2,
-     12.2 and 12.5). The second commit changes changed/src/, and only changed's record is on the first. -->
+     12.2 and 12.5). The second commit changes changed/src/main/ (since #33, src/ alone no longer counts), and only
+     changed's record is on the first. Added in #33: two modules whose records are on the second commit, and whose
+     baselines a third commit adds without a stamp from their records' runs, edited after one or stamped from
+     another run (section 12.8). -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -28,5 +31,7 @@
     <module>fixture</module>
     <module>other-version</module>
     <module>missing-metric</module>
+    <module>baseline-edited</module>
+    <module>baseline-other-run</module>
   </modules>
 </project>

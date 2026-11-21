@@ -1,4 +1,5 @@
-// The release check passed, naming each module's record (design.md, sections 9.2 and 12.5)
+// The release check passed, naming each module's record, though a test source, a POM and a stamped baseline changed
+// after them (design.md, sections 9.2, 12.5 and 12.8)
 def log = new File(basedir, 'build.log').text
 def check = 'soliscode-performance: release-check: '
 

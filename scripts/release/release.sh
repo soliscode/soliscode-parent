@@ -80,13 +80,22 @@ tree=$(git rev-parse 'HEAD^{tree}')
 record="$(records_dir)/verified/$tree"
 [[ -f "$record" ]] || die "no green full verify on record for HEAD's tree $tree. Run scripts/verify.sh on main first."
 projects=$(sed -n 's/^projects=//p' "$record")
+recorded=$(sed -n 's/^performance=//p' "$record")   # since #33: ran, not-needed or left-out
+# Added in #33: the performance gate's own child projects, which a merge's verify leaves out, run in the release's
+# verify and in its build below when the performance gate's code changed since the last tag (performance_needed)
+# (docs/design/performance/design.md, section 12.8).
+profile=()
+if since=$(performance_needed "$tree"); then
+    [[ "$recorded" == "ran" ]] || die "the performance gate's code changed since $since, and the verify on record for tree $tree did not run the performance-* child projects (${recorded:-no entry}). Run scripts/verify.sh --release on main first."
+    profile=(-P it-performance)
+fi
 commit=$(git rev-parse HEAD)
 short=$(git rev-parse --short HEAD)
 
 # 4. Build and install the release. The child projects run again, against this version: the record
 # shows them green for this tree, and this run shows the artifacts being installed are the ones tested.
 echo "release.sh: building and installing $version from $short"
-mvn -B -Drevision="$version" clean install
+mvn -B -Drevision="$version" ${profile[@]+"${profile[@]}"} clean install
 # The installed POM holds the gate guard's versions as literals (architecture.md, section 5): a marker left before
 # a property name means the literal step did not run, and the guard would follow a child's property.
 if grep -qE '\\Q\\E\\Q\$\{[A-Za-z]' .flattened-pom.xml; then
@@ -123,14 +132,17 @@ if [[ "$installed" != "$version" || "$plugin_version" != "$version" ]]; then
     die "the versions differ: the release is $version, the installed parent POM $installed, the plugin $plugin_version"
 fi
 
-python3 -I - "$root/RELEASES.md" "$changes" "$version" "$(date +%Y-%m-%d)" "$short" "$projects" <<'EOF'
+python3 -I - "$root/RELEASES.md" "$changes" "$version" "$(date +%Y-%m-%d)" "$short" "$projects" "${recorded:-}" <<'EOF'
 import re, sys
-path, changes_path, version, date, commit, projects = sys.argv[1:]
+path, changes_path, version, date, commit, projects, performance = sys.argv[1:]
+# since #33: whether the verify ran the performance gate's own child projects, as its record says
+performance = {"ran": ", the performance-* ones included", "not-needed": ", the performance-* ones not needed",
+               "left-out": ", the performance-* ones left out"}.get(performance, "")
 text = open(path, encoding="utf-8").read()
 changes = open(changes_path, encoding="utf-8").read().strip()
 entry = (
     f"## {version} — {date}\n\n"
-    f"Commit `{commit}`. Full verify: {projects} child projects, all as expected.\n\n"
+    f"Commit `{commit}`. Full verify: {projects} child projects, all as expected{performance}.\n\n"
     f"Install coordinates: `com.soliscode:soliscode-parent:{version}` (pom), "
     f"`com.soliscode:soliscode-build-tools:{version}`, "
     f"`com.soliscode:soliscode-architecture:{version}`, "

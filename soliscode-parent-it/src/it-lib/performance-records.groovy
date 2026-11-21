@@ -33,3 +33,12 @@ performanceRecord = { String module, Map fields ->
   directory.mkdirs()
   new File(directory, "${record.id}.json").text = JsonOutput.prettyPrint(JsonOutput.toJson(record)) + '\n'
 }
+
+// Added in #33: writes the baseline goal's stamp of the module's run for a file of the project, with the blob git gives
+// the file as it is now (design.md, section 12.8)
+performanceStamp = { String module, String run, String file ->
+  def directory = new File(basedir, ".git/soliscode/performance/stamps/${module}")
+  directory.mkdirs()
+  def stamp = [format: 1, run: run, blobs: [(file): performanceGit(['hash-object', file]).trim()]]
+  new File(directory, "${run}.json").text = JsonOutput.prettyPrint(JsonOutput.toJson(stamp)) + '\n'
+}

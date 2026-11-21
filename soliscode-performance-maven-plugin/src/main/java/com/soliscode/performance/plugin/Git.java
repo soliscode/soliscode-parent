@@ -31,6 +31,7 @@ final class Git {
         List<String> command = new ArrayList<>(List.of("git", "-C", directory.toString()));
         command.addAll(List.of(arguments));
         ProcessBuilder builder = new ProcessBuilder(command);
+        isolate(builder.environment());
         builder.environment().putAll(environment);
         builder.redirectError(ProcessBuilder.Redirect.DISCARD);
         try {
@@ -43,6 +44,14 @@ final class Git {
             Thread.currentThread().interrupt();
             return Optional.empty();
         }
+    }
+
+    /// Removes from an environment the variables that tell git which repository to use, so that git finds it
+    /// from the directory `-C` names. Git sets them for its hooks: a build started from a commit in a worktree
+    /// would otherwise run every git command against the committing repository.
+    static void isolate(final Map<String, String> environment) {
+        environment.keySet().removeAll(List.of("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+            "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_PREFIX", "GIT_NAMESPACE"));
     }
 
     /// The entries of a `-z` listing, each ended by a NUL.

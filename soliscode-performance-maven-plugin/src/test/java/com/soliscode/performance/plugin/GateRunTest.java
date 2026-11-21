@@ -324,6 +324,14 @@ class GateRunTest {
 
         assertThat(file).isEqualTo(Baseline.file(basedir, HOST_KEY));
         assertThat(lines).contains("INFO soliscode-performance: core: " + CASE + " score: none -> 102.0 ns");
+        // the stamp of the run's record, by its id, which keeps the record when the file is committed alone
+        // (design.md, section 12.8)
+        String id = RunRecord.read(RunRecord.place(basedir).orElseThrow().directory()).getLast().id();
+        Path stamps = RunRecord.place(basedir, BaselineStamp.STAMPS).orElseThrow().directory();
+        String path = "src/performance/baselines/" + HOST_KEY + ".json";
+        assertThat(stamps.resolve(id + ".json")).isRegularFile();
+        assertThat(BaselineStamp.read(stamps, id).orElseThrow().blobs()).containsExactly(Map.entry(path,
+            TestGit.run(basedir, "hash-object", "--path=" + path, "--", file.toString()).strip()));
         assertThatThrownBy(() -> baseline.apply("record", Optional.empty())).hasMessageContaining("record found the "
             + "baseline src/performance/baselines/" + HOST_KEY + ".json for host " + HOST_KEY + ": use update");
         new Baseline(HOST_KEY, HOST, List.of("host", "machine", "raw"), Map.of(CASE, Baseline.Entry.of(List.of(),
@@ -721,6 +729,8 @@ class GateRunTest {
         List<String> command = new ArrayList<>(List.of("git", "-C", basedir.toString(), "-c", "user.name=t", "-c",
             "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"));
         command.addAll(List.of(arguments));
-        assertThat(new ProcessBuilder(command).inheritIO().start().waitFor()).isZero();
+        ProcessBuilder builder = new ProcessBuilder(command).inheritIO();
+        Git.isolate(builder.environment());
+        assertThat(builder.start().waitFor()).isZero();
     }
 }
