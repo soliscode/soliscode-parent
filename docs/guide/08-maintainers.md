@@ -20,8 +20,8 @@ The repository is one Maven build of seven modules. Its only Java code is what i
 | `scripts/` | `verify.sh`, `test-plugin.sh`, `release/release.sh`, the git hooks and their installer |
 | `claude-plugin/`, `.claude-plugin/` | The Claude Code [plugin](09-glossary.md#plugin) the libraries share, and its marketplace ([Claude Code](10-claude-code.md)). It is released with the parent, but is not part of the Maven build |
 | `RELEASES.md` | The version scheme, and an entry for each release |
-| `LICENSE.txt`, `NOTICE`, `licenses/` | **From the next release:** the licence (Apache 2.0), with a section for the JDK's Javadoc stylesheet that build-tools bundles under the UPL, whose text is in `licenses/`; and the notice. The four jars the parent ships carry the licence and the notice under `META-INF/` |
-| `CONTRIBUTING.md`, `CLA.md`, `CLA-SIGNATURES.md`, `.gitlab/merge_request_templates/` | **From the next release:** how to contribute, the contributor licence agreement and who has signed it, and the merge request template. The plugin's `soliscode:commit-and-merge` checks the signatures before each merge, and lists what you must confirm in person ([licensing.md](../design/reference/licensing.md#the-check)) |
+| `LICENSE.txt`, `NOTICE`, `licenses/` | **Since 0.1.13:** the licence (Apache 2.0), with a section for the JDK's Javadoc stylesheet that build-tools bundles under the UPL, whose text is in `licenses/`; and the notice. The four jars the parent ships carry the licence and the notice under `META-INF/` |
+| `CONTRIBUTING.md`, `CLA.md`, `CLA-SIGNATURES.md`, `.gitlab/merge_request_templates/` | **Since 0.1.13:** how to contribute, the contributor licence agreement and who has signed it, and the merge request template. The plugin's `soliscode:commit-and-merge` checks the signatures before each merge, and lists what you must confirm in person ([licensing.md](../design/reference/licensing.md#the-check)) |
 | `docs/design/` | The design documents: the full reference |
 | `docs/guide/` | This guide |
 
@@ -153,16 +153,16 @@ The script pushes the tag; then the `release` skill updates the guide and README
 
 ## Installing a release on another machine
 
-A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit b0c7b20` for 0.1.12):
+A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit 0f2eea4` for 0.1.13):
 
 ```bash
 git clone git@gitlab.com:soliscode/soliscode-parent.git
 cd soliscode-parent
-git checkout b0c7b20
-mvn -B -Drevision=0.1.12 clean install
+git checkout 0f2eea4
+mvn -B -Drevision=0.1.13 clean install
 ```
 
-The repository is public: over SSH, as above, you need a GitLab key; `git clone https://gitlab.com/soliscode/soliscode-parent.git` needs no login. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent`, `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin` at `0.1.12`. Don't run `release.sh` for it: that makes a new release, `0.1.13`.
+The repository is public: over SSH, as above, you need a GitLab key; `git clone https://gitlab.com/soliscode/soliscode-parent.git` needs no login. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent`, `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin` at `0.1.13`. Don't run `release.sh` for it: that makes a new release, `0.1.13`.
 
 ## Changing a version
 

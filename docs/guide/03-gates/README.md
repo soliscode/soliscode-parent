@@ -70,7 +70,7 @@ Audit done.
 
 | Gate | What it checks | A finding prints as |
 |------|----------------|---------------------|
-| [Checkstyle](checkstyle.md) | Code style and naming, in main and test code; **Since 0.1.9:** how complex and long a method may be; **From the next release:** a copyright header in every file | `[ERROR] <file>:<line>:<col>: <message> [<Rule>]` (the header rule gives no column) |
+| [Checkstyle](checkstyle.md) | Code style and naming, in main and test code; **Since 0.1.9:** how complex and long a method may be; **Since 0.1.13:** a copyright header in every file | `[ERROR] <file>:<line>:<col>: <message> [<Rule>]` (the header rule gives no column) |
 | [Javadoc](javadoc.md) | A documentation comment on every public and protected member, and that each comment is well formed | `<file>:<line>: warning:` or `error:` |
 | [ErrorProne and NullAway](errorprone-nullaway.md) | Common bug patterns, and `null` where it is not allowed | `<file>:[<line>,<col>] [<Check>] <message>` |
 | [Coverage](coverage.md) | That the tests run enough of the main code's lines; **Since 0.1.9:** and that no method's [missed complexity](../09-glossary.md#missed-complexity) is over 3 | `Rule violated for bundle <module>: lines covered ratio is …`, or `Rule violated for method <class>.<method>(…): complexity missed count is …` |

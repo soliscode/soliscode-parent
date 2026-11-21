@@ -114,7 +114,7 @@ For a quick look, `-Dsoliscode.performance.include=<regex>` measures only the be
 
 ## When to run it
 
-**From the next release:** you run the gate before a release, not before every merge, and only on the modules the release check names.
+**Since 0.1.13:** you run the gate before a release, not before every merge, and only on the modules the release check names.
 
 - **Before a merge**, no run is needed. While you work on a change to performance, run what shows its effect: one module, or the benchmarks it touches, with `-Dsoliscode.performance.include=<regex>`.
 - **Before a release**, run the release check ([below](#the-release-check)). It names each module that needs a new run. A module's last passing run keeps counting until something under `src/main/` changes, in that module or any other, since one module's benchmarks often measure another's code, or until one of the module's own baselines changes other than by the `baseline` command from that run. A change to a benchmark or another test source, a POM, `.mvn/`, `.performance` or a document does not make a new run necessary. Run the gate on the modules the check names. A new or changed benchmark is best measured, and its baseline recorded, when you add it, though no merge requires it.
@@ -160,7 +160,7 @@ A baseline is a file under `src/performance/baselines/`, one per host key, that 
 4. Review the new file, and commit it.
 5. Run the gate again. This run is compared with the baseline, and it is the one the release check needs.
 
-**From the next release:** after an `update` from a run that was compared with the baseline for every benchmark and metric, you need not run again. The `baseline` command notes which run it wrote the file from, and committing that file, and nothing under `src/main/`, keeps that passed run counting for the release check. After a `record` the run had no baseline to compare with, and after an `accept` it failed, so neither counts: run again, as in step 5. A baseline you edit by hand, or write from another run, never keeps a run counting.
+**Since 0.1.13:** after an `update` from a run that was compared with the baseline for every benchmark and metric, you need not run again. The `baseline` command notes which run it wrote the file from, and committing that file, and nothing under `src/main/`, keeps that passed run counting for the release check. After a `record` the run had no baseline to compare with, and after an `accept` it failed, so neither counts: run again, as in step 5. A baseline you edit by hand, or write from another run, never keeps a run counting.
 
 Use `update` in place of `record` when the file exists, and `accept` after a run that failed only because it regressed against the baseline (when the slower code is what you want). Then commit, and run again, as in steps 4 and 5. `remove`, with `-Dsoliscode.performance.hostKey=<key>`, deletes one. Each prints every value it changes. An `accept`, from the `performance-baseline-accept` child project:
 
@@ -184,7 +184,7 @@ mvn -B soliscode-performance:release-check
 
 Run it from the library's root, with every module (no `-pl`), on a clean tree: an uncommitted change or an untracked file fails every module. For each module with `.performance`, it fails unless the module's latest full run on this machine passed, was compared with its baseline for every benchmark and metric, ran on a clean tree with this version of the plugin, was not followed by a failed or unfinished run (one you stopped), and was made on the code being released (no change under `src/`, to a POM or to `.mvn/` since).
 
-**From the next release:** "the code being released" means the main code: the run keeps counting after a change to a test source, a POM or `.mvn/`, and fails only after a change under `src/main/`, in any module, or to the module's baselines that the `baseline` command did not write from that run.
+**Since 0.1.13:** "the code being released" means the main code: the run keeps counting after a change to a test source, a POM or `.mvn/`, and fails only after a change under `src/main/`, in any module, or to the module's baselines that the `baseline` command did not write from that run.
 
 From the parent's `performance-release-check` child project:
 
@@ -213,7 +213,7 @@ These are not blocked by the build, and are against the [ground rules](../07-gro
 - **Turning the profile off**, `-P '!performance'`. Never use it.
 - **Changing a baseline without approval** (above).
 - **Releasing without the release check.** A release script that does not call it is not checked.
-- **A benchmark or a limit changed since the last run.** From the next release, the last passing run keeps counting after a change to test sources or a POM, so a new or changed benchmark is not measured until main code changes. Run the module when you change one, and record its baseline.
+- **A benchmark or a limit changed since the last run.** Since 0.1.13, the last passing run keeps counting after a change to test sources or a POM, so a new or changed benchmark is not measured until main code changes. Run the module when you change one, and record its baseline.
 
 ## See also
 

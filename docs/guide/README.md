@@ -2,7 +2,7 @@
 
 This guide helps you build a SolisCode library on the shared parent POM: set it up, understand what each check does, and fix a build that fails.
 
-It describes release **0.1.12** of `com.soliscode:soliscode-parent`. A change made since, not yet in a release, is marked **From the next release:** where the guide describes it. A change that came with a release is marked **Since 0.1.N:**, for a library still on an older one.
+It describes release **0.1.13** of `com.soliscode:soliscode-parent`. A change made since, not yet in a release, is marked **From the next release:** where the guide describes it. A change that came with a release is marked **Since 0.1.N:**, for a library still on an older one.
 
 ## Who it is for
 
@@ -16,7 +16,7 @@ You need to know Java and Maven. You don't need to know how the parent is built.
 1. [What the parent gives you](01-what-the-parent-gives-you.md): one build for every library, its checks, and its releases.
 2. [Getting started](02-getting-started.md): put a library on the parent, and run its first build.
 3. [The gates](03-gates/README.md): what each check looks for, what a failure looks like, and how to fix it.
-   - [Checkstyle](03-gates/checkstyle.md): code style and naming; **Since 0.1.9:** method complexity and length; **From the next release:** a copyright header in every file.
+   - [Checkstyle](03-gates/checkstyle.md): code style and naming; **Since 0.1.9:** method complexity and length; **Since 0.1.13:** a copyright header in every file.
    - [Javadoc](03-gates/javadoc.md): documentation comments.
    - [ErrorProne and NullAway](03-gates/errorprone-nullaway.md): bug patterns and nulls.
    - [Coverage](03-gates/coverage.md): how much of the code the tests run; **Since 0.1.9:** each method's missed complexity too.

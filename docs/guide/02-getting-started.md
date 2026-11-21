@@ -37,7 +37,7 @@ ls ~/.m2/repository/com/soliscode/soliscode-parent/
 maven-metadata-local.xml
 ```
 
-This listing is from before 0.1.3 was made. If `0.1.12` is missing: a release is installed only on the machine where it was made. You, or the parent's maintainer, can install it on yours ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
+This listing is from before 0.1.3 was made. If `0.1.13` is missing: a release is installed only on the machine where it was made. You, or the parent's maintainer, can install it on yours ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
 
 ## What your library adds
 
@@ -57,7 +57,7 @@ In `pom.xml`:
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.12</version>
+    <version>0.1.13</version>
     <relativePath/>
   </parent>
 
@@ -80,7 +80,7 @@ In `pom.xml`:
 </project>
 ```
 
-- **`<version>0.1.12</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it.
+- **`<version>0.1.13</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it.
 - **The empty `<relativePath/>`** tells Maven to take the parent from your local repository. Without it, Maven looks in `../pom.xml` first, and warns when the POM there is not the parent.
 - **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), `0.1-SNAPSHOT`, and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
 
@@ -148,11 +148,11 @@ Every build that reaches `process-resources` writes a `.flattened-pom.xml` besid
 
 No plugin versions, no `maven.compiler.release`, no Checkstyle rules, and no Surefire, Javadoc or JaCoCo configuration: the parent has them all. Your library also inherits the parent's `<licenses>` (Apache 2.0), `<url>` and `<developers>`, which the SolisCode libraries share.
 
-**From the next release:** it also inherits `<organization>`, Evan Bergstrom, which your site and Javadoc print as the copyright holder. A library with another holder sets its own `<organization>` and `<inceptionYear>`.
+**Since 0.1.13:** it also inherits `<organization>`, Evan Bergstrom, which your site and Javadoc print as the copyright holder. A library with another holder sets its own `<organization>` and `<inceptionYear>`.
 
 ## Code that passes the gates
 
-**From the next release:** every Java file, main and test, starts with a copyright header ([Checkstyle](03-gates/checkstyle.md#the-copyright-header)). The files below have it; on 0.1.12 it is optional. The trial's outputs on this page were printed without it, so their line numbers are five lower than in the files shown.
+**Since 0.1.13:** every Java file, main and test, starts with a copyright header ([Checkstyle](03-gates/checkstyle.md#the-copyright-header)). The files below have it; on 0.1.12 it is optional. The trial's outputs on this page were printed without it, so their line numbers are five lower than in the files shown.
 
 Your code must pass every [gate](09-glossary.md#gate) from the start. The trial library's class shows the shape: a Javadoc comment on the class and on every public member (classic `/** */` or Markdown `///`), and `final` parameters.
 
@@ -357,7 +357,7 @@ The root `pom.xml`, with the parent, the library's own `revision`, and its own m
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.12</version>
+    <version>0.1.13</version>
     <relativePath/>
   </parent>
 

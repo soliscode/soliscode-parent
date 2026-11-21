@@ -17,7 +17,7 @@ It runs at `validate`, before anything compiles, in each module that has `src/ma
 | Test methods | camelCase with no underscores (below); by convention, not a rule, the readable sentence goes in `@DisplayName` |
 | Imports | No star imports, static ones included; no unused or redundant imports; groups in the order `java`, `javax`, `jakarta`, `net`, `org`, `com`, then others, a blank line between groups, static imports last |
 | Code | `final` on method, constructor, catch and for-each parameters; braces on every `if`, `else`, `for`, `while` and `do`; no assignment inside an expression; declarations in order (fields, then constructors, then methods); no field hidden by a parameter or local variable, in constructors and setters too, so `this.name = name` is a finding; no `System.out` or `System.err`; no `Thread.sleep` in test code; no `FIXME:`, `HACK:` or `XXX:` comments (`TODO` is allowed); no `main` method except in a class whose name ends in `Main` or `Application` |
-| Copyright header | **From the next release:** every file starts with a copyright header, any holder and any licence ([below](#the-copyright-header)) |
+| Copyright header | **Since 0.1.13:** every file starts with a copyright header, any holder and any licence ([below](#the-copyright-header)) |
 | Complexity and length | **Since 0.1.9:** a method's cyclomatic complexity at most 15, its NPath complexity at most 500, and its length at most 200 lines ([below](#complexity-and-method-length)) |
 | Classes | One top-level class per file, named as the file; a class with only private constructors is `final`; a class of static methods has a private constructor; no interface of constants only; no public fields other than constants |
 
@@ -170,7 +170,7 @@ Nothing suppresses these rules for one method or one file. If a limit is wrong f
 
 ## The copyright header
 
-**From the next release:** every `.java` file, in main and test code, must start with a comment that names who holds its copyright and its licence:
+**Since 0.1.13:** every `.java` file, in main and test code, must start with a comment that names who holds its copyright and its licence:
 
 ```java
 /*
