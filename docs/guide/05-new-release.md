@@ -11,7 +11,7 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    <parent>
      <groupId>com.soliscode</groupId>
      <artifactId>soliscode-parent</artifactId>
-     <version>0.1.13</version>
+     <version>0.1.14</version>
      <relativePath/>
    </parent>
    ```
@@ -25,7 +25,7 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    ```
 
 4. Fix what fails. The entry says what each change asks of you, and [Troubleshooting](06-troubleshooting.md) has each message.
-5. **From the next release:** if your documentation comes from the parent's templates, ask Claude to update it to the new release ([Your documentation templates](#your-documentation-templates)).
+5. **Since 0.1.14:** if your documentation comes from the parent's templates, ask Claude to update it to the new release ([Your documentation templates](#your-documentation-templates)).
 
 Moving from 0.1.3 to 0.1.4: 0.1.4's entry in [`RELEASES.md`](../../RELEASES.md) lists what your library must change, since the parent's gate guard now fails a build whose POM configures a gate's plugin itself. [A gate was changed by your POM](06-troubleshooting.md#a-gate-was-changed-by-your-pom) has a sample message and the fix.
 
@@ -106,11 +106,11 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 
 ## Your documentation templates
 
-**From the next release:** if your library's documentation comes from the parent's templates ([Everyday work](04-everyday-work.md#your-librarys-documentation)), ask Claude to update it after you move `<parent>`. The `soliscode:docs` skill carries over what changed in the templates between your old release and the new one, updates the links that name the old release, and, if you publish your Javadoc, the publishing script and pipeline file. A pipeline file you have changed is never replaced without asking you.
+**Since 0.1.14:** if your library's documentation comes from the parent's templates ([Everyday work](04-everyday-work.md#your-librarys-documentation)), ask Claude to update it after you move `<parent>`. The `soliscode:docs` skill carries over what changed in the templates between your old release and the new one, updates the links that name the old release, and, if you publish your Javadoc, the publishing script and pipeline file. A pipeline file you have changed is never replaced without asking you.
 
 ## A release, not 0.1-SNAPSHOT
 
-Use a release, such as `0.1.13`, in your `<parent>`.
+Use a release, such as `0.1.14`, in your `<parent>`.
 
 `0.1-SNAPSHOT` is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
 

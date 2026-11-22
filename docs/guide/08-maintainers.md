@@ -17,8 +17,8 @@ The repository is one Maven build of seven modules. Its only Java code is what i
 | `soliscode-performance-fixtures/` | The code that reads the stand-in host, machine and measurements a performance child project keeps in its `src/fixtures/`, named with the `soliscode.performance.fixture.host`, `.machine` and `.raw` properties, so that each outcome shows the same on every machine. A fourth property, `soliscode.performance.fixture.clock=simulated`, puts only the quiet wait on a simulated clock: the machine is still read, but the 30-minute wait takes no time, so a full verify's load cannot hold a run for half an hour. A child project gives it to the gate's plugin as a dependency. Its install and deploy are skipped: only the invoker installs it, into its test repository, and it is never released |
 | `.mvn/jvm.config` | The JVM options ErrorProne needs to compile the rules jar and the performance jars, as in a library |
 | `soliscode-parent-it/` | The [child projects](09-glossary.md#child-project) under `src/it/`, which test the parent. This module is never installed into your local repository; the setup projects go only into the invoker's test repository under `soliscode-parent-it/target/` |
-| `scripts/` | `verify.sh`, `test-plugin.sh`, `release/release.sh`, the git hooks and their installer; **From the next release:** `publish-javadoc.sh`, which publishes a release's Javadoc, and its test under `scripts/tests/` |
-| `doc-templates/`, `.gitlab-ci.yml` | **From the next release:** the documentation templates a library can use, and the one pipeline, which only deploys the stored Javadoc to Pages ([documentation.md](../design/reference/documentation.md)) |
+| `scripts/` | `verify.sh`, `test-plugin.sh`, `release/release.sh`, the git hooks and their installer; **Since 0.1.14:** `publish-javadoc.sh`, which publishes a release's Javadoc, and its test under `scripts/tests/` |
+| `doc-templates/`, `.gitlab-ci.yml` | **Since 0.1.14:** the documentation templates a library can use, and the one pipeline, which only deploys the stored Javadoc to Pages ([documentation.md](../design/reference/documentation.md)) |
 | `claude-plugin/`, `.claude-plugin/` | The Claude Code [plugin](09-glossary.md#plugin) the libraries share, and its marketplace ([Claude Code](10-claude-code.md)). It is released with the parent, but is not part of the Maven build |
 | `RELEASES.md` | The version scheme, and an entry for each release |
 | `LICENSE.txt`, `NOTICE`, `licenses/` | **Since 0.1.13:** the licence (Apache 2.0), with a section for the JDK's Javadoc stylesheet that build-tools bundles under the UPL, whose text is in `licenses/`; and the notice. The four jars the parent ships carry the licence and the notice under `META-INF/` |
@@ -152,7 +152,7 @@ Install coordinates: `com.soliscode:soliscode-parent:0.1.2` (pom) and `com.solis
 
 The script pushes the tag; then the `release` skill updates the guide and README for the new release in a commit of its own, and pushes `main`. A library moves to the release by changing the version in its `<parent>` ([Moving to a new release](05-new-release.md)), and its plugin pin with it ([Claude Code](10-claude-code.md)).
 
-**From the next release:** after its push of `main`, the `release` skill publishes the release's Javadoc (releasing by hand, run it yourself):
+**Since 0.1.14:** after its push of `main`, the `release` skill publishes the release's Javadoc (releasing by hand, run it yourself):
 
 ```bash
 scripts/publish-javadoc.sh 0.1.N
@@ -191,13 +191,13 @@ The settings it needs were set once, with the owner's approval: CI on, Pages rea
 
 ## Installing a release on another machine
 
-A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit 0f2eea4` for 0.1.13):
+A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit 111c57b` for 0.1.14):
 
 ```bash
 git clone git@gitlab.com:soliscode/soliscode-parent.git
 cd soliscode-parent
 git checkout 0f2eea4
-mvn -B -Drevision=0.1.13 clean install
+mvn -B -Drevision=0.1.14 clean install
 ```
 
 The repository is public: over SSH, as above, you need a GitLab key; `git clone https://gitlab.com/soliscode/soliscode-parent.git` needs no login. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent`, `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin` at `0.1.13`. Don't run `release.sh` for it: that makes a new release, `0.1.13`.

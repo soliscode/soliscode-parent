@@ -477,7 +477,7 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
 
 ### Publishing your Javadoc
 
-**From the next release:** you can publish each release's Javadoc to your project's GitLab Pages site, at `https://soliscode.gitlab.io/<your project>/<version>/` and `/latest/`, so that your README and your user guide can link to it. Nothing requires it.
+**Since 0.1.14:** you can publish each release's Javadoc to your project's GitLab Pages site, at `https://soliscode.gitlab.io/<your project>/<version>/` and `/latest/`, so that your README and your user guide can link to it. Nothing requires it.
 
 `scripts/publish-javadoc.sh <version>` builds the release's site on your machine, from its tag, and stores its Javadoc in your project's package registry. Then it starts your project's one pipeline, which only copies the stored versions into the Pages site: nothing is built in CI, and no gate runs there.
 
@@ -500,7 +500,7 @@ It refuses to publish your Javadoc more widely than your code: neither the Pages
 
 ## Your library's documentation
 
-**From the next release:** the parent has documentation templates your library can use: a README, a `CONTRIBUTING.md`, a user guide under `docs/user-guide/` and a developer guide under `docs/developer-guide/`. Most of what is the same for every SolisCode library is written in, and you fill in what is your library's own. Ask Claude for your documentation from the templates, and the `soliscode:docs` skill copies and fills them; a page you already have, such as your README, is merged into its template, not replaced. Your `docs/design/` stays as it is. Using the templates is optional, and no gate checks your documentation. [`doc-templates/USAGE.md`](../../doc-templates/USAGE.md) explains the templates.
+**Since 0.1.14:** the parent has documentation templates your library can use: a README, a `CONTRIBUTING.md`, a user guide under `docs/user-guide/` and a developer guide under `docs/developer-guide/`. Most of what is the same for every SolisCode library is written in, and you fill in what is your library's own. Ask Claude for your documentation from the templates, and the `soliscode:docs` skill copies and fills them; a page you already have, such as your README, is merged into its template, not replaced. Your `docs/design/` stays as it is. Using the templates is optional, and no gate checks your documentation. [`doc-templates/USAGE.md`](../../doc-templates/USAGE.md) explains the templates.
 
 ## See also
 
