@@ -17,7 +17,8 @@ The repository is one Maven build of seven modules. Its only Java code is what i
 | `soliscode-performance-fixtures/` | The code that reads the stand-in host, machine and measurements a performance child project keeps in its `src/fixtures/`, named with the `soliscode.performance.fixture.host`, `.machine` and `.raw` properties, so that each outcome shows the same on every machine. A fourth property, `soliscode.performance.fixture.clock=simulated`, puts only the quiet wait on a simulated clock: the machine is still read, but the 30-minute wait takes no time, so a full verify's load cannot hold a run for half an hour. A child project gives it to the gate's plugin as a dependency. Its install and deploy are skipped: only the invoker installs it, into its test repository, and it is never released |
 | `.mvn/jvm.config` | The JVM options ErrorProne needs to compile the rules jar and the performance jars, as in a library |
 | `soliscode-parent-it/` | The [child projects](09-glossary.md#child-project) under `src/it/`, which test the parent. This module is never installed into your local repository; the setup projects go only into the invoker's test repository under `soliscode-parent-it/target/` |
-| `scripts/` | `verify.sh`, `test-plugin.sh`, `release/release.sh`, the git hooks and their installer |
+| `scripts/` | `verify.sh`, `test-plugin.sh`, `release/release.sh`, the git hooks and their installer; **From the next release:** `publish-javadoc.sh`, which publishes a release's Javadoc, and its test under `scripts/tests/` |
+| `doc-templates/`, `.gitlab-ci.yml` | **From the next release:** the documentation templates a library can use, and the one pipeline, which only deploys the stored Javadoc to Pages ([documentation.md](../design/reference/documentation.md)) |
 | `claude-plugin/`, `.claude-plugin/` | The Claude Code [plugin](09-glossary.md#plugin) the libraries share, and its marketplace ([Claude Code](10-claude-code.md)). It is released with the parent, but is not part of the Maven build |
 | `RELEASES.md` | The version scheme, and an entry for each release |
 | `LICENSE.txt`, `NOTICE`, `licenses/` | **Since 0.1.13:** the licence (Apache 2.0), with a section for the JDK's Javadoc stylesheet that build-tools bundles under the UPL, whose text is in `licenses/`; and the notice. The four jars the parent ships carry the licence and the notice under `META-INF/` |
@@ -36,7 +37,7 @@ mvn -B verify                           # the merge's build, not recorded
 mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/ (a performance-* one too)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that needs the setup projects (below)
 mvn -B install                          # install 0.1-SNAPSHOT of the parent, build-tools, the rules jar and the performance jars into ~/.m2
-mvn -B install && mvn -B site           # this project's site, which needs build-tools installed first
+mvn -B package site                     # this project's site; package first, since the site reads the build-tools jar this build makes
 ```
 
 **Never run two Maven builds at once.** They share `target/` and the local repository, and each spoils the other.
@@ -151,6 +152,32 @@ Install coordinates: `com.soliscode:soliscode-parent:0.1.2` (pom) and `com.solis
 
 The script pushes the tag; then the `release` skill updates the guide and README for the new release in a commit of its own, and pushes `main`. A library moves to the release by changing the version in its `<parent>` ([Moving to a new release](05-new-release.md)), and its plugin pin with it ([Claude Code](10-claude-code.md)).
 
+**From the next release:** after its push of `main`, the `release` skill publishes the release's Javadoc (releasing by hand, run it yourself):
+
+```bash
+scripts/publish-javadoc.sh 0.1.N
+```
+
+## Publishing the Javadoc
+
+Each release's Javadoc of the rules jar and the performance gate's modules is on GitLab Pages, from 0.1.12 (the first publish put 0.1.12 and 0.1.13 there), at <https://soliscode.gitlab.io/soliscode-parent/latest/> and `https://soliscode.gitlab.io/soliscode-parent/<version>/`, readable by everyone. `scripts/publish-javadoc.sh <version>` builds it on your machine, in a temporary worktree of the release's tag (`mvn -B -Drevision=<version> package site`). It stores the Javadoc as a zip in the project's generic package registry, skipping a version stored already. Then it starts the project's one pipeline, `.gitlab-ci.yml`, whose `pages` job copies every stored version into the site, and checks the site as a stranger would. It needs `glab`, logged in, `zip`, `curl` and `python3`.
+
+Check what the project's settings allow first; this changes nothing:
+
+```bash
+scripts/publish-javadoc.sh --check 0.1.13
+```
+
+```
+publish-javadoc.sh: soliscode/soliscode-parent (id 72688995): visibility public, Pages enabled (readable by everyone), package registry enabled, repository enabled: may publish
+```
+
+- **A failed publish does not undo the release.** The tag and the installed artifacts stand. Run the script again: it skips the version if it was stored, and deploys again.
+- **Publish from one place at a time.** Two publishes at the same moment can leave the older list deployed; the script then says so, and running it again repairs the site.
+- **Nothing is built in CI.** The pipeline runs only when the script starts it, never on a push, and builds nothing.
+
+The settings it needs were set once, with the owner's approval: CI on with GitLab's runners, Pages readable by everyone (`enabled`, on this public project), and Pages' unique domain off, for the URL above. A library that publishes sets its own up the same way, with Pages members only if the library is private ([documentation.md](../design/reference/documentation.md#34-what-a-project-sets-up-once)).
+
 ## Installing a release on another machine
 
 A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit 0f2eea4` for 0.1.13):
@@ -208,7 +235,7 @@ The desktop app can't start Claude Code with `--plugin-dir`, so you install the 
    ```
 
 2. In the desktop app, start a local Code session on the clone's folder, not in a worktree. It must be the folder you ran the commands in: the install is for that folder alone, and a session on another clone, an older one say, gets no `soliscode:` skills.
-3. Check the session: the four `soliscode:` skills and the two reviewer agents are there, and no message says the plugin does not match.
+3. Check the session: the five `soliscode:` skills and the two reviewer agents are there, and no message says the plugin does not match.
 
 The commands enable the plugin in `.claude/settings.local.json`, which git ignores. They also record the marketplace `soliscode-main` in your own Claude Code configuration (`~/.claude/plugins/`), for every project you open. Claude Code reads the plugin straight from your `claude-plugin/` folder, so an edit, committed or not, shows at the next session start, with nothing to install again.
 
@@ -232,6 +259,7 @@ When something is wrong, the session hook shows a message saying what, and Claud
 | Every managed version, and changing one | [dependency-management.md](../design/reference/dependency-management.md), [Changing a version](../design/reference/dependency-management.md#changing-a-version) |
 | The gates, the flags never to use, the task rules | [CLAUDE.md](../../CLAUDE.md), [The gates a child gets](../../CLAUDE.md#the-gates-a-child-gets) |
 | The version scheme, and each release | [RELEASES.md](../../RELEASES.md) |
+| The documentation templates and the published Javadoc | [documentation.md](../design/reference/documentation.md) |
 
 ## See also
 

@@ -183,7 +183,7 @@ A changed text is a new version (`1.1`, `2.0`). A contributor signs the new vers
 
 ## Signing
 
-Built (#32), by the user's decision of 2026-11-21. GitLab has no CLA service like GitHub's CLA Assistant, and this repository has no CI. So a signature is a committed row, checked when the branch is merged.
+Built (#32), by the user's decision of 2026-11-21. GitLab has no CLA service like GitHub's CLA Assistant, and this repository has no CI that could check one (its one pipeline, since #34, only publishes the Javadoc). So a signature is a committed row, checked when the branch is merged.
 
 **`CLA-SIGNATURES.md`**, at the root, holds two tables:
 - **Copyright holder**: the copyright holder's commit emails. The holder signs nothing.

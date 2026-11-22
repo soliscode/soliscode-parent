@@ -12,7 +12,7 @@ Built (#13). Two directories at the repository's root:
 |------|------|
 | `.claude-plugin/marketplace.json` | The marketplace, listing one plugin, `soliscode`, at the relative source `./claude-plugin`. Its name is `soliscode-main` on `main` and `soliscode-0.1.N` on the tag `v0.1.N` ("Versions"). It gives the plugin no `version`: `plugin.json` is the one place a version is written |
 | `claude-plugin/.claude-plugin/plugin.json` | The plugin `soliscode`: its name, description, author, licence, and on a release tag only, its `version` |
-| `claude-plugin/skills/` | `proceed`, `commit-and-merge` (with `scripts/check_cla.py`, the CLA check before the squash, #32), `gitlab-task` (with `scripts/issue_body.py`) and `codex-review` |
+| `claude-plugin/skills/` | `proceed`, `commit-and-merge` (with `scripts/check_cla.py`, the CLA check before the squash, #32), `gitlab-task` (with `scripts/issue_body.py`), `codex-review` and, since #34, `docs`, which applies soliscode-parent's documentation templates in a library and sets up its Javadoc on Pages ([documentation.md](documentation.md), section 2.4) |
 | `claude-plugin/agents/` | `code-reviewer` and `design-reviewer` |
 | `claude-plugin/hooks/hooks.json` | The four hooks ("Hooks"), each `python3 -I "${CLAUDE_PLUGIN_ROOT}/hooks/<name>.py"` |
 | `claude-plugin/review-standard.md` | The review standard every project shares: what to review against, how to report, what not to do during a review. What to read and look for in one project is that project's ("The project file") |
@@ -37,6 +37,7 @@ Built (#13).
 | `code-reviewer`, `design-reviewer` | The plugin | Their method and output are shared; what each reads first, looks for and may run in a project comes from the project file |
 | `review-standard.md` | The plugin, with each project's part in its project file | |
 | The shared rules of `CLAUDE.md` | The plugin's `rules.md`, loaded by the session hook | A plugin cannot supply a `CLAUDE.md` (the user's decision on #13: a `SessionStart` hook) |
+| `docs` (#34) | The plugin | The same in every library; it fetches the templates from soliscode-parent at the tag of the child's parent version, not from the plugin's directory, which a marketplace may cache without them |
 | `gates`, `release` | Each project's `.claude/skills/` | Each project builds and releases differently |
 | `guide`, `guide-reviewer` | This repository's `.claude/` | Only this repository has a user guide; `guide-reviewer` reads the review standard at the plugin's path from now on |
 | `.claude/settings.json`, the project file, `CLAUDE.md`, `AGENTS.md` | Each project | |

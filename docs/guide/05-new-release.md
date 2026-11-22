@@ -25,6 +25,7 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    ```
 
 4. Fix what fails. The entry says what each change asks of you, and [Troubleshooting](06-troubleshooting.md) has each message.
+5. **From the next release:** if your documentation comes from the parent's templates, ask Claude to update it to the new release ([Your documentation templates](#your-documentation-templates)).
 
 Moving from 0.1.3 to 0.1.4: 0.1.4's entry in [`RELEASES.md`](../../RELEASES.md) lists what your library must change, since the parent's gate guard now fails a build whose POM configures a gate's plugin itself. [A gate was changed by your POM](06-troubleshooting.md#a-gate-was-changed-by-your-pom) has a sample message and the fix.
 
@@ -103,6 +104,10 @@ What to do: use `mvn -B compile`, or `mvn -B verify`, where you used `mvn -B val
 
 What to do: depend on an artifact from a repository instead. [The enforcer](03-gates/enforcer.md) and [Troubleshooting](06-troubleshooting.md), under "A system-scope dependency is not allowed", show the message.
 
+## Your documentation templates
+
+**From the next release:** if your library's documentation comes from the parent's templates ([Everyday work](04-everyday-work.md#your-librarys-documentation)), ask Claude to update it after you move `<parent>`. The `soliscode:docs` skill carries over what changed in the templates between your old release and the new one, updates the links that name the old release, and, if you publish your Javadoc, the publishing script and pipeline file. A pipeline file you have changed is never replaced without asking you.
+
 ## A release, not 0.1-SNAPSHOT
 
 Use a release, such as `0.1.13`, in your `<parent>`.
@@ -117,4 +122,5 @@ Use `0.1-SNAPSHOT` only for a short trial of a change to the parent that is not 
 
 - [`RELEASES.md`](../../RELEASES.md): each release's changes, and [the version scheme](../../RELEASES.md#the-version-scheme)
 - [Getting started](02-getting-started.md)
+- [Your library's documentation](04-everyday-work.md#your-librarys-documentation)
 - [Troubleshooting](06-troubleshooting.md)

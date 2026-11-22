@@ -57,6 +57,11 @@ if ! "$root/scripts/test-plugin.sh" > "$log" 2>&1; then
     cat "$log" >&2
     die "the plugin's tests failed; nothing recorded. Log: $log"
 fi
+# The publish script's exposure check (docs/design/reference/documentation.md, section 3.2), before Maven.
+if ! "$root/scripts/tests/test-publish-javadoc.sh" >> "$log" 2>&1; then
+    cat "$log" >&2
+    die "the publish script's tests failed; nothing recorded. Log: $log"
+fi
 
 if ! mvn -B ${profile[@]+"${profile[@]}"} clean verify >> "$log" 2>&1; then
     grep -E '\[ERROR\]|The build exited|FAILED' "$log" | head -30 >&2 || true

@@ -28,7 +28,7 @@ A new managed dependency, a gate made stricter or looser, a Checkstyle rule adde
 
 ## Design
 
-Read `docs/design/system/constitution.md` and `architecture.md` before changing the build, and `docs/design/reference/build-and-test.md`, `dependency-management.md` and, for the agent setup, `claude-plugin.md`. Where the docs and the POMs disagree, the POMs say what exists; fix the doc in the task, or say why not. A task's design is written under `docs/design/`.
+Read `docs/design/system/constitution.md` and `architecture.md` before changing the build, and `docs/design/reference/build-and-test.md`, `dependency-management.md` and, for the agent setup, `claude-plugin.md`, and for the documentation templates or the Javadoc's publication, `documentation.md`. Where the docs and the POMs disagree, the POMs say what exists; fix the doc in the task, or say why not. A task's design is written under `docs/design/`.
 
 ## Implement
 

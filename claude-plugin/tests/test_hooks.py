@@ -723,7 +723,7 @@ class Components(unittest.TestCase):
                 for name in files:
                     if name == "SKILL.md" or (kind == "agents" and name.endswith(".md")):
                         found.append(os.path.join(root, name))
-        self.assertEqual(len(found), 6, found)
+        self.assertEqual(len(found), 7, found)
         for path in found:
             with self.subTest(path=path):
                 values = self.front_matter(path)

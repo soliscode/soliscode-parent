@@ -1,6 +1,6 @@
 # Everyday work
 
-This page helps you with the commands you run every day, your dependencies, your tests, benchmarks and your library's site.
+This page helps you with the commands you run every day, your dependencies, your tests, benchmarks and your library's site, and, from the next release, your documentation and its published Javadoc.
 
 The samples come from a small trial library, `com.soliscode:soliscode-greeter`, built on release 0.1.2 of the [parent](09-glossary.md#parent). It sets a plain `<version>1.0-SNAPSHOT</version>`, where [Getting started](02-getting-started.md) uses `${revision}`; the commands work the same with either. Where a sample needs several modules, it comes from a second trial library with two modules, `greetings-core` and `greetings-app`, which depends on it; [Getting started](02-getting-started.md#a-library-with-several-modules) builds one like it.
 
@@ -474,6 +474,32 @@ Each module with main code and tests has a "JaCoCo" report in its site, with tha
 ```
 
 The site is not a gate: the gates run in `mvn -B verify`. One known fault: the breadcrumb at the top of each page links to the parent's site at a path that does not exist.
+
+### Publishing your Javadoc
+
+**From the next release:** you can publish each release's Javadoc to your project's GitLab Pages site, at `https://soliscode.gitlab.io/<your project>/<version>/` and `/latest/`, so that your README and your user guide can link to it. Nothing requires it.
+
+`scripts/publish-javadoc.sh <version>` builds the release's site on your machine, from its tag, and stores its Javadoc in your project's package registry. Then it starts your project's one pipeline, which only copies the stored versions into the Pages site: nothing is built in CI, and no gate runs there.
+
+1. Ask Claude to set up publishing. The `soliscode:docs` skill copies the script and its pipeline file, `.gitlab-ci.yml`, from the parent ([Claude Code](10-claude-code.md)).
+2. Once, with the owner's approval, in your project's GitLab settings: set Pages to members only (a private library), turn Pages' unique domain off, so that the URL above holds, and check that CI runs on GitLab's runners ([the settings](../design/reference/documentation.md#34-what-a-project-sets-up-once)).
+3. Check what your project's settings allow. This changes nothing:
+
+   ```bash
+   scripts/publish-javadoc.sh --check <version>
+   ```
+
+4. After each release, once `main` on GitLab has `.gitlab-ci.yml` (push `main` first if your release does not), publish it:
+
+   ```bash
+   scripts/publish-javadoc.sh <version>
+   ```
+
+It refuses to publish your Javadoc more widely than your code: neither the Pages site nor the package registry may reach further than your repository, so a private library's Pages and registry must be members only. A members-only site is readable by every member, Guests too, who cannot read a private project's code: on a private library that publishes, give no one the Guest role. The parent's [design](../design/reference/documentation.md#3-the-published-javadoc) has the detail.
+
+## Your library's documentation
+
+**From the next release:** the parent has documentation templates your library can use: a README, a `CONTRIBUTING.md`, a user guide under `docs/user-guide/` and a developer guide under `docs/developer-guide/`. Most of what is the same for every SolisCode library is written in, and you fill in what is your library's own. Ask Claude for your documentation from the templates, and the `soliscode:docs` skill copies and fills them; a page you already have, such as your README, is merged into its template, not replaced. Your `docs/design/` stays as it is. Using the templates is optional, and no gate checks your documentation. [`doc-templates/USAGE.md`](../../doc-templates/USAGE.md) explains the templates.
 
 ## See also
 

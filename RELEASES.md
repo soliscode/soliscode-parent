@@ -33,6 +33,8 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **Documentation templates every library follows, and a published Javadoc, both optional (T-0034).** `doc-templates/` holds a README, a `CONTRIBUTING.md`, a user guide (`docs/user-guide/`, in the Diátaxis layout) and a developer guide (`docs/developer-guide/`), with what every SolisCode library shares written in. The plugin's new `soliscode:docs` skill copies and fills them in a library, and updates them when it moves `<parent>`. `scripts/publish-javadoc.sh` and `.gitlab-ci.yml` publish a release's Javadoc to the project's GitLab Pages site (`https://soliscode.gitlab.io/<project>/<version>/` and `/latest/`), built on the developer's machine; the pipeline only unpacks what the script stored, and runs on no push. No gate checks documentation, and a library need change nothing: it takes the templates or the publishing when it chooses ([documentation.md](docs/design/reference/documentation.md)). The parent's own Javadoc is at `https://soliscode.gitlab.io/soliscode-parent/latest/`.
+
 ## 0.1.13 — 2026-11-21
 
 Commit `0f2eea4`. Full verify: 104 child projects, all as expected, the performance-* ones included.

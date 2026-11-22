@@ -11,6 +11,7 @@ The SolisCode libraries are developed with [Claude Code](https://claude.com/clau
 | The plugin gives you | What it does |
 |----------------------|--------------|
 | `soliscode:proceed`, `soliscode:commit-and-merge`, `soliscode:gitlab-task`, `soliscode:codex-review` | The task workflow: you say "proceed with #12" or "commit and merge", and Claude works the GitLab issue to a merge |
+| `soliscode:docs` | **From the next release:** your library's documentation from the parent's templates, its Javadoc published to GitLab Pages, and both updated when you move to a new release ([Everyday work](04-everyday-work.md#your-librarys-documentation)) |
 | `soliscode:code-reviewer`, `soliscode:design-reviewer` | The reviewer agents that check a design or a branch first, before the review by OpenAI's Codex |
 | Two hooks that refuse | An edit to build output (`target/`, generated sources, `.flattened-pom.xml`), and a command that could show or change your Maven settings file |
 | A hook that asks you | Before a command with a flag on the shared approval list ([Ground rules](07-ground-rules.md)), such as `-DskipTests` in a verify or `-Dcheckstyle.skip`. **Since 0.1.11:** also before the performance gate's `baseline` command, `-P '!performance'`, and an edit of a file under `src/performance/baselines/` or a shell command that writes to that directory by name ([Performance](03-gates/performance.md#recording-a-baseline)). Claude Code shows you the command and the rule, and you approve or refuse it. A flag that only your `CLAUDE.md` lists is not asked about: that rule still holds, but nothing checks it |
@@ -89,7 +90,7 @@ The desktop app's Code sessions use the plugin you install with `claude` in a te
 
 1. If your library is not on the plugin yet, do the steps of [Turn it on](#turn-it-on) first. If it already is, run only the two commands of step 6, in a terminal, from the library's root. They need Claude Code's command-line tool, `claude`, on your `PATH` ([installing Claude Code](https://code.claude.com/docs/en/setup)); the desktop app alone doesn't give you that.
 2. In the desktop app, start a local Code session on the library's folder.
-3. Check the session: the four `soliscode:` skills and the two reviewer agents are there, and no message says the plugin does not match.
+3. Check the session: the four `soliscode:` skills (**From the next release:** five, with `soliscode:docs`) and the two reviewer agents are there, and no message says the plugin does not match.
 
 The desktop app cannot start Claude Code with extra options such as `--plugin-dir`. You don't need any: a library takes the plugin from its release, through the pin in `.claude/settings.json`.
 
