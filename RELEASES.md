@@ -33,6 +33,13 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 0.1.14 — 2026-11-22
+
+Commit `111c57b`. Full verify: 75 child projects, all as expected, the performance-* ones left out.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.14` (pom), `com.soliscode:soliscode-build-tools:0.1.14`, `com.soliscode:soliscode-architecture:0.1.14`, `com.soliscode:soliscode-performance-api:0.1.14` and `com.soliscode:soliscode-performance-maven-plugin:0.1.14` (maven-plugin).
+
+### Changes
 - **Documentation templates every library follows, and a published Javadoc, both optional (T-0034).** `doc-templates/` holds a README, a `CONTRIBUTING.md`, a user guide (`docs/user-guide/`, in the Diátaxis layout) and a developer guide (`docs/developer-guide/`), with what every SolisCode library shares written in. The plugin's new `soliscode:docs` skill copies and fills them in a library, and updates them when it moves `<parent>`. `scripts/publish-javadoc.sh` and `.gitlab-ci.yml` publish a release's Javadoc to the project's GitLab Pages site (`https://soliscode.gitlab.io/<project>/<version>/` and `/latest/`), built on the developer's machine; the pipeline only unpacks what the script stored, runs on no push, and its one job runs on a project runner on the publisher's Mac (`scripts/publish-javadoc.sh --register-runner`), not on GitLab's runners. No gate checks documentation, and a library need change nothing: it takes the templates or the publishing when it chooses ([documentation.md](docs/design/reference/documentation.md)). The parent's own Javadoc is at `https://soliscode.gitlab.io/soliscode-parent/latest/`.
 
 ## 0.1.13 — 2026-11-21
