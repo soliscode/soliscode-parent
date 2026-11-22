@@ -160,9 +160,18 @@ scripts/publish-javadoc.sh 0.1.N
 
 ## Publishing the Javadoc
 
-Each release's Javadoc of the rules jar and the performance gate's modules is on GitLab Pages, from 0.1.12 (the first publish put 0.1.12 and 0.1.13 there), at <https://soliscode.gitlab.io/soliscode-parent/latest/> and `https://soliscode.gitlab.io/soliscode-parent/<version>/`, readable by everyone. `scripts/publish-javadoc.sh <version>` builds it on your machine, in a temporary worktree of the release's tag (`mvn -B -Drevision=<version> package site`). It stores the Javadoc as a zip in the project's generic package registry, skipping a version stored already. Then it starts the project's one pipeline, `.gitlab-ci.yml`, whose `pages` job copies every stored version into the site, and checks the site as a stranger would. It needs `glab`, logged in, `zip`, `curl` and `python3`.
+Each release's Javadoc of the rules jar and the performance gate's modules is on GitLab Pages, from 0.1.12 (the first publish put 0.1.12 and 0.1.13 there), at <https://soliscode.gitlab.io/soliscode-parent/latest/> and `https://soliscode.gitlab.io/soliscode-parent/<version>/`, readable by everyone. `scripts/publish-javadoc.sh <version>` builds it on your machine, in a temporary worktree of the release's tag (`mvn -B -Drevision=<version> package site`). It stores the Javadoc as a zip in the project's generic package registry, skipping a version stored already. Then it starts the project's one pipeline, `.gitlab-ci.yml`, runs its one job, `pages`, on your Mac, where the job copies every stored version into the site, and checks the site as a stranger would. It needs `glab`, logged in, `zip`, `curl`, `python3` and `gitlab-runner`, and Docker Desktop (or another Docker engine) running, for the runner.
 
-Check what the project's settings allow first; this changes nothing:
+Before your first publish from a Mac, set up its runner once, with Docker running:
+
+```bash
+brew install gitlab-runner
+scripts/publish-javadoc.sh --register-runner
+```
+
+The second command creates a runner for this project in GitLab, tagged `soliscode-pages`, and registers it on your Mac as `soliscode-parent-72688995-pages-<your host>`, in `~/.gitlab-runner/config.toml`, with the socket of the Docker engine your `docker` command uses (colima's is under `~/.colima/`, not where the runner looks by default). It needs the project's Maintainer role and Python 3.11 or later, and prints no token. If you switch Docker engines, register again: remove the runner with `gitlab-runner unregister --name soliscode-parent-72688995-pages-<your host>` and in the project's CI/CD settings, then run the command again.
+
+Then check what the project's settings allow, and that the runner is ready; this changes nothing:
 
 ```bash
 scripts/publish-javadoc.sh --check 0.1.13
@@ -170,13 +179,15 @@ scripts/publish-javadoc.sh --check 0.1.13
 
 ```
 publish-javadoc.sh: soliscode/soliscode-parent (id 72688995): visibility public, Pages enabled (readable by everyone), package registry enabled, repository enabled: may publish
+publish-javadoc.sh: runner soliscode-parent-72688995-pages-Bergstroms-MacBook-Pro: ready
 ```
 
 - **A failed publish does not undo the release.** The tag and the installed artifacts stand. Run the script again: it skips the version if it was stored, and deploys again.
 - **Publish from one place at a time.** Two publishes at the same moment can leave the older list deployed; the script then says so, and running it again repairs the site.
 - **Nothing is built in CI.** The pipeline runs only when the script starts it, never on a push, and builds nothing.
+- **The job runs on your Mac, not on GitLab's runners.** The group is on GitLab's Free plan, whose runners have a monthly quota of compute minutes that runs out. The script starts your Mac's runner for the one job, and it exits, so nothing runs in the background.
 
-The settings it needs were set once, with the owner's approval: CI on with GitLab's runners, Pages readable by everyone (`enabled`, on this public project), and Pages' unique domain off, for the URL above. A library that publishes sets its own up the same way, with Pages members only if the library is private ([documentation.md](../design/reference/documentation.md#34-what-a-project-sets-up-once)).
+The settings it needs were set once, with the owner's approval: CI on, Pages readable by everyone (`enabled`, on this public project), and Pages' unique domain off, for the URL above. A library that publishes sets its own up the same way, with Pages members only if the library is private ([documentation.md](../design/reference/documentation.md#34-what-a-project-sets-up-once)).
 
 ## Installing a release on another machine
 

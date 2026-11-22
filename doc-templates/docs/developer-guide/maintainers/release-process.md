@@ -55,7 +55,7 @@ flowchart LR
   scripts/publish-javadoc.sh 0.1.N
   ```
 
-  It builds the release's Javadoc in a worktree of its tag, stores it in the project's package registry, and starts the Pages pipeline, which puts every stored version into the site. Then it checks the site. It needs `glab`, logged in, `zip`, `curl` and `python3`. The pipeline reads `.gitlab-ci.yml` from GitLab's `main`, so push `main` first.
+  It builds the release's Javadoc in a worktree of its tag, stores it in the project's package registry, and starts the Pages pipeline, whose one job runs on this Mac and puts every stored version into the site. Then it checks the site. It needs `glab`, logged in, `zip`, `curl` and `python3` 3.11 or later, and the runner its job runs on: `gitlab-runner` and Docker, with the runner registered once on this Mac ([CI and the Javadoc site](ci-cd.md)). The pipeline reads `.gitlab-ci.yml` from GitLab's `main`, so push `main` first.
 - [ ] Open `{{PAGES_URL}}/0.1.N/` and `{{PAGES_URL}}/latest/`. The script prints the site's address.
 
 A failed publish does not undo the release: the tag and the installed artifacts stand. Run the script again; it skips a version already stored. `scripts/publish-javadoc.sh --check 0.1.N` prints what the project's settings let it publish, and changes nothing. [CI and the Javadoc site](ci-cd.md) has the detail.

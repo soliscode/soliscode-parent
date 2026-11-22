@@ -482,14 +482,15 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
 `scripts/publish-javadoc.sh <version>` builds the release's site on your machine, from its tag, and stores its Javadoc in your project's package registry. Then it starts your project's one pipeline, which only copies the stored versions into the Pages site: nothing is built in CI, and no gate runs there.
 
 1. Ask Claude to set up publishing. The `soliscode:docs` skill copies the script and its pipeline file, `.gitlab-ci.yml`, from the parent ([Claude Code](10-claude-code.md)).
-2. Once, with the owner's approval, in your project's GitLab settings: set Pages to members only (a private library), turn Pages' unique domain off, so that the URL above holds, and check that CI runs on GitLab's runners ([the settings](../design/reference/documentation.md#34-what-a-project-sets-up-once)).
-3. Check what your project's settings allow. This changes nothing:
+2. Once, with the owner's approval, in your project's GitLab settings: set Pages to members only (a private library), turn Pages' unique domain off, so that the URL above holds, and check that CI is on ([the settings](../design/reference/documentation.md#34-what-a-project-sets-up-once)).
+3. On each Mac you publish from, once, with Docker Desktop (or another Docker engine) running: `brew install gitlab-runner`, then `scripts/publish-javadoc.sh --register-runner`. It needs your project's Maintainer role and Python 3.11 or later. The pipeline's one job runs on this runner, started by the script, not on GitLab's runners, whose free compute minutes run out.
+4. Check what your project's settings allow, and that your runner is ready. This changes nothing:
 
    ```bash
    scripts/publish-javadoc.sh --check <version>
    ```
 
-4. After each release, once `main` on GitLab has `.gitlab-ci.yml` (push `main` first if your release does not), publish it:
+5. After each release, once `main` on GitLab has `.gitlab-ci.yml` (push `main` first if your release does not), publish it, with Docker running:
 
    ```bash
    scripts/publish-javadoc.sh <version>

@@ -24,6 +24,10 @@ pages:
   image: alpine:3.22.2
   # Two deployments never run at once, so an older list cannot replace a newer one.
   resource_group: pages
+  # Run by the project runner on the publisher's machine, which publish-javadoc.sh starts for this one job, never by
+  # GitLab's instance runners and their compute minutes.
+  tags:
+    - soliscode-pages
   pages: true
   # pages: true adds public/ to the artifacts itself; named here too, so the job does not rest on that. Only
   # developers may download the artifact, so it is no second way to the Javadoc where pipelines are public.

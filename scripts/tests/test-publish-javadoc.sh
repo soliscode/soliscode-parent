@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # The test of publish-javadoc.sh's exposure check, exposure_refusal, on a table of a project's settings (each
-# refusal and each pass), and of pages_audience, who it expects can read the site
+# refusal and each pass), of pages_audience, who it expects can read the site, and of runner_lookup, what the
+# runner config holds
 # (docs/design/reference/documentation.md, section 3.2). scripts/verify.sh runs it. The tables are arrays, not
 # here-documents or here-strings, which Bash 3.2 writes to a temporary file: a shell that cannot would read no
 # case and pass. A row is split by word splitting on |, which needs no file.
@@ -97,7 +98,49 @@ for row in "${audience_cases[@]}"; do
     fi
 done
 
-expected_count=$(( ${#refusal_cases[@]} + ${#audience_cases[@]} ))
+# runner_lookup on small config files with fake tokens: what each holds for the runner named r. A file that cannot
+# be made fails the test (set -e), unlike a table that reads nothing.
+configs=$(mktemp -d "${TMPDIR:-/tmp}/test-publish-javadoc.XXXXXX")
+trap 'rm -rf "$configs"' EXIT
+printf '[[runners]]\nname = "r"\nurl = "https://gitlab.com"\ntoken = "glrt-fake"\n[runners.docker]\nhost = "unix:///x.sock"\n' \
+    > "$configs/host.toml"
+printf '[[runners]]\nname = "r"\nurl = "https://gitlab.com"\ntoken = "glrt-fake"\n' > "$configs/plain.toml"
+printf '[[runners]]\nname = "r"\nurl = "https://gitlab.com"\ntoken = "a"\n[[runners]]\nname = "r"\nurl = "u"\ntoken = "b"\n' \
+    > "$configs/twice.toml"
+printf '[[runners]]\nname = "r"\nurl = "https://gitlab.com"\n' > "$configs/notoken.toml"
+printf '[[runners]]\nname = "other"\nurl = "u"\ntoken = "t"\n' > "$configs/other.toml"
+printf 'not toml [' > "$configs/broken.toml"
+cp "$configs/plain.toml" "$configs/locked.toml"
+chmod 000 "$configs/locked.toml"
+# file|DOCKER_HOST|expected (a prefix of what runner_lookup prints)
+lookup_cases=(
+    "host.toml||ok unix:///x.sock"
+    "plain.toml||ok unix:///var/run/docker.sock"
+    "plain.toml|unix:///env.sock|ok unix:///env.sock"
+    "host.toml|unix:///env.sock|ok unix:///x.sock"
+    "twice.toml||duplicate"
+    "notoken.toml||unreadable"
+    "other.toml||missing"
+    "absent.toml||missing"
+    "broken.toml||unreadable"
+    "locked.toml||unreadable"
+)
+for row in "${lookup_cases[@]}"; do
+    split_row "$row"
+    file=${fields[0]:-} host=${fields[1]:-} expected=${fields[2]:-}
+    ran=$((ran + 1))
+    if [[ -n "$host" ]]; then
+        found=$(DOCKER_HOST=$host runner_lookup r "$configs/$file")
+    else
+        found=$(unset DOCKER_HOST; runner_lookup r "$configs/$file")
+    fi
+    if [[ "$found" != "$expected"* || "$found" == *glrt-fake* ]]; then
+        echo "FAIL: runner_lookup r $file (DOCKER_HOST '$host'): expected $expected, got '$found'" >&2
+        failures=$((failures + 1))
+    fi
+done
+
+expected_count=$(( ${#refusal_cases[@]} + ${#audience_cases[@]} + ${#lookup_cases[@]} ))
 if (( ran != expected_count || ran == 0 )); then
     echo "test-publish-javadoc.sh: ran $ran of $expected_count cases" >&2
     exit 1
