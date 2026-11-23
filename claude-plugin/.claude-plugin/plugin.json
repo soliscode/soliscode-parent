@@ -6,6 +6,5 @@
   },
   "homepage": "https://gitlab.com/soliscode/soliscode-parent",
   "repository": "https://gitlab.com/soliscode/soliscode-parent",
-  "license": "Apache-2.0",
-  "version": "0.1.15"
+  "license": "Apache-2.0"
 }
