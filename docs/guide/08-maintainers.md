@@ -162,7 +162,7 @@ scripts/publish-javadoc.sh 0.1.N
 
 Each release's Javadoc of the rules jar and the performance gate's modules is on GitLab Pages, from 0.1.12 (the first publish put 0.1.12 and 0.1.13 there), at <https://soliscode.gitlab.io/soliscode-parent/latest/> and `https://soliscode.gitlab.io/soliscode-parent/<version>/`, readable by everyone. `scripts/publish-javadoc.sh <version>` builds it on your machine, in a temporary worktree of the release's tag (`mvn -B -Drevision=<version> -DskipTests -Dmaven.test.skip.exec=true package site`). It stores the Javadoc as a zip in the project's generic package registry, skipping a version stored already. Then it starts the project's one pipeline, `.gitlab-ci.yml`, runs its one job, `pages`, on your Mac, where the job copies every stored version into the site, and checks the site as a stranger would. It needs `glab`, logged in, `zip`, `curl`, `python3` and `gitlab-runner`, and Docker Desktop (or another Docker engine) running, for the runner.
 
-**From the next release:** that build runs no test, since the release ran them all before its tag; [`publish-javadoc-build`](#the-child-projects) shows it.
+**Since 0.1.15:** that build runs no test, since the release ran them all before its tag; [`publish-javadoc-build`](#the-child-projects) shows it.
 
 Before your first publish from a Mac, set up its runner once, with Docker running:
 
@@ -193,13 +193,13 @@ The settings it needs were set once, with the owner's approval: CI on, Pages rea
 
 ## Installing a release on another machine
 
-A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit 111c57b` for 0.1.14):
+A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit 593232f` for 0.1.15):
 
 ```bash
 git clone git@gitlab.com:soliscode/soliscode-parent.git
 cd soliscode-parent
-git checkout 0f2eea4
-mvn -B -Drevision=0.1.14 clean install
+git checkout 593232f
+mvn -B -Drevision=0.1.15 clean install
 ```
 
 The repository is public: over SSH, as above, you need a GitLab key; `git clone https://gitlab.com/soliscode/soliscode-parent.git` needs no login. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent`, `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin` at `0.1.13`. Don't run `release.sh` for it: that makes a new release, `0.1.13`.

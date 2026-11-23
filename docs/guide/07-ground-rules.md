@@ -18,7 +18,7 @@ The coverage gate checks the data that JaCoCo's agent writes while the tests run
 
 | Don't | What goes wrong |
 |-------|-----------------|
-| `-DskipTests` or `-Djacoco.skip=true` in a [full verify](09-glossary.md#verify) | No tests run, or they run without the agent. The coverage check has no data, and passes. **Since 0.1.9:** `-DskipTests` also skips the [architecture gate](03-gates/architecture.md). **From the next release:** Claude asks before `-Dmaven.test.skip.exec=true` in a full verify too, which skips the tests as `-DskipTests` does. |
+| `-DskipTests` or `-Djacoco.skip=true` in a [full verify](09-glossary.md#verify) | No tests run, or they run without the agent. The coverage check has no data, and passes. **Since 0.1.9:** `-DskipTests` also skips the [architecture gate](03-gates/architecture.md). **Since 0.1.15:** Claude asks before `-Dmaven.test.skip.exec=true` in a full verify too, which skips the tests as `-DskipTests` does. |
 | `-Djacoco.check.skip=true` in a full verify | Skips the coverage check itself. It is there only for a build that runs no tests. |
 | `-Dmaven.test.skip=true` | The tests aren't even compiled, so a broken test goes unnoticed, and coverage has no data. **Since 0.1.9:** it also skips the architecture gate. |
 | `-Dmaven.test.failure.ignore=true` | A failing test no longer fails the build. |
