@@ -33,6 +33,13 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 0.1.15 — 2026-11-23
+
+Commit `593232f`. Full verify: 76 child projects, all as expected, the performance-* ones left out.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.15` (pom), `com.soliscode:soliscode-build-tools:0.1.15`, `com.soliscode:soliscode-architecture:0.1.15`, `com.soliscode:soliscode-performance-api:0.1.15` and `com.soliscode:soliscode-performance-maven-plugin:0.1.15` (maven-plugin).
+
+### Changes
 - **`scripts/publish-javadoc.sh` builds the Javadoc without running the library's tests (T-0035).** Its site build is now `mvn -B -Drevision=<version> -DskipTests -Dmaven.test.skip.exec=true package site`: no unit test, no test whose POM sets `skipTests` from a property of its own (such as soliscode-market's system suite, `<skipTests>${skip.system.tests}</skipTests>`; only the architecture gate's execution in a module with main code that sets `skipTests` so still runs), and no test run again by the test phase the site's Surefire report forks. The release it follows ran them all. The published Javadoc is unchanged. A test runner of a library's own that is not Surefire, run at or before `package`, still runs: make it honour `skipTests`, or bind it after `package`. `-Dmaven.test.skip.exec=true` joins the approval list: Claude asks before it in a full verify, as before `-DskipTests`. A library that publishes gets the new script when it moves its `<parent>` to this release and runs `soliscode:docs`; it need do nothing else.
 
 ## 0.1.14 — 2026-11-22
