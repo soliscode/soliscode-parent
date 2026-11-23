@@ -496,6 +496,8 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
    scripts/publish-javadoc.sh <version>
    ```
 
+**From the next release:** the script's build runs none of your tests, since your release ran them all: `mvn -B -Drevision=<version> -DskipTests -Dmaven.test.skip.exec=true package site`. That includes a suite whose POM sets `skipTests` from a property of its own, and the tests the site's Surefire report would otherwise run again. A flaky test can no longer fail a publish. The one exception: in a module with main code whose own Surefire configuration sets `skipTests` (to something false), the [architecture gate](03-gates/architecture.md)'s rules still run; they are quick, and passed at your release. You get the new script when you move `<parent>` to that release and ask Claude to update your documentation ([Moving to a new release](05-new-release.md#your-documentation-templates)). A test runner of your own that is not Surefire and runs at or before `package` still runs: bind it after `package` ([the design](../design/reference/documentation.md#32-scriptspublish-javadocsh)).
+
 It refuses to publish your Javadoc more widely than your code: neither the Pages site nor the package registry may reach further than your repository, so a private library's Pages and registry must be members only. A members-only site is readable by every member, Guests too, who cannot read a private project's code: on a private library that publishes, give no one the Guest role. The parent's [design](../design/reference/documentation.md#3-the-published-javadoc) has the detail.
 
 ## Your library's documentation

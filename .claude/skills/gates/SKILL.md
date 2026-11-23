@@ -8,7 +8,7 @@ argument-hint: "[verify]"
 
 This project's only Java code is the architecture rules (`soliscode-architecture`, with unit tests and the gates of its own, #17), so its gates are the child projects under `soliscode-parent-it/src/it/`, built by the invoker plugin at `integration-test`: `passing` must pass every gate (and its site must use the build-tools stylesheet), and each `*-finding` project must fail on its own gate, which its `verify.groovy` checks. A child project that fails, or a gate that does not fire, is a failure, like a compile error.
 
-Never pass `-Dinvoker.skip`, `-DskipTests`, `-Djacoco.skip`, `-Dcheckstyle.skip`, `-Dmaven.javadoc.skip`, `-Denforcer.skip`, `-P '!error-prone'` or an ErrorProne option that demotes or turns off a check, `-Dmaven.test.skip`, `-Dmaven.test.failure.ignore` or `-Djacoco.haltOnFailure=false` to the verify, and add no property to the parent that turns a gate off or lowers it, unless the user approves it in this session.
+Never pass `-Dinvoker.skip`, `-DskipTests`, `-Dmaven.test.skip.exec`, `-Djacoco.skip`, `-Dcheckstyle.skip`, `-Dmaven.javadoc.skip`, `-Denforcer.skip`, `-P '!error-prone'` or an ErrorProne option that demotes or turns off a check, `-Dmaven.test.skip`, `-Dmaven.test.failure.ignore` or `-Djacoco.haltOnFailure=false` to the verify, and add no property to the parent that turns a gate off or lowers it, unless the user approves it in this session.
 
 **Which gates exist today.** `CLAUDE.md`, "The gates a child gets", marks each Built or Designed. Run what is built; for one still Designed, say in the report that it does not run yet. Don't treat a Designed gate's silence as a pass.
 

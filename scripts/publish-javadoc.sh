@@ -20,6 +20,12 @@
 
 set -euo pipefail
 
+# The site build's goals and switches, after -B and -Drevision: no test runs, neither a module's own, nor one whose
+# POM sets skipTests itself (which -DskipTests cannot reach, but skipExec does), nor the test phase the site's
+# Surefire report forks (documentation.md, section 3.2, step 4). The child project publish-javadoc-build builds with
+# the same line, which scripts/tests/test-publish-javadoc.sh checks.
+site_build=(-DskipTests -Dmaven.test.skip.exec=true package site)
+
 die() { echo "publish-javadoc.sh: $*" >&2; exit 1; }
 say() { echo "publish-javadoc.sh: $*"; }
 
@@ -362,8 +368,8 @@ main() {
         git worktree add -q --detach "$work/src" "v$version"
         say "building the site of v$version in $work/src (log: $log)"
         # package first: in this repository the site unpacks soliscode-build-tools, which a reactor build of it
-        # must have packaged (MDEP-98); in a child it only builds the jars.
-        (cd "$work/src" && mvn -B -Drevision="$version" package site) > "$log" 2>&1 \
+        # must have packaged (MDEP-98); in a child it only builds the jars. The release ran the tests; this runs none.
+        (cd "$work/src" && mvn -B -Drevision="$version" "${site_build[@]}") > "$log" 2>&1 \
             || { tail -40 "$log" >&2; die "the site build of v$version failed; its log: $log"; }
         local apidocs="$work/src/target/site/en/apidocs"
         [[ -f "$apidocs/index.html" ]] || die "the site has no Javadoc at target/site/en/apidocs"

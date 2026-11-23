@@ -198,7 +198,7 @@ Put it in an execution, not at plugin level ([Ground rules](../07-ground-rules.m
 
 The check reads the file JaCoCo's agent writes while the tests run. If the tests run without the agent, the check finds no data and passes without checking. That happens when:
 
-- you build with `-DskipTests` or `-Djacoco.skip=true`. Both are fine for a quick build, but not for a [full verify](../09-glossary.md#verify);
+- you build with `-DskipTests`, `-Dmaven.test.skip.exec=true` or `-Djacoco.skip=true`. Each is fine for a quick build, but not for a [full verify](../09-glossary.md#verify);
 - you run the tests in Maven's own JVM with `-DforkCount=0`, or give `-DargLine=…` on the command line, which replaces the agent. Both are on the list of what never to do;
 - on 0.1.3 and earlier, your POM gives Surefire a plain `<argLine>` in its configuration, which replaces the agent (since 0.1.4 the build refuses it). Put extra test JVM flags in the `argLine` property instead, or write `<argLine>@{argLine} --add-opens …</argLine>`.
 

@@ -103,7 +103,7 @@ A command is checked when it runs Maven (`mvn`, `mvnw`, `./mvnw`, `mvnd`) or one
 | In the command | The rule |
 |----------------|----------|
 | `-Dinvoker.skip` | never in a verify |
-| `-DskipTests` or `-Djacoco.skip`, with `verify` as a goal | never in a full verify; fine in a child's install gate, which runs `install` |
+| `-DskipTests`, `-Dmaven.test.skip.exec` (#35) or `-Djacoco.skip`, with `verify` as a goal | never in a full verify; fine in a child's install gate, which runs `install` |
 | `-Djacoco.check.skip`, with `verify` as a goal | a full verify never passes it |
 | `-Djacoco.minimum.coverage` | lowers the coverage gate (added to the list by the user's decision on #13) |
 | `-Dcheckstyle.skip`, `-Dmaven.javadoc.skip`, `-Denforcer.skip` | never, even where the parent fixes them |

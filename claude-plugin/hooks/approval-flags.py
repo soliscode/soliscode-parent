@@ -46,6 +46,9 @@ ALWAYS = {
 # Properties that need approval only in a verify: fine in a child's install gate.
 IN_VERIFY = {
     "skipTests": "-DskipTests in a full verify leaves the coverage check nothing to check",
+    # Added in #35 (the user's decision): Surefire's skipExec, which publish-javadoc.sh passes, skips the tests as
+    # -DskipTests does, and even where a POM sets skipTests itself.
+    "maven.test.skip.exec": "-Dmaven.test.skip.exec in a full verify leaves the coverage check nothing to check",
     "jacoco.skip": "-Djacoco.skip in a full verify leaves the coverage check nothing to check",
     "jacoco.check.skip": "a full verify never passes -Djacoco.check.skip",
 }

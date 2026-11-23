@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # The test of publish-javadoc.sh's exposure check, exposure_refusal, on a table of a project's settings (each
-# refusal and each pass), of pages_audience, who it expects can read the site, and of runner_lookup, what the
-# runner config holds
+# refusal and each pass), of pages_audience, who it expects can read the site, of site_build, that the child project
+# that shows the site build runs no test builds with it, and of runner_lookup, what the runner config holds
 # (docs/design/reference/documentation.md, section 3.2). scripts/verify.sh runs it. The tables are arrays, not
 # here-documents or here-strings, which Bash 3.2 writes to a temporary file: a shell that cannot would read no
 # case and pass. A row is split by word splitting on |, which needs no file.
@@ -98,6 +98,16 @@ for row in "${audience_cases[@]}"; do
     fi
 done
 
+# The site build's line, site_build, is the one the child project publish-javadoc-build builds with and checks runs
+# no test (#35): its invoker.goals, the one line that sets them.
+goals=$(grep -E '^invoker\.goals *=' "$root/soliscode-parent-it/src/it/publish-javadoc-build/invoker.properties" \
+    | sed -E 's/^invoker\.goals *= *//; s/ *$//')
+ran=$((ran + 1))
+if [[ -z "$goals" || "$goals" != "${site_build[*]}" ]]; then
+    echo "FAIL: site_build is '${site_build[*]}', but publish-javadoc-build builds with '$goals'" >&2
+    failures=$((failures + 1))
+fi
+
 # runner_lookup on small config files with fake tokens: what each holds for the runner named r. A file that cannot
 # be made fails the test (set -e), unlike a table that reads nothing.
 configs=$(mktemp -d "${TMPDIR:-/tmp}/test-publish-javadoc.XXXXXX")
@@ -140,7 +150,7 @@ for row in "${lookup_cases[@]}"; do
     fi
 done
 
-expected_count=$(( ${#refusal_cases[@]} + ${#audience_cases[@]} + ${#lookup_cases[@]} ))
+expected_count=$(( ${#refusal_cases[@]} + ${#audience_cases[@]} + 1 + ${#lookup_cases[@]} ))
 if (( ran != expected_count || ran == 0 )); then
     echo "test-publish-javadoc.sh: ran $ran of $expected_count cases" >&2
     exit 1

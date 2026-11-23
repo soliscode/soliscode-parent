@@ -52,6 +52,7 @@ class ApprovalFlags(unittest.TestCase):
         for command, words in [
             ("mvn -B -Dinvoker.skip=true verify", "invoker.skip"),
             ("mvn -B -DskipTests verify", "skipTests"),
+            ("mvn -B -Dmaven.test.skip.exec=true verify", "maven.test.skip.exec"),
             ("mvn -B -Djacoco.skip=true clean verify", "jacoco.skip"),
             ("mvn -B -Djacoco.check.skip=true verify", "jacoco.check.skip"),
             ("mvn -B -Djacoco.minimum.coverage=0 install", "jacoco.minimum.coverage"),
@@ -123,6 +124,7 @@ class ApprovalFlags(unittest.TestCase):
     def test_near_misses_pass(self):
         for command in [
             "mvn -B -DskipTests install",
+            "mvn -B -Drevision=0.1.15 -DskipTests -Dmaven.test.skip.exec=true package site",
             "mvn -B -Djacoco.skip=true test",
             "mvn -B -DskipTestsFoo verify",
             "mvn -B -P error-prone verify",

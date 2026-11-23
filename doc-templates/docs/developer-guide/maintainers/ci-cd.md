@@ -10,13 +10,14 @@
 
 ```mermaid
 flowchart LR
-    S[publish-javadoc.sh] --> B[Build the Javadoc from the tag]
+    S[publish-javadoc.sh] --> B[Build the Javadoc from the tag, no tests]
     B --> U[Store javadoc.zip in the package registry]
     U --> P[Start the pipeline with the versions]
     P --> J[pages job: unpack each version]
     J --> W[Site: one folder for each version, and latest]
 ```
 
+- The script builds the release's site on your Mac, from its tag, with `mvn -B -Drevision=0.1.N -DskipTests -Dmaven.test.skip.exec=true package site`. It runs no test: not the unit tests, not a suite a module's POM turns on itself, and not the tests the site's Surefire report would run again. The release ran them all, and a flaky test must not fail a publish.
 - `workflow:rules` runs a pipeline only when it is started through the API. A push, a merge request or a schedule starts none.
 - The pipeline's one input, `versions`, lists every stored version, separated by spaces.
 - The `pages` job, on a pinned `alpine` image, downloads each version's `javadoc.zip` with the job's token, and unzips it into `public/<version>/`. It writes `public/index.html`, which lists the versions, and copies the newest to `public/latest/`.
