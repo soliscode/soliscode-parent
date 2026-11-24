@@ -24,13 +24,28 @@ working_tree() {
     echo "$tree"
 }
 
-# Added in #33: whether a green verify's record replaces the one already written for its tree. A record whose
-# performance-* child projects ran is the stronger: a later verify of the same tree that left them out (a merge's, or
-# --release where they were not needed) keeps it, so that release.sh does not refuse a tree already verified with
-# them. Succeeds when the record at the path should be written.
+# Added in #40: whether the record $1 is a full verify's, the only kind release.sh accepts: kind=full, or a record
+# from before #40, when every verify ran Maven before it recorded, which has no kind= but the projects= and tree= every
+# full record has. A file with neither (empty, or cut short) is no full record.
+record_is_full() {
+    [[ -f "$1" ]] || return 1
+    grep -qx 'kind=full' "$1" && return 0
+    ! grep -q '^kind=' "$1" && grep -q '^projects=[0-9]' "$1" && grep -q '^tree=' "$1"
+}
+
+# Added in #33: whether a green verify's record replaces the one already written for its tree. The order, highest
+# first: a full record whose performance-* child projects ran, any other full record, and since #40 a scoped one. A
+# run never replaces a record above it: a later verify of the same tree that left the performance-* projects out (a
+# merge's, or --release where they were not needed) keeps one that ran them, so that release.sh does not refuse a tree
+# already verified with them. A scoped run replaces no record at all, so that verify.sh can write its record with an
+# exclusive create, and a full run of the same tree from another worktree that writes first is never overwritten.
+# Arguments: the record's path, the run's kind (full or scoped) and, for a full run, its performance= value. Succeeds
+# when the record should be written.
 record_replaces() {
-    local record=$1 performance=$2
-    [[ "$performance" == "ran" || ! -f "$record" ]] || ! grep -qx 'performance=ran' "$record"
+    local record=$1 kind=$2 performance=${3:-}
+    [[ -f "$record" ]] || return 0
+    [[ "$kind" == full ]] || return 1
+    [[ "$performance" == "ran" ]] || ! grep -qx 'performance=ran' "$record"
 }
 
 # Added in #33: whether a release runs the performance gate's own child projects (performance-*), which a merge's

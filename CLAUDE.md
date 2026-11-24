@@ -22,7 +22,7 @@ Built (#1): the parent POM, the build-tools jar, the child projects that test th
 | `soliscode-performance-fixtures/` | The fixture readers of this project's performance child projects, which give it to the plugin as its dependency; never installed outside `target/it-repo` (#26; design.md, sections 12.2 and 12.3) |
 | `.mvn/jvm.config` | The JVM options ErrorProne needs, as a child's, for the rules jar (#17) |
 | `doc-templates/` | The documentation templates every library follows: README, CONTRIBUTING, a user guide and a developer guide, with `USAGE.md`; applied in a child by the `soliscode:docs` skill, checked by no gate (#34; [`documentation.md`](docs/design/reference/documentation.md)) |
-| `scripts/publish-javadoc.sh`, `.gitlab-ci.yml`, `scripts/tests/` | The Javadoc's publication to GitLab Pages: the script builds a release's Javadoc locally, stores it in the generic package registry and starts the one pipeline, whose `pages` job unpacks the stored versions; it builds nothing and runs no gate. `scripts/tests/` has its test, run by `verify.sh` (#34; `documentation.md`, section 3) |
+| `scripts/publish-javadoc.sh`, `.gitlab-ci.yml`, `scripts/tests/` | The Javadoc's publication to GitLab Pages: the script builds a release's Javadoc locally, stores it in the generic package registry and starts the one pipeline, whose `pages` job unpacks the stored versions; it builds nothing and runs no gate. `scripts/tests/` has the scripts' tests (#34, #40), each run by `verify.sh` (#34; `documentation.md`, section 3) |
 | `soliscode-parent-it/` | The child projects under `src/it/`, built by the invoker: `passing`, and at least one `*-finding` per gate |
 | `claude-plugin/`, `.claude-plugin/marketplace.json` | The Claude Code plugin the SolisCode projects share: skills, reviewer agents, hooks, the review standard and the shared rules; its marketplace ([`claude-plugin.md`](docs/design/reference/claude-plugin.md)) |
 | `.claude/soliscode-project.md` | This project's values for the plugin: the GitLab project, labels, what to read, the review focus |
@@ -62,7 +62,8 @@ All commands run from the repository root. Detail and pitfalls are in [`build-an
 Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older. Since #13 the full verify also needs `claude` (Claude Code) on the `PATH`, to validate the plugin.
 
 ```bash
-scripts/verify.sh                 # the full verify from clean: the plugin's and the publish script's tests (#34), build-tools and the rules jar, then the child projects but the twenty-nine performance-* ones (#33); recorded
+scripts/verify.sh                 # a merge's verify, recorded (#40): the plugin's and the scripts' tests and the guide's link check alone where every changed path is on the scoped list (the plugin, .claude/, docs, scripts outside the build), else the full verify from clean: build-tools and the rules jar, then the child projects but the twenty-nine performance-* ones (#33)
+scripts/verify.sh --full          # the full verify whatever changed
 scripts/verify.sh --release       # a release's: the performance-* child projects too, where the performance gate's code (its modules, their child projects, the root POM) changed since the last tag; recorded for release.sh
 mvn -B verify                     # the same build, unrecorded
 mvn -B -Dinvoker.test=passing verify   # one child project (the name of its directory under soliscode-parent-it/src/it/), a performance-* one too, for a task on the performance modules

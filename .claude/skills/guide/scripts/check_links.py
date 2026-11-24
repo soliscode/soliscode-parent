@@ -78,11 +78,13 @@ def targets(line):
 
 def main(root):
     broken = 0
+    pages = 0
     cache = {}
     for directory, _, files in os.walk(root):
         for name in sorted(files):
             if not name.endswith('.md'):
                 continue
+            pages += 1
             path = os.path.join(directory, name)
             for number, line in lines_outside_fences(path):
                 for target in targets(re.sub(r'`[^`]*`', '', line)):
@@ -101,6 +103,10 @@ def main(root):
                     if problem:
                         broken += 1
                         print(f'{path}:{number}: {target}: {problem}')
+    # A directory that is missing, or holds no page, would pass with nothing checked (#40, Codex's code review).
+    if pages == 0:
+        print(f'{root}: no Markdown page to check')
+        return 1
     if broken:
         print(f'{broken} broken link(s)')
         return 1

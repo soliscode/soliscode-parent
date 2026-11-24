@@ -79,6 +79,8 @@ git rev-parse -q --verify "refs/tags/$tag" > /dev/null && die "the tag $tag exis
 tree=$(git rev-parse 'HEAD^{tree}')
 record="$(records_dir)/verified/$tree"
 [[ -f "$record" ]] || die "no green full verify on record for HEAD's tree $tree. Run scripts/verify.sh on main first."
+# Added in #40: a scoped run, which ran no Maven, is enough to merge but not to release (records.sh, record_is_full).
+record_is_full "$record" || die "the verify on record for HEAD's tree $tree is a scoped one, which ran no Maven; a release needs the full verify. Run scripts/verify.sh --release on main first."
 projects=$(sed -n 's/^projects=//p' "$record")
 recorded=$(sed -n 's/^performance=//p' "$record")   # since #33: ran, not-needed or left-out
 # Added in #33: the performance gate's own child projects, which a merge's verify leaves out, run in the release's

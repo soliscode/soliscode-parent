@@ -8,7 +8,7 @@ Thank you for wanting to help with soliscode-parent, the shared build of the Sol
 
 1. **Open an issue first** in [soliscode/soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues), saying what you would change and why. A change to a gate (making one stricter or looser, a new Checkstyle rule, a new managed version) is the maintainer's decision, so it is settled on the issue before any code is written.
 2. **Make the change on a branch** of your fork, and open a merge request that names the issue.
-3. **Pass the full verify**, `scripts/verify.sh`, from the repository's root, with Java 25, Maven 3.9 or later and Claude Code (`claude`) on the `PATH`. It builds every module and the child projects that show each gate pass and fail. [`CLAUDE.md`](CLAUDE.md) and [the user guide's chapter for maintainers](docs/guide/08-maintainers.md) say how the build works.
+3. **Pass the verify**, `scripts/verify.sh`, from the repository's root, with Java 25, Maven 3.9 or later and Claude Code (`claude`) on the `PATH`. Where your branch changes anything the build reads, it builds every module and the child projects that show each gate pass and fail; where it changes only the plugin, scripts outside the build or documents, it runs their tests alone. `scripts/verify.sh --full` builds everything whatever changed. [`CLAUDE.md`](CLAUDE.md) and [the user guide's chapter for maintainers](docs/guide/08-maintainers.md) say how the build works.
 4. **Start every new source file with the copyright header.** Java files:
 
    ```java

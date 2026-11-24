@@ -31,9 +31,10 @@ The repository is one Maven build of seven modules. Its only Java code is what i
 Run every command from the repository root. You need JDK 25 on the `PATH` and Maven 3.9 or later; the build refuses anything older. `scripts/verify.sh` also needs `claude` (Claude Code) on the `PATH`: it validates the plugin and runs its hooks' tests before Maven, and stops if `claude` is missing.
 
 ```bash
-scripts/verify.sh                       # the full verify from clean, recorded: every child project but the performance-* ones
+scripts/verify.sh                       # a merge's verify, recorded: the full one, or (from the next release) only the plugin's and scripts' tests and the guide's link check, where every changed path is on the scoped list
+scripts/verify.sh --full                # (from the next release) the full verify from clean, recorded: every child project but the performance-* ones
 scripts/verify.sh --release             # a release's: the performance-* ones too, where the performance gate's code changed since the last release
-mvn -B verify                           # the merge's build, not recorded
+mvn -B verify                           # the full verify's build, not from clean and not recorded
 mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/ (a performance-* one too)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that needs the setup projects (below)
 mvn -B install                          # install 0.1-SNAPSHOT of the parent, build-tools, the rules jar and the performance jars into ~/.m2
@@ -71,7 +72,21 @@ and `verify.sh` then prints this line to the terminal (it is not in the log). Th
 verify.sh: green. Child projects: 75, all as expected; the performance-* ones: left-out (a merge's verify). Recorded for tree 17809b34756ea9fc209e2231583c07fc72278dc4.
 ```
 
-`verify.sh` takes no arguments but `--release`, and refuses to run if `MAVEN_ARGS` is set or `MAVEN_OPTS` (or a JVM options variable) sets a property: anything added to the build would make the record stand for a different build.
+**From the next release:** `verify.sh` with no option looks at what your branch changed since `main`, and picks one of two runs:
+
+- **Scoped**, where every changed path is on the scoped list: the plugin and its marketplace (`claude-plugin/`, `.claude-plugin/`), `.claude/`, the documents under `docs/` and `doc-templates/` and the root's `README.md`, `CLAUDE.md` and the other Markdown files the list names, `scripts/publish-javadoc.sh`, `scripts/test-plugin.sh`, `scripts/tests/` and `.gitlab-ci.yml`. The list is in [build-and-test.md](../design/reference/build-and-test.md#what-a-merges-verify-runs). It runs the plugin's tests, the scripts' tests and the guide's link check (`.claude/skills/guide/scripts/check_links.py`), with no Maven, in about a minute (57 seconds on the machine the sample below ran on), and records a scoped run, which is enough to merge.
+- **Full**, for any other path, including one the list does not name, and for a branch with no change from `main`: the full verify above. `--full` runs it whatever changed.
+
+Its first line says which, and why: it begins `verify.sh: the run: full (pom.xml needs the build): …`, or, for a branch that changed only a guide page:
+
+```
+verify.sh: the run: scoped (no changed path needs the build): the plugin's tests, the scripts' tests and the guide's link check, no Maven, for tree c44ee9065c311f63bc2b1326c88829397e3b7e70 (HEAD 3bfda641be24e987c98b6fd91e8514a52b2a03b2); log in …/.git/soliscode/verify.log
+verify.sh: green (scoped: 1 changed path, none needs the build). Recorded for tree c44ee9065c311f63bc2b1326c88829397e3b7e70.
+```
+
+A release needs a full run: `release.sh` refuses a scoped record.
+
+`verify.sh` takes one option at most, `--full` or `--release`, and refuses to run if `MAVEN_ARGS` is set or `MAVEN_OPTS` (or a JVM options variable) sets a property: anything added to the build would make the record stand for a different build.
 
 ## The child projects
 
@@ -130,7 +145,10 @@ A release is made only when the [project owner](09-glossary.md#owner) asks for o
 **Since 0.1.8:** the tag also holds the Claude Code [plugin](09-glossary.md#plugin) at the release's version, and `release.sh` pushes the tag to GitLab, so that a library can pin the plugin to it. Until 1.0.0 the Maven artifacts stay in `~/.m2`; from 1.0.0 a release will also deploy them to a remote repository.
 
 1. Be on `main`, with a clean working copy (`git status --porcelain` prints nothing), and no other build running. `claude` must be on the `PATH`, and `git push origin` must work without a prompt, since the script validates the plugin and pushes the tag.
-2. Run `scripts/verify.sh --release` on that tree, if it has no green record yet, or only a merge's one and the performance gate's code changed since the last release. `release.sh` refuses to release a tree without one.
+2. Run `scripts/verify.sh --release` on that tree unless its record is already enough. `release.sh` refuses a tree with:
+   - no green record;
+   - a merge's record that left out the `performance-*` projects, where the performance gate's code changed since the last release;
+   - **from the next release**, a scoped record.
 3. Write the release's changes, as Markdown bullets without a heading, to a file outside the repository: a file inside it leaves the working copy unclean, and `release.sh` refuses that. Start from the bullets under `## Unreleased` in `RELEASES.md`.
 4. Run:
 
@@ -271,6 +289,7 @@ When something is wrong, the session hook shows a message saying what, and Claud
 | The modules, and how build-tools is built without itself | [architecture.md](../design/system/architecture.md) |
 | Every child project, and what it must show | [architecture.md, section 4](../design/system/architecture.md#4-the-child-projects) |
 | The commands, each gate in full, the hooks | [build-and-test.md](../design/reference/build-and-test.md): [Commands](../design/reference/build-and-test.md#commands), [The child projects](../design/reference/build-and-test.md#the-child-projects), [Git hooks](../design/reference/build-and-test.md#git-hooks) |
+| What a merge's verify runs, scoped or full | [build-and-test.md, "What a merge's verify runs"](../design/reference/build-and-test.md#what-a-merges-verify-runs) |
 | Releases, step by step, and what happens when a step fails | [build-and-test.md, "Releases"](../design/reference/build-and-test.md#releases), [The record of a green build](../design/reference/build-and-test.md#the-record-of-a-green-build), [`release.sh`](../design/reference/build-and-test.md#releasesh) |
 | Every managed version, and changing one | [dependency-management.md](../design/reference/dependency-management.md), [Changing a version](../design/reference/dependency-management.md#changing-a-version) |
 | The gates, the flags never to use, the task rules | [CLAUDE.md](../../CLAUDE.md), [The gates a child gets](../../CLAUDE.md#the-gates-a-child-gets) |
