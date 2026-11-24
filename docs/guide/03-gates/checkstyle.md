@@ -1,6 +1,6 @@
 # Checkstyle
 
-This page helps you fix a build that failed on Checkstyle: code style and naming (and, since 0.1.9, how complex and long a method may be; from the next release, a copyright header in every file).
+This page helps you fix a build that failed on Checkstyle: code style and naming (and, since 0.1.9, how complex and long a method may be; since 0.1.13, a copyright header in every file).
 
 ## What it checks
 

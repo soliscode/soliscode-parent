@@ -1,6 +1,6 @@
 # Everyday work
 
-This page helps you with the commands you run every day, your dependencies, your tests, benchmarks and your library's site, and, from the next release, your documentation and its published Javadoc.
+This page helps you with the commands you run every day, your dependencies, your tests, benchmarks and your library's site, and, since 0.1.14, your documentation and its published Javadoc.
 
 The samples come from a small trial library, `com.soliscode:soliscode-greeter`, built on release 0.1.2 of the [parent](09-glossary.md#parent). It sets a plain `<version>1.0-SNAPSHOT</version>`, where [Getting started](02-getting-started.md) uses `${revision}`; the commands work the same with either. Where a sample needs several modules, it comes from a second trial library with two modules, `greetings-core` and `greetings-app`, which depends on it; [Getting started](02-getting-started.md#a-library-with-several-modules) builds one like it.
 
@@ -490,7 +490,7 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
    scripts/publish-javadoc.sh --check <version>
    ```
 
-   **From the next release:** a runner paused in GitLab is not ready. `--check` says GitLab lists it as paused, and to resume it in your project's Settings > CI/CD > Runners, or delete it there if it is a duplicate no machine uses. A publish refuses before it builds or stores anything, and `--register-runner` refuses too, rather than saying the runner is registered already.
+   **Since 0.1.17:** a runner paused in GitLab is not ready. `--check` says GitLab lists it as paused, and to resume it in your project's Settings > CI/CD > Runners, or delete it there if it is a duplicate no machine uses. A publish refuses before it builds or stores anything, and `--register-runner` refuses too, rather than saying the runner is registered already.
 
 5. After each release, publish its Javadoc, with Docker running. The pipeline reads `.gitlab-ci.yml` from GitLab's copy of a branch, so push that branch first if your release did not: on 0.1.15, `main`; **since 0.1.16**, your project's default branch, such as `master` (below).
 
@@ -502,9 +502,9 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
 
 **Since 0.1.16:** the script starts the pipeline on your project's default branch, the one GitLab names in your project's settings (Settings > Repository > Branch defaults), and `--check` prints it on a line of its own, `pipeline branch: <name>`. Before it, the pipeline always ran on `main`, so for a library without one, such as one whose default branch is `master`, GitLab refused the pipeline after the script had stored the version. You get the new script the same way as any template change: move `<parent>` to that release and ask Claude to update your documentation ([Moving to a new release](05-new-release.md#your-documentation-templates)). Run the script again then: it skips the stored version and deploys.
 
-**From the next release:** the script reads your Pages site once before it starts the pipeline, to note which deployment it is replacing, and again after, to check that the new Javadoc is served. Each read now gives up after 30 seconds, naming the address, such as `publish-javadoc.sh: https://soliscode.gitlab.io/<your project>/<version>/index.html did not answer: it timed out (connect 10s, total 30s)`, instead of leaving the script waiting on a server that stalls. On a site readable by everyone, the wait for the new deployment gives up after two minutes in all: `publish-javadoc.sh: <your site>/deployment.txt does not hold pipeline <id>'s deployment after 120 seconds (the last read timed out)`. A site that answers the first read with an error, such as a 503, fails the publish too, before any pipeline starts, where it used to be taken as a first deployment. In each case the release stands; run the script again later. You get the new script the same way: move `<parent>` and ask Claude to update your documentation.
+**Since 0.1.17:** the script reads your Pages site once before it starts the pipeline, to note which deployment it is replacing, and again after, to check that the new Javadoc is served. Each read now gives up after 30 seconds, naming the address, such as `publish-javadoc.sh: https://soliscode.gitlab.io/<your project>/<version>/index.html did not answer: it timed out (connect 10s, total 30s)`, instead of leaving the script waiting on a server that stalls. On a site readable by everyone, the wait for the new deployment gives up after two minutes in all: `publish-javadoc.sh: <your site>/deployment.txt does not hold pipeline <id>'s deployment after 120 seconds (the last read timed out)`. A site that answers the first read with an error, such as a 503, fails the publish too, before any pipeline starts, where it used to be taken as a first deployment. In each case the release stands; run the script again later. You get the new script the same way: move `<parent>` and ask Claude to update your documentation.
 
-**From the next release:** you choose what your published Javadoc leaves out, such as generated code and your test-support or benchmark modules, which a reader of your API has no use for and which can make the site too large for GitLab Pages (1 GB a deployment, every version included). Set two properties in your root `pom.xml`:
+**Since 0.1.17:** you choose what your published Javadoc leaves out, such as generated code and your test-support or benchmark modules, which a reader of your API has no use for and which can make the site too large for GitLab Pages (1 GB a deployment, every version included). Set two properties in your root `pom.xml`:
 
 ```xml
 <properties>

@@ -31,8 +31,8 @@ The repository is one Maven build of seven modules. Its only Java code is what i
 Run every command from the repository root. You need JDK 25 on the `PATH` and Maven 3.9 or later; the build refuses anything older. `scripts/verify.sh` also needs `claude` (Claude Code) on the `PATH`: it validates the plugin and runs its hooks' tests before Maven, and stops if `claude` is missing.
 
 ```bash
-scripts/verify.sh                       # a merge's verify, recorded: the full one, or (from the next release) only the plugin's and scripts' tests and the guide's link check, where every changed path is on the scoped list
-scripts/verify.sh --full                # (from the next release) the full verify from clean, recorded: every child project but the performance-* ones
+scripts/verify.sh                       # a merge's verify, recorded: the full one, or (since 0.1.17) only the plugin's and scripts' tests and the guide's link check, where every changed path is on the scoped list
+scripts/verify.sh --full                # (since 0.1.17) the full verify from clean, recorded: every child project but the performance-* ones
 scripts/verify.sh --release             # a release's: the performance-* ones too, where the performance gate's code changed since the last release
 mvn -B verify                           # the full verify's build, not from clean and not recorded
 mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/ (a performance-* one too)
@@ -72,7 +72,7 @@ and `verify.sh` then prints this line to the terminal (it is not in the log). Th
 verify.sh: green. Child projects: 75, all as expected; the performance-* ones: left-out (a merge's verify). Recorded for tree 17809b34756ea9fc209e2231583c07fc72278dc4.
 ```
 
-**From the next release:** `verify.sh` with no option looks at what your branch changed since `main`, and picks one of two runs:
+**Since 0.1.17:** `verify.sh` with no option looks at what your branch changed since `main`, and picks one of two runs:
 
 - **Scoped**, where every changed path is on the scoped list: the plugin and its marketplace (`claude-plugin/`, `.claude-plugin/`), `.claude/`, the documents under `docs/` and `doc-templates/` and the root's `README.md`, `CLAUDE.md` and the other Markdown files the list names, `scripts/publish-javadoc.sh`, `scripts/test-plugin.sh`, `scripts/tests/` and `.gitlab-ci.yml`. The list is in [build-and-test.md](../design/reference/build-and-test.md#what-a-merges-verify-runs). It runs the plugin's tests, the scripts' tests and the guide's link check (`.claude/skills/guide/scripts/check_links.py`), with no Maven, in about a minute (57 seconds on the machine the sample below ran on), and records a scoped run, which is enough to merge.
 - **Full**, for any other path, including one the list does not name, and for a branch with no change from `main`: the full verify above. `--full` runs it whatever changed.
@@ -148,7 +148,7 @@ A release is made only when the [project owner](09-glossary.md#owner) asks for o
 2. Run `scripts/verify.sh --release` on that tree unless its record is already enough. `release.sh` refuses a tree with:
    - no green record;
    - a merge's record that left out the `performance-*` projects, where the performance gate's code changed since the last release;
-   - **from the next release**, a scoped record.
+   - **since 0.1.17**, a scoped record.
 3. Write the release's changes, as Markdown bullets without a heading, to a file outside the repository: a file inside it leaves the working copy unclean, and `release.sh` refuses that. Start from the bullets under `## Unreleased` in `RELEASES.md`.
 4. Run:
 
@@ -203,7 +203,7 @@ publish-javadoc.sh: pipeline branch: main
 publish-javadoc.sh: runner soliscode-parent-72688995-pages-Bergstroms-MacBook-Pro: ready
 ```
 
-**From the next release:** a runner paused in the project's CI/CD settings is not ready: `--check` says it is paused and how to resume it, and a publish and `--register-runner` refuse it. Each check of the site gives up after 30 seconds, and the wait for the new deployment (on a site readable by everyone, as this one is) after two minutes in all, naming the address that did not answer, so a stalled Pages server fails the publish rather than hanging it.
+**Since 0.1.17:** a runner paused in the project's CI/CD settings is not ready: `--check` says it is paused and how to resume it, and a publish and `--register-runner` refuse it. Each check of the site gives up after 30 seconds, and the wait for the new deployment (on a site readable by everyone, as this one is) after two minutes in all, naming the address that did not answer, so a stalled Pages server fails the publish rather than hanging it.
 
 - **A failed publish does not undo the release.** The tag and the installed artifacts stand. Run the script again: it skips the version if it was stored, and deploys again.
 - **Publish from one place at a time.** Two publishes at the same moment can leave the older list deployed; the script then says so, and running it again repairs the site.
@@ -214,13 +214,13 @@ The settings it needs were set once, with the owner's approval: CI on, Pages rea
 
 ## Installing a release on another machine
 
-A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit c17b81a` for 0.1.16):
+A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit a613d8c` for 0.1.17):
 
 ```bash
 git clone git@gitlab.com:soliscode/soliscode-parent.git
 cd soliscode-parent
-git checkout c17b81a
-mvn -B -Drevision=0.1.16 clean install
+git checkout a613d8c
+mvn -B -Drevision=0.1.17 clean install
 ```
 
 The repository is public: over SSH, as above, you need a GitLab key; `git clone https://gitlab.com/soliscode/soliscode-parent.git` needs no login. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent`, `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin` at `0.1.13`. Don't run `release.sh` for it: that makes a new release, `0.1.13`.

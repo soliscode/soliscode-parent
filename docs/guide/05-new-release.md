@@ -11,7 +11,7 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    <parent>
      <groupId>com.soliscode</groupId>
      <artifactId>soliscode-parent</artifactId>
-     <version>0.1.16</version>
+     <version>0.1.17</version>
      <relativePath/>
    </parent>
    ```
@@ -110,7 +110,7 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 
 ## A release, not 0.1-SNAPSHOT
 
-Use a release, such as `0.1.16`, in your `<parent>`.
+Use a release, such as `0.1.17`, in your `<parent>`.
 
 `0.1-SNAPSHOT` is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
 
