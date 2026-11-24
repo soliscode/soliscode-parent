@@ -12,7 +12,8 @@
 # it. The script runs that runner for the one job it queued (gitlab-runner run-single), so nothing runs in the
 # background and GitLab's compute minutes are not used. --check prints what the project's settings would let it
 # publish, and whether the runner is ready, and changes nothing. --store-only builds and stores the version, and
-# starts no pipeline (for a project whose main has no .gitlab-ci.yml yet). --register-runner, once per machine and project, creates that runner in GitLab and
+# starts no pipeline (for a project whose default branch has no .gitlab-ci.yml yet). The pipeline runs on the
+# project's default branch, as GitLab gives it. --register-runner, once per machine and project, creates that runner in GitLab and
 # registers it here (Docker executor, the job's image), printing no token.
 #
 # Usage: scripts/publish-javadoc.sh [--check | --store-only] <version>
@@ -87,6 +88,18 @@ pages_audience() {
     else
         echo restricted
     fi
+}
+
+# Why the branch named $1 cannot carry the pipeline, or nothing: GitLab gave none (a project with no branch yet). Any
+# name GitLab gives is passed on as it is, inside the JSON body (pipeline_body).
+branch_refusal() {
+    [[ -n "$1" ]] || echo "GitLab gave no default branch for this project: push one first"
+}
+
+# The JSON body that starts the pipeline on the branch $1 with the input versions, the list $2.
+pipeline_body() {
+    python3 -I -c 'import json, sys; print(json.dumps({"ref": sys.argv[1], "inputs": {"versions": sys.argv[2]}}))' \
+        "$1" "$2"
 }
 
 # The JSON field of standard input's object, read with Python (no jq is assumed).
@@ -329,10 +342,16 @@ main() {
     pages=$(json_field pages_access_level <<< "$project")
     registry=$(json_field package_registry_access_level <<< "$project")
     repository=$(json_field repository_access_level <<< "$project")
+    # The branch the pipeline runs on and reads .gitlab-ci.yml from: the project's default, not a fixed main (#36).
+    local branch unbranched
+    branch=$(json_field default_branch <<< "$project")
+    unbranched=$(branch_refusal "$branch")
     refusal=$(exposure_refusal "$visibility" "$pages" "$registry" "$repository")
     say "$path (id $id): visibility $visibility, Pages $pages (readable by $(pages_audience "$visibility" "$pages")),"\
         "package registry $registry, repository $repository: ${refusal:-may publish}"
     [[ -z "$refusal" ]] || die "refused: $refusal"
+    say "pipeline branch: ${unbranched:-$branch}"
+    [[ "$check" == true || "$store_only" == true || -z "$unbranched" ]] || die "refused: $unbranched"
 
     # The project runner on this machine that runs the pages job (the job's tag, soliscode-pages).
     local runner config unready
@@ -398,14 +417,13 @@ main() {
     previous=$([[ -n "$url" ]] && curl -sf "$url/deployment.txt" || true)
 
     local body pipeline pid state=created waited=0
-    body=$(python3 -I -c 'import json, sys; print(json.dumps({"ref": "main", "inputs": {"versions": sys.argv[1]}}))' \
-        "$versions")
+    body=$(pipeline_body "$branch" "$versions")
     pipeline=$(glab api --method POST "projects/$id/pipeline" -H "Content-Type: application/json" \
         --input - <<< "$body") || die "GitLab refused the pipeline"
     pid=$(json_field id <<< "$pipeline")
     pending_project=$id
     pending_pipeline=$pid
-    say "pipeline $pid deploys javadoc $versions; running its job on $runner"
+    say "pipeline $pid on $branch deploys javadoc $versions; running its job on $runner"
 
     # The runner takes the one job and exits. It reads its URL, token and Docker settings from its own entry in the
     # config (-r), so the token never passes through this script. If it took no job, or failed, the pipeline is

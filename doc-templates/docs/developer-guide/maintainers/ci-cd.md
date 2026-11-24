@@ -18,6 +18,7 @@ flowchart LR
 ```
 
 - The script builds the release's site on your Mac, from its tag, with `mvn -B -Drevision=0.1.N -DskipTests -Dmaven.test.skip.exec=true package site`. It runs no test: not the unit tests, not a suite a module's POM turns on itself, and not the tests the site's Surefire report would run again. The release ran them all, and a flaky test must not fail a publish.
+- The pipeline runs on the project's default branch, the one GitLab names in the project's settings, and reads `.gitlab-ci.yml` from there. `scripts/publish-javadoc.sh --check` prints it.
 - `workflow:rules` runs a pipeline only when it is started through the API. A push, a merge request or a schedule starts none.
 - The pipeline's one input, `versions`, lists every stored version, separated by spaces.
 - The `pages` job, on a pinned `alpine` image, downloads each version's `javadoc.zip` with the job's token, and unzips it into `public/<version>/`. It writes `public/index.html`, which lists the versions, and copies the newest to `public/latest/`.

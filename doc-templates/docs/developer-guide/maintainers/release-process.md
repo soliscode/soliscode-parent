@@ -44,7 +44,7 @@ flowchart LR
   ```
 
   `--trailer` is optional, and may be given more than once. The script picks the version, builds and installs it from clean, writes its entry in `RELEASES.md` (moving the `## Unreleased` bullets into it), commits `Release 0.1.N`, and makes the annotated tag `v0.1.N`. The tag is not signed: no SolisCode release is signed before 1.0.0.
-- [ ] Push `main` and the tag: `git push origin main` and `git push origin v0.1.N`. <!-- GUIDANCE: if the library's release.sh pushes the tag itself, say so, and keep only the push of main. -->
+- [ ] Push `main` and the tag: `git push origin main` and `git push origin v0.1.N`. <!-- GUIDANCE: if the library's release.sh pushes the tag itself, say so, and keep only the push of main. A library whose default branch on GitLab is not main (soliscode-market's is master) names its own here and below. -->
 
 <!-- OPTIONAL: only for a library that publishes its Javadoc (USAGE.md); delete this section otherwise. -->
 ### Publish the Javadoc
@@ -55,7 +55,7 @@ flowchart LR
   scripts/publish-javadoc.sh 0.1.N
   ```
 
-  It builds the release's Javadoc in a worktree of its tag (`mvn -B -Drevision=0.1.N -DskipTests -Dmaven.test.skip.exec=true package site`), running none of the tests, which the release ran already, stores it in the project's package registry, and starts the Pages pipeline, whose one job runs on this Mac and puts every stored version into the site. Then it checks the site. It needs `glab`, logged in, `zip`, `curl` and `python3` 3.11 or later, and the runner its job runs on: `gitlab-runner` and Docker, with the runner registered once on this Mac ([CI and the Javadoc site](ci-cd.md)). The pipeline reads `.gitlab-ci.yml` from GitLab's `main`, so push `main` first.
+  It builds the release's Javadoc in a worktree of its tag (`mvn -B -Drevision=0.1.N -DskipTests -Dmaven.test.skip.exec=true package site`), running none of the tests, which the release ran already, stores it in the project's package registry, and starts the Pages pipeline, whose one job runs on this Mac and puts every stored version into the site. Then it checks the site. It needs `glab`, logged in, `zip`, `curl` and `python3` 3.11 or later, and the runner its job runs on: `gitlab-runner` and Docker, with the runner registered once on this Mac ([CI and the Javadoc site](ci-cd.md)). The pipeline runs on the project's default branch as GitLab has it, `main`, and reads `.gitlab-ci.yml` from there, so push `main` first.
 - [ ] Open `{{PAGES_URL}}/0.1.N/` and `{{PAGES_URL}}/latest/`. The script prints the site's address.
 
 A failed publish does not undo the release: the tag and the installed artifacts stand. Run the script again; it skips a version already stored. `scripts/publish-javadoc.sh --check 0.1.N` prints what the project's settings let it publish, and changes nothing. [CI and the Javadoc site](ci-cd.md) has the detail.

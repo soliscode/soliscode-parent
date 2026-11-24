@@ -33,6 +33,8 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **`scripts/publish-javadoc.sh` starts the Pages pipeline on the project's default branch, not `main` (T-0036).** It reads `default_branch` from GitLab with the rest of the project's settings, refuses to publish when GitLab gives none, and `--check` prints it (`pipeline branch: <name>`). A library whose default branch is `master`, such as soliscode-market, can now deploy its Javadoc. It gets the new script when it moves its `<parent>` to this release and runs `soliscode:docs`; it need do nothing else.
+
 ## 0.1.15 — 2026-11-23
 
 Commit `593232f`. Full verify: 76 child projects, all as expected, the performance-* ones left out.

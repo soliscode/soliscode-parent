@@ -490,13 +490,15 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
    scripts/publish-javadoc.sh --check <version>
    ```
 
-5. After each release, once `main` on GitLab has `.gitlab-ci.yml` (push `main` first if your release does not), publish it, with Docker running:
+5. After each release, publish its Javadoc, with Docker running. The pipeline reads `.gitlab-ci.yml` from GitLab's copy of a branch, so push that branch first if your release did not: on 0.1.15, `main`; **from the next release**, your project's default branch, such as `master` (below).
 
    ```bash
    scripts/publish-javadoc.sh <version>
    ```
 
 **Since 0.1.15:** the script's build runs none of your tests, since your release ran them all: `mvn -B -Drevision=<version> -DskipTests -Dmaven.test.skip.exec=true package site`. That includes a suite whose POM sets `skipTests` from a property of its own, and the tests the site's Surefire report would otherwise run again. A flaky test can no longer fail a publish. The one exception: in a module with main code whose own Surefire configuration sets `skipTests` (to something false), the [architecture gate](03-gates/architecture.md)'s rules still run; they are quick, and passed at your release. You get the new script when you move `<parent>` to that release and ask Claude to update your documentation ([Moving to a new release](05-new-release.md#your-documentation-templates)). A test runner of your own that is not Surefire and runs at or before `package` still runs: bind it after `package` ([the design](../design/reference/documentation.md#32-scriptspublish-javadocsh)).
+
+**From the next release:** the script starts the pipeline on your project's default branch, the one GitLab names in your project's settings (Settings > Repository > Branch defaults), and `--check` prints it on a line of its own, `pipeline branch: <name>`. Before it, the pipeline always ran on `main`, so for a library without one, such as one whose default branch is `master`, GitLab refused the pipeline after the script had stored the version. You get the new script the same way as any template change: move `<parent>` to that release and ask Claude to update your documentation ([Moving to a new release](05-new-release.md#your-documentation-templates)). Run the script again then: it skips the stored version and deploys.
 
 It refuses to publish your Javadoc more widely than your code: neither the Pages site nor the package registry may reach further than your repository, so a private library's Pages and registry must be members only. A members-only site is readable by every member, Guests too, who cannot read a private project's code: on a private library that publishes, give no one the Guest role. The parent's [design](../design/reference/documentation.md#3-the-published-javadoc) has the detail.
 
