@@ -33,6 +33,8 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **`scripts/publish-javadoc.sh` refuses a runner paused in GitLab, and gives up on a Pages site that does not answer (T-0038).** `--check` called a runner ready when GitLab had it paused, and a publish then queued a job no runner took; now `--check` says it is paused and how to resume it, and a publish and `--register-runner` refuse it. Every read of the Pages site has a connect timeout of 10 seconds and a total one of 30, and the wait for the new deployment is a deadline of two minutes in all, so a server that accepts the connection and stalls fails the publish, naming the address, instead of hanging it; these reads ignore `~/.curlrc` (whose `--retry` would restart each timeout), so a proxy for them goes in the environment, as glab already needs it. The read of the previous deployment now fails on an answer other than 200, 404 or (on a site not readable by everyone) a redirect, where it took any error as no previous deployment. A library gets the new script when it moves its `<parent>` to this release and runs `soliscode:docs`; it need do nothing else.
+
 ## 0.1.16 — 2026-11-24
 
 Commit `c17b81a`. Full verify: 76 child projects, all as expected, the performance-* ones left out.

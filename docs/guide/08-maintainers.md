@@ -181,8 +181,11 @@ scripts/publish-javadoc.sh --check 0.1.13
 
 ```
 publish-javadoc.sh: soliscode/soliscode-parent (id 72688995): visibility public, Pages enabled (readable by everyone), package registry enabled, repository enabled: may publish
+publish-javadoc.sh: pipeline branch: main
 publish-javadoc.sh: runner soliscode-parent-72688995-pages-Bergstroms-MacBook-Pro: ready
 ```
+
+**From the next release:** a runner paused in the project's CI/CD settings is not ready: `--check` says it is paused and how to resume it, and a publish and `--register-runner` refuse it. Each check of the site gives up after 30 seconds, and the wait for the new deployment (on a site readable by everyone, as this one is) after two minutes in all, naming the address that did not answer, so a stalled Pages server fails the publish rather than hanging it.
 
 - **A failed publish does not undo the release.** The tag and the installed artifacts stand. Run the script again: it skips the version if it was stored, and deploys again.
 - **Publish from one place at a time.** Two publishes at the same moment can leave the older list deployed; the script then says so, and running it again repairs the site.
