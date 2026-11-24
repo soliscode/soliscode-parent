@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A module of publish-javadoc-exclusions with its own package and a generated one with a subpackage, as Artio
+     writes them, which the published Javadoc leaves out. Its stand-ins for the generated sources are kept under
+     src/generated/, copied into target/generated-sources and added as a source root by build-helper, as
+     coverage-generated and soliscode-market do. It adds jacoco.minimum.coverage here and the .errorprone file beside
+     this POM. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode.it</groupId>
+    <artifactId>publish-javadoc-exclusions</artifactId>
+    <version>1</version>
+  </parent>
+
+  <artifactId>publish-javadoc-exclusions-core</artifactId>
+
+  <properties>
+    <jacoco.minimum.coverage>0.50</jacoco.minimum.coverage>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Stands in for Artio's generator: writes its codecs' sources under target/generated-sources -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>generate-artio</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/generated-sources/artio</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>src/generated/artio</directory>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- As market adds its generated roots; the parent does not manage build-helper, so the child names its version -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.6.1</version>
+        <executions>
+          <execution>
+            <id>add-generated-sources</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>add-source</goal>
+            </goals>
+            <configuration>
+              <sources>
+                <source>${project.build.directory}/generated-sources/artio</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

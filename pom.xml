@@ -86,6 +86,12 @@
          build (it writes into apidocs/resource-files before that directory exists) and falls back to its own. -->
     <soliscode.build-tools.directory>${project.build.directory}/soliscode-build-tools</soliscode.build-tools.directory>
     <soliscode.javadoc.stylesheet>${soliscode.build-tools.directory}/soliscode/javadoc/stylesheet.css</soliscode.javadoc.stylesheet>
+    <!-- Added in #37: what a child's published Javadoc leaves out, generated packages and test-support or benchmark
+         modules, set in the child's root POM (docs/design/reference/documentation.md, section 3.7). Only the
+         <reporting> configuration below reads them; the Javadoc gate's execution does not, and still checks every
+         package. Empty here: set in this POM, a value would become every child's default. -->
+    <soliscode.javadoc.site.excludePackageNames></soliscode.javadoc.site.excludePackageNames>
+    <soliscode.javadoc.site.skippedModules></soliscode.javadoc.site.skippedModules>
 
     <math.mathjax.url>https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js</math.mathjax.url>
     <allowscript.javadoc.qualifier>--allow-script-in-comments</allowscript.javadoc.qualifier>
@@ -2072,6 +2078,10 @@
           </tags>
           <!-- Added in #32: as in pluginManagement, which the site's report does not read -->
           <bottom><![CDATA[Copyright &#169; ${project.inceptionYear} {organizationName}.]]></bottom>
+          <!-- Added in #37: what the child names in its two properties above. Both reports read them; the aggregate
+               alone reads skippedModules. The gate's execution in <build> reads neither. -->
+          <excludePackageNames>${soliscode.javadoc.site.excludePackageNames}</excludePackageNames>
+          <skippedModules>${soliscode.javadoc.site.skippedModules}</skippedModules>
         </configuration>
         <reportSets>
           <reportSet>

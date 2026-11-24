@@ -504,7 +504,20 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
 
 **From the next release:** the script reads your Pages site once before it starts the pipeline, to note which deployment it is replacing, and again after, to check that the new Javadoc is served. Each read now gives up after 30 seconds, naming the address, such as `publish-javadoc.sh: https://soliscode.gitlab.io/<your project>/<version>/index.html did not answer: it timed out (connect 10s, total 30s)`, instead of leaving the script waiting on a server that stalls. On a site readable by everyone, the wait for the new deployment gives up after two minutes in all: `publish-javadoc.sh: <your site>/deployment.txt does not hold pipeline <id>'s deployment after 120 seconds (the last read timed out)`. A site that answers the first read with an error, such as a 503, fails the publish too, before any pipeline starts, where it used to be taken as a first deployment. In each case the release stands; run the script again later. You get the new script the same way: move `<parent>` and ask Claude to update your documentation.
 
-It refuses to publish your Javadoc more widely than your code: neither the Pages site nor the package registry may reach further than your repository, so a private library's Pages and registry must be members only. A members-only site is readable by every member, Guests too, who cannot read a private project's code: on a private library that publishes, give no one the Guest role. The parent's [design](../design/reference/documentation.md#3-the-published-javadoc) has the detail.
+**From the next release:** you choose what your published Javadoc leaves out, such as generated code and your test-support or benchmark modules, which a reader of your API has no use for and which can make the site too large for GitLab Pages (1 GB a deployment, every version included). Set two properties in your root `pom.xml`:
+
+```xml
+<properties>
+  <!-- Two entries: the package itself, then .* for its subpackages (a trailing .* alone leaves the package itself in) -->
+  <soliscode.javadoc.site.excludePackageNames>com.example.*.artiogen:com.example.*.artiogen.*</soliscode.javadoc.site.excludePackageNames>
+  <!-- Modules by artifactId, left out of the aggregate Javadoc the script publishes -->
+  <soliscode.javadoc.site.skippedModules>example-test-support,example-perf-tests</soliscode.javadoc.site.skippedModules>
+</properties>
+```
+
+Only your site's Javadoc reads them. The [Javadoc gate](03-gates/javadoc.md) still checks every package it checked before, the ones you leave out of the site included. To see what the script would publish, run its build from clean, as the script does in a fresh worktree, `mvn -B -DskipTests -Dmaven.test.skip.exec=true clean package site`, and look in `target/site/en/apidocs/`: without `clean`, pages from an earlier build stay there. [The design](../design/reference/documentation.md#37-what-a-child-leaves-out-of-the-published-javadoc) has the exact rules for the names.
+
+The script refuses to publish your Javadoc more widely than your code: neither the Pages site nor the package registry may reach further than your repository, so a private library's Pages and registry must be members only. A members-only site is readable by every member, Guests too, who cannot read a private project's code: on a private library that publishes, give no one the Guest role. The parent's [design](../design/reference/documentation.md#3-the-published-javadoc) has the detail.
 
 ## Your library's documentation
 

@@ -33,6 +33,8 @@ flowchart LR
 | `{{PAGES_URL}}/<version>/` | One release's Javadoc |
 | `{{PAGES_URL}}/latest/` | A full copy of the newest release's Javadoc. Links into the Javadoc from the docs go through it, so they don't go stale |
 
+What the site leaves out, such as generated packages and test-support or benchmark modules, is set in the root `pom.xml` with the parent's `soliscode.javadoc.site.excludePackageNames` and `soliscode.javadoc.site.skippedModules` (from soliscode-parent's release after 0.1.16). The Javadoc gate still checks every package.
+
 Each release's Javadoc is stored once, as the generic package `javadoc`, version `<version>`, file `javadoc.zip`. To replace a stored version, delete that package version in GitLab first, then run the script again.
 
 ## Set up once

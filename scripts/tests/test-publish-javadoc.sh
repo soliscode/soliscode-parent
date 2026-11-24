@@ -101,14 +101,18 @@ for row in "${audience_cases[@]}"; do
 done
 
 # The site build's line, site_build, is the one the child project publish-javadoc-build builds with and checks runs
-# no test (#35): its invoker.goals, the one line that sets them.
-goals=$(grep -E '^invoker\.goals *=' "$root/soliscode-parent-it/src/it/publish-javadoc-build/invoker.properties" \
-    | sed -E 's/^invoker\.goals *= *//; s/ *$//')
-ran=$((ran + 1))
-if [[ -z "$goals" || "$goals" != "${site_build[*]}" ]]; then
-    echo "FAIL: site_build is '${site_build[*]}', but publish-javadoc-build builds with '$goals'" >&2
-    failures=$((failures + 1))
-fi
+# no test (#35): its invoker.goals, the one line that sets them; and since #37 the first build of
+# publish-javadoc-exclusions, which checks what the published Javadoc leaves out.
+for project_goals in "publish-javadoc-build|invoker.goals" "publish-javadoc-exclusions|invoker.goals.1"; do
+    project=${project_goals%%|*} key=${project_goals#*|}
+    goals=$(grep -E "^${key//./\\.} *=" "$root/soliscode-parent-it/src/it/$project/invoker.properties" \
+        | sed -E 's/^[^=]*= *//; s/ *$//')
+    ran=$((ran + 1))
+    if [[ -z "$goals" || "$goals" != "${site_build[*]}" ]]; then
+        echo "FAIL: site_build is '${site_build[*]}', but $project builds with '$goals'" >&2
+        failures=$((failures + 1))
+    fi
+done
 
 # branch_refusal on branch names (#36): any name GitLab gives passes, as it is; only none refuses.
 branch_cases=(
@@ -494,7 +498,7 @@ for row in "${publish_cases[@]}"; do
     fi
 done
 
-expected_count=$(( ${#refusal_cases[@]} + ${#audience_cases[@]} + 1 + ${#branch_cases[@]} + 1 + ${#lookup_cases[@]} + 3 \
+expected_count=$(( ${#refusal_cases[@]} + ${#audience_cases[@]} + 2 + ${#branch_cases[@]} + 1 + ${#lookup_cases[@]} + 3 \
     + 5 + ${#site_cases[@]} + 2 + 2 + ${#publish_cases[@]} ))
 if (( ran != expected_count || ran == 0 )); then
     echo "test-publish-javadoc.sh: ran $ran of $expected_count cases" >&2

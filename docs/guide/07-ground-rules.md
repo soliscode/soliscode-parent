@@ -89,6 +89,8 @@ Some plugin settings don't turn a gate off; they make it look at less. On 0.1.3 
 | Coverage | `includes`, `excludes` |
 | Licences | `includedTypes`, `missingLicensesFileArtifact` |
 
+**From the next release:** to leave packages or modules out of your *published* Javadoc, set the parent's two properties instead ([Publishing your Javadoc](04-everyday-work.md#publishing-your-javadoc)); they do not change what the Javadoc gate checks.
+
 **Since 0.1.6:** don't put code you write in a package with a part named `generated`, `artiogen` or `jmh_generated`. Those names belong to code generators, and the coverage check leaves those packages out ([Coverage](03-gates/coverage.md#generated-code-is-not-counted)), so your code there would not be measured. Nothing in the build stops it.
 
 Two less obvious ones, both for the licence gate: a plugin of your own that writes files under `target/license/`, and a `<build><directory>` moved outside `target/`. Either can put a licence file in front of the gate before it runs.
