@@ -33,6 +33,13 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 0.1.16 — 2026-11-24
+
+Commit `c17b81a`. Full verify: 76 child projects, all as expected, the performance-* ones left out.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.16` (pom), `com.soliscode:soliscode-build-tools:0.1.16`, `com.soliscode:soliscode-architecture:0.1.16`, `com.soliscode:soliscode-performance-api:0.1.16` and `com.soliscode:soliscode-performance-maven-plugin:0.1.16` (maven-plugin).
+
+### Changes
 - **`scripts/publish-javadoc.sh` starts the Pages pipeline on the project's default branch, not `main` (T-0036).** It reads `default_branch` from GitLab with the rest of the project's settings, refuses to publish when GitLab gives none, and `--check` prints it (`pipeline branch: <name>`). A library whose default branch is `master`, such as soliscode-market, can now deploy its Javadoc. It gets the new script when it moves its `<parent>` to this release and runs `soliscode:docs`; it need do nothing else.
 
 ## 0.1.15 — 2026-11-23
