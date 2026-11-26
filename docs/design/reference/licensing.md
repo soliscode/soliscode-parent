@@ -60,7 +60,7 @@ A later change that bundles third-party code updates the same section: that is, 
 
 ## The copyright header
 
-Built (#32). Every `.java` file starts with this comment. It comes before the file's `package` line, and before the Javadoc of a `package-info.java` or `module-info.java`:
+Built (#32). Every `.java` file starts with this comment. It comes before the file's `package` line, and before the Javadoc of a `package-info.java` or `module-info.java` (Checkstyle leaves `module-info.java` out since #42, since it cannot parse a module declaration, so no rule checks that file's header):
 
 ```java
 /*

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A module of guard-javadoc-legacy-mode-finding: it adds jacoco.minimum.coverage here and the .errorprone file
+     beside this POM, and sets legacyMode false in the Javadoc gate's execution, which the guard refuses -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode.it</groupId>
+    <artifactId>guard-javadoc-legacy-mode-finding</artifactId>
+    <version>1</version>
+  </parent>
+
+  <artifactId>guard-javadoc-legacy-mode-finding-classpath</artifactId>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+  </properties>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-javadoc</id>
+            <configuration>
+              <legacyMode>false</legacyMode>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

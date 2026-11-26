@@ -622,8 +622,8 @@
                 <!-- Added in #10: Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
                 <requireProperty>
                   <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).executionsAsMap(soliscode-javadoc).configuration</property>
-                  <regex><![CDATA[(?s)(?!.*<(skip|show|doclint|failOnWarnings|failOnError|useStandardDocletOptions|nodeprecated|sourceFileExcludes|additionalOptions)[ >/].*<\1[ >/]).*]]></regex>
-                  <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc repeats a setting soliscode-parent fixes there: one of skip, show, doclint, failOnWarnings, failOnError, useStandardDocletOptions, nodeprecated, sourceFileExcludes, additionalOptions appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                  <regex><![CDATA[(?s)(?!.*<(skip|show|legacyMode|doclint|failOnWarnings|failOnError|useStandardDocletOptions|nodeprecated|sourceFileExcludes|additionalOptions)[ >/].*<\1[ >/]).*]]></regex>
+                  <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc repeats a setting soliscode-parent fixes there: one of skip, show, legacyMode, doclint, failOnWarnings, failOnError, useStandardDocletOptions, nodeprecated, sourceFileExcludes, additionalOptions appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                 </requireProperty>
                 <requireProperty>
                   <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-enforcer).phase</property>
@@ -716,6 +716,9 @@
                    turn the gate off or narrow it to public members -->
               <skip>false</skip>
               <show>protected</show>
+              <!-- Added in #42: literal, so that -DlegacyMode or a property cannot drop module-info.java from what
+                   the gate checks; the profile javadoc-classpath sets it true where there is no module-info.java -->
+              <legacyMode>false</legacyMode>
               <!-- A gate, not an advisory (build-and-test.md, "Javadoc"): any doclint finding, in classic or
                    Markdown (///) comments, fails the build. Moved here from plugin level in #7, with
                    useStandardDocletOptions and nodeprecated added, so that neither a child's plugin-level
@@ -1862,6 +1865,144 @@
           <plugin>
             <groupId>com.soliscode</groupId>
             <artifactId>soliscode-performance-maven-plugin</artifactId>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- Added in #42: the Javadoc gate documents a module without a module-info.java on the class path.
+         maven-javadoc-plugin also reads a module name from the Automatic-Module-Name in the jar package has just
+         built, and then patches the module's dependencies into it, so javadoc found no overridden method for an
+         {@inheritDoc} whose supertype is in a dependency (build-and-test.md, "Javadoc"). It sets legacyMode and
+         gives javadoc back the source path legacyMode drops: doclint, failOnWarnings and the rest of the gate's
+         execution are unchanged. A module with a module-info.java does not activate it and is documented as a
+         module. -->
+    <profile>
+      <id>javadoc-classpath</id>
+      <activation>
+        <file>
+          <missing>${basedir}/src/main/java/module-info.java</missing>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- The gate guard for legacyMode without a module-info.java (the user's decision on #42): a child's own value in the
+                   gate's execution would drop module-info.java from what doclint checks, or bring back the
+                   failure this profile fixes -->
+              <execution>
+                <id>soliscode-guard-javadoc-classpath</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).executionsAsMap(soliscode-javadoc).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<legacyMode>true</legacyMode>)(?!.*<legacyMode>(?!true</legacyMode>)).*]]></regex>
+                      <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc was changed by this project's configuration of maven-javadoc-plugin: soliscode-parent sets legacyMode true there in a module without a module-info.java, and this project sets it false, or to a value of its own. Remove the setting (docs/design/reference/build-and-test.md in soliscode-parent, "Javadoc").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-javadoc</id>
+                <configuration>
+                  <legacyMode>true</legacyMode>
+                  <!-- In legacyMode the plugin gives javadoc no source path, so a class the gate leaves out
+                       (JMH's jmh_generated, #9) no longer resolved where hand-written code uses it. The module's
+                       sources and the annotation processors' output are given back as javadoc's source path;
+                       only the files the plugin lists are documented, so jmh_generated stays out. Appended to
+                       the execution's options, which it would otherwise replace by position. Quoted, as the plugin
+                       quotes its own paths: it writes additionalOptions to javadoc's options file as they are, and
+                       javadoc splits that file at a space outside quotes. -->
+                  <additionalOptions combine.children="append">
+                    <additionalOption>--source-path</additionalOption>
+                    <additionalOption>'${project.build.sourceDirectory}${path.separator}${project.build.directory}/generated-sources/annotations'</additionalOption>
+                  </additionalOptions>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+      <!-- The site's Javadoc reports, which read none of the gate's execution, on the class path too, for the same
+           reason (the user's decision on #42): the aggregate, which scripts/publish-javadoc.sh publishes, runs in
+           the library's root, which has no module-info.java. In legacyMode the plugin leaves any module-info.java
+           out of the aggregate. The reports exclude no file but the child's own excludePackageNames, so they need
+           no source path. -->
+      <reporting>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <configuration>
+              <legacyMode>true</legacyMode>
+            </configuration>
+          </plugin>
+        </plugins>
+      </reporting>
+    </profile>
+
+    <!-- Added in #42: in a module with a module-info.java, the gate guard holds the gate's legacyMode at the
+         parent's false, so that the module declaration stays among what doclint checks -->
+    <profile>
+      <id>javadoc-module</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/main/java/module-info.java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- The gate guard for legacyMode with a module-info.java (the user's decision on #42): a child's own value in the
+                   gate's execution would drop module-info.java from what doclint checks, or bring back the
+                   failure this profile fixes -->
+              <execution>
+                <id>soliscode-guard-javadoc-module</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).executionsAsMap(soliscode-javadoc).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<legacyMode>false</legacyMode>)(?!.*<legacyMode>(?!false</legacyMode>)).*]]></regex>
+                      <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc was changed by this project's configuration of maven-javadoc-plugin: soliscode-parent sets legacyMode false there in a module with a module-info.java, and this project sets it true, or to a value of its own. Remove the setting (docs/design/reference/build-and-test.md in soliscode-parent, "Javadoc").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
           </plugin>
         </plugins>
       </build>

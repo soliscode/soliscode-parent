@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #42: a child of two modules that each set the Javadoc gate's legacyMode against the parent's.
+     classpath, with no module-info.java, sets it false, which would bring back module mode and its failures;
+     modular, with a module-info.java, sets it true, which would drop the module declaration from what doclint
+     checks. The guard refuses both; the build runs to the end so that both are reported. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>guard-javadoc-legacy-mode-finding</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+
+  <modules>
+    <module>classpath</module>
+    <module>modular</module>
+  </modules>
+</project>

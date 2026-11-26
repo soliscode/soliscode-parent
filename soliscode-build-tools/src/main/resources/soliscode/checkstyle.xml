@@ -15,6 +15,13 @@
     <property name="severity" value="error"/>
     <property name="fileExtensions" value="java"/>
 
+    <!-- Added in #42: Checkstyle's parser cannot read a module declaration, and fails the build on any
+         module-info.java ("no viable alternative at input 'module'"), so a child with one could not build. The
+         file is left out of every check, its copyright header included (build-and-test.md, "Checkstyle"). -->
+    <module name="BeforeExecutionExclusionFileFilter">
+        <property name="fileNamePattern" value="(^|[\\/])module-info\.java$"/>
+    </module>
+
     <!-- =====================================================================
          FILE-LEVEL CHECKS
          ===================================================================== -->

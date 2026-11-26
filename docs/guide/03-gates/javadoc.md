@@ -116,6 +116,47 @@ JMH's generated classes are compiled into the module, but since 0.1.6 the covera
 
 Other generated code, such as message codecs that a plugin like build-helper adds as a source root, is still checked. If a generator writes classes with no comments, ask for a change in the parent ([Ground rules](../07-ground-rules.md#asking-for-a-change)).
 
+## A module named in its jar's manifest
+
+**From the next release:** a module with no `module-info.java` is documented on the class path, even if its jar names a module with `Automatic-Module-Name`. A library on 0.1.17 or earlier that adds the manifest entry can fail the gate on `{@inheritDoc}`.
+
+A library can give its module a name before it writes a `module-info.java`, by adding an `Automatic-Module-Name` to its jar's manifest, in the module's `<build><plugins>`:
+
+```xml
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-jar-plugin</artifactId>
+  <configuration>
+    <archive>
+      <manifestEntries>
+        <Automatic-Module-Name>com.example.squares</Automatic-Module-Name>
+      </manifestEntries>
+    </archive>
+  </configuration>
+</plugin>
+```
+
+The Javadoc plugin reads that name from the jar the build has just made, and on 0.1.17 and earlier it then documents the module as a module. It puts the module's dependencies inside the module instead of beside it, so `javadoc` does not find the method that a method overrides when its supertype is in a dependency, and every `{@inheritDoc}` on such a method is a warning, which fails the build. On 0.1.17, from a library whose `Square` overrides the methods of a `Shape` interface in another of its modules (the `shapes` and `squares` modules of the `javadoc-automatic-module` [child project](../09-glossary.md#child-project), built on that release):
+
+```
+[INFO] --- javadoc:3.12.0:javadoc-no-fork (soliscode-javadoc) @ javadoc-automatic-module-squares ---
+[WARNING] Javadoc Warnings
+[WARNING] …/squares/src/main/java/com/soliscode/it/squares/Square.java:28: warning: @inheritDoc used but copy() does not override or implement any method.
+[WARNING] public Square copy() {
+[WARNING] ^
+[WARNING] …/squares/src/main/java/com/soliscode/it/squares/Square.java:34: warning: @inheritDoc used but name() does not override or implement any method.
+[WARNING] public String name() {
+[WARNING] ^
+…
+[WARNING] 11 warnings
+```
+
+javadoc repeats each warning, so a large count can come from a few methods: here, eleven from three.
+
+From the next release, these warnings go away, in the build and in your site's Javadoc, the published one included: you add nothing. A module with a `module-info.java` is still documented as a module by the gate and in its own site report (on 0.1.17, such a module fails Checkstyle first: see [module-info.java](checkstyle.md#module-infojava)). The published Javadoc, which covers the whole library, documents every module on the class path, with no module pages. Every other check is the same: a missing comment in a module documented on the class path still fails the build (the `javadoc-automatic-module-finding` project).
+
+On 0.1.17 and earlier, leave `Automatic-Module-Name` out of the jar's manifest until you move to the next release: without it the module is documented on the class path, and the same comments pass. Don't set the Javadoc plugin's `legacyMode` yourself: it is a setting of a gate's plugin ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)), and the parent sets it from the next release. From then, the [gate guard](../09-glossary.md#gate-guard) fails a build that sets its own in the gate's execution.
+
 ## What you cannot switch off
 
 The parent fixes the gate's skip switch and the level of members it reads (`public` and `protected`), so `-Dmaven.javadoc.skip=true`, or `show` set to `public`, changes nothing: the `javadoc-finding` project sets both and still fails. Excluding packages from it is on the list of what never to do, and the build refuses it (below); on 0.1.3 and earlier it narrowed the gate ([Ground rules](../07-ground-rules.md)).

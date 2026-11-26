@@ -6,6 +6,8 @@ This page helps you fix a build that failed on Checkstyle: code style and naming
 
 Checkstyle 13.4.2 reads every `.java` file in `src/main/java` and `src/test/java` against one set of rules, `soliscode/checkstyle.xml`, which comes from [soliscode-build-tools](../09-glossary.md#build-tools). Every rule is an error. The same rules apply to every SolisCode library, so code reads the same in each of them.
 
+**From the next release:** Checkstyle leaves out `module-info.java` ([below](#module-infojava)).
+
 It runs at `validate`, before anything compiles, in each module that has `src/main/java` or `src/test/java`.
 
 ## The rules in short
@@ -181,7 +183,7 @@ Nothing suppresses these rules for one method or one file. If a limit is wrong f
 package com.example.greeting;
 ```
 
-- The comment comes first in the file: before the `package` line, and before the `///` comment of a `package-info.java` or `module-info.java`. It starts with `/*` (not `/**`, which would be a Javadoc comment), on a line of its own.
+- The comment comes first in the file: before the `package` line, and before the `///` comment of a `package-info.java`. It starts with `/*` (not `/**`, which would be a Javadoc comment), on a line of its own.
 - Then one or more lines ` * Copyright <year> <holder>`: a year, or a range such as `2025-2026`, right after `Copyright ` (no `(c)` or `©`), then any holder. A file with several holders has one line for each.
 - Then ` * SPDX-License-Identifier: <id>`, naming the licence by its [SPDX id](https://spdx.org/licenses/), such as `Apache-2.0` or `MIT`, with no spaces (`Apache-2.0 OR MIT` fails).
 - Then ` */`.
@@ -210,6 +212,18 @@ done
 ```
 
 A library with another holder puts its own year, holder and licence in it. The script skips a file with an SPDX line already, in any form; such a file, and one with an old licence header, is fixed by hand: replace that header with this one. Adding the header moves every line of a file down by five, so a test that checks a line number, such as in a stack trace or a compiler message, changes too.
+
+## module-info.java
+
+**From the next release:** Checkstyle leaves `module-info.java` out of every rule, the copyright header included, because its parser cannot read a module declaration. Every other file in the module is checked as before. Give `module-info.java` the same header anyway: it is part of your code, and the licence applies to it.
+
+On 0.1.17 and earlier, a module with a `module-info.java` fails Checkstyle, whatever the file holds. It is not a finding with a rule's name but a parse error that names the file. From the `circles` module of the `javadoc-automatic-module` [child project](../09-glossary.md#child-project), built before the change:
+
+```
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check (soliscode-checkstyle) on project javadoc-automatic-module-circles: Failed during checkstyle configuration: Exception was thrown while processing …/circles/src/main/java/module-info.java: IllegalStateException occurred while parsing file …/circles/src/main/java/module-info.java. 7:0: no viable alternative at input 'module': NoViableAltException -> [Help 1]
+```
+
+On those releases there is no way round it: an `excludes` of your own is refused by the [gate guard](../09-glossary.md#gate-guard), and `-Dcheckstyle.skip=true` changes nothing. Keep the module without a `module-info.java` until you move to the next release.
 
 ## How to fix the usual cases
 
