@@ -51,10 +51,14 @@ IN_VERIFY = {
     "maven.test.skip.exec": "-Dmaven.test.skip.exec in a full verify leaves the coverage check nothing to check",
     "jacoco.skip": "-Djacoco.skip in a full verify leaves the coverage check nothing to check",
     "jacoco.check.skip": "a full verify never passes -Djacoco.check.skip",
+    # Added in #43 (the user's decision): the integration tests, which a merge's or a release's verify runs
+    "skipITs": "-DskipITs in a merge's or a release's verify leaves the integration tests out",
 }
 GATE_PROFILES = {
     "error-prone", "checkstyle-main", "checkstyle-test", "coverage", "license-main", "license-test", "architecture",
     "performance",
+    # Added in #43 (the user's decision): not a gate's, but the integration tests', which -DskipITs also skips
+    "soliscode-integration-test",
 }
 JVM_OPTIONS = ("MAVEN_OPTS", "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS")
 DEMOTE = re.compile(r"-XepAllErrorsAsWarnings|-XepDisableAllChecks|-Xep:[\w.]+:(?:WARN|OFF)\b")
@@ -249,6 +253,9 @@ def reasons(command: str) -> list[str]:
         for name, value in properties(ws):
             if name in ALWAYS:
                 found.append(ALWAYS[name])
+            elif name == "skipITs" and "soliscode-iterate" in profiles(ws) and not {
+                    "!soliscode-iterate", "-soliscode-iterate"} & set(profiles(ws)):
+                pass  # the iteration category runs no integration tests (#43)
             elif name in IN_VERIFY and "verify" in goals:
                 found.append(IN_VERIFY[name])
             elif name == "forkCount" and ZERO_FORKS.fullmatch(value):

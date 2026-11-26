@@ -34,18 +34,22 @@ record_is_full() {
 }
 
 # Added in #33: whether a green verify's record replaces the one already written for its tree. The order, highest
-# first: a full record whose performance-* child projects ran, any other full record, and since #40 a scoped one. A
-# run never replaces a record above it: a later verify of the same tree that left the performance-* projects out (a
-# merge's, or --release where they were not needed) keeps one that ran them, so that release.sh does not refuse a tree
-# already verified with them. A scoped run replaces no record at all, so that verify.sh can write its record with an
+# first: a full record whose performance-* child projects ran, since #43 a full record of the pre-release category
+# (category=release), any other full record, and since #40 a scoped one. A run never replaces a record above it: a
+# later verify of the same tree that left the performance-* projects out (a merge's, or --release where they were not
+# needed) keeps one that ran them, and since #43 a merge's run keeps a release's (release.sh needs category=release),
+# so that release.sh does not refuse a tree already verified for it. A full record from before #43 has no category=
+# and counts as merge. A scoped run replaces no record at all, so that verify.sh can write its record with an
 # exclusive create, and a full run of the same tree from another worktree that writes first is never overwritten.
-# Arguments: the record's path, the run's kind (full or scoped) and, for a full run, its performance= value. Succeeds
-# when the record should be written.
+# verify.sh holds the tree's lock across this check and the write (with_lock.py, #43). Arguments: the record's path,
+# the run's kind (full or scoped) and, for a full run, its performance= value and its category (merge or release).
+# Succeeds when the record should be written.
 record_replaces() {
-    local record=$1 kind=$2 performance=${3:-}
+    local record=$1 kind=$2 performance=${3:-} category=${4:-merge}
     [[ -f "$record" ]] || return 0
     [[ "$kind" == full ]] || return 1
-    [[ "$performance" == "ran" ]] || ! grep -qx 'performance=ran' "$record"
+    [[ "$performance" == "ran" ]] || ! grep -qx 'performance=ran' "$record" || return 1
+    [[ "$category" == "release" ]] || ! grep -qx 'category=release' "$record"
 }
 
 # Added in #33: whether a release runs the performance gate's own child projects (performance-*), which a merge's

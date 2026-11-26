@@ -17,10 +17,11 @@ No CI runs the tests. They run on your machine, and the record shows they passed
 | Suite | Command | Location | Needs |
 |---|---|---|---|
 | Unit | `mvn -B test` | `src/test/java` | Nothing |
+| Integration | `mvn -B verify` | `src/test/java`, classes named `*IT` | Nothing; tagged `release`, a release's run only; tagged `on-demand`, `-P soliscode-on-demand` only | <!-- OPTIONAL: delete if the library has no integration tests -->
 | {{SUITE}} | `{{SUITE_COMMAND}}` | `{{SUITE_DIR}}` | {{SUITE_NEEDS}} | <!-- OPTIONAL -->
 | Benchmarks | `mvn -B test-compile exec:exec@soliscode-benchmark` | `src/test/java`, classes named `*Benchmark` | A quiet machine | <!-- OPTIONAL: delete if the library has no benchmarks -->
 
-Surefire runs the classes named `*Test`, and no others.
+Surefire runs the classes named `*Test`, and no others. Failsafe runs the classes named `*IT` after them, by their JUnit tag: untagged before every merge, `@Tag("release")` before a release, `@Tag("on-demand")` only when asked. Integration tests do not count for coverage. The [parent's categories](https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/design/reference/categories.md) say which run when.
 
 ## Running a subset
 

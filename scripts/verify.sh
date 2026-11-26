@@ -10,8 +10,12 @@
 # full verify from clean follows, recorded kind=full, the only kind release.sh accepts. Since #33, a merge's full
 # verify leaves out the performance gate's own child projects (performance-*), and --release runs them when the
 # performance gate's code changed since the last release (docs/design/performance/design.md, section 12.8; records.sh).
+# Since #43 the runs are the categories of docs/design/reference/categories.md: --iterate the iteration category (the
+# same tests, then mvn -P soliscode-iterate verify, the child project passing alone or those SOLISCODE_INVOKER_TEST
+# names, and no record), a merge's full run the pre-merge one (-P soliscode-merge, recorded category=merge), and
+# --release the pre-release one, the full suite (recorded category=release).
 #
-# Usage: scripts/verify.sh [--full | --release]
+# Usage: scripts/verify.sh [--iterate | --full | --release]
 
 set -euo pipefail
 
@@ -19,12 +23,15 @@ die() { echo "verify.sh: $*" >&2; exit 1; }
 
 release=false
 full=false
-if [[ $# -eq 1 && "$1" == "--release" ]]; then
+iterate=false
+if [[ $# -eq 1 && "$1" == "--iterate" ]]; then
+    iterate=true
+elif [[ $# -eq 1 && "$1" == "--release" ]]; then
     release=true
 elif [[ $# -eq 1 && "$1" == "--full" ]]; then
     full=true
 elif [[ $# -ne 0 ]]; then
-    die "takes one option at most, --full or --release: the record must stand for the run. Usage: scripts/verify.sh [--full | --release]"
+    die "takes one option at most, --iterate, --full or --release: the record must stand for the run. Usage: scripts/verify.sh [--iterate | --full | --release]"
 fi
 [[ -z "${MAVEN_ARGS:-}" ]] || die "MAVEN_ARGS is set ('$MAVEN_ARGS'); Maven would add it to the build. Unset it."
 for var in MAVEN_OPTS JAVA_TOOL_OPTIONS _JAVA_OPTIONS JDK_JAVA_OPTIONS; do
@@ -46,7 +53,9 @@ tree=$(working_tree)
 commit=$(git rev-parse HEAD)
 
 # The run: from the paths changed between main and this tree, the same snapshot the record is keyed by (#40).
-if [[ "$release" == true ]]; then
+if [[ "$iterate" == true ]]; then
+    kind=iterate run_why="--iterate"
+elif [[ "$release" == true ]]; then
     kind=full run_why="--release"
 elif [[ "$full" == true ]]; then
     kind=full run_why="--full"
@@ -61,19 +70,31 @@ fi
 
 # The performance gate's own child projects: left out of a merge's verify; in a release's, run where the
 # performance gate's code changed since the last tag (performance_needed in records.sh; release.sh applies it too).
-profile=()
+# Since #43, a merge's full run is the pre-merge category, whose profile soliscode-parent-it leaves them out under too,
+# and a release's is the full suite, with every child project, or -P it-no-performance where they are not needed.
+# Each turns off the lighter categories it is not, so that a profile the Maven settings turn on cannot run a lighter
+# build under this run's record (found by Codex's code review).
 if [[ "$release" == false ]]; then
     performance=left-out
     why="a merge's verify"
+    category=merge
+    profile=(-P 'soliscode-merge,!soliscode-iterate')
 elif since=$(performance_needed "$tree"); then
     performance=ran
     why="the performance gate's code changed since $since"
-    profile=(-P it-performance)
+    category=release
+    profile=(-P '!soliscode-merge,!soliscode-iterate')
 else
     performance=not-needed
     why="no change to the performance gate's code since $since"
+    category=release
+    profile=(-P 'it-no-performance,!soliscode-merge,!soliscode-iterate')
 fi
-if [[ "$kind" == scoped ]]; then
+if [[ "$kind" == iterate ]]; then
+    invoker=()
+    [[ -z "${SOLISCODE_INVOKER_TEST:-}" ]] || invoker=("-Dinvoker.test=$SOLISCODE_INVOKER_TEST")
+    echo "verify.sh: the run: the iteration category (--iterate): the plugin's tests, the scripts' tests, the guide's link check, then mvn -B -P soliscode-iterate ${invoker[*]+${invoker[*]} }verify, for tree $tree (HEAD $commit); nothing is recorded; log in $log"
+elif [[ "$kind" == scoped ]]; then
     echo "verify.sh: the run: scoped ($run_why): the plugin's tests, the scripts' tests and the guide's link check, no Maven, for tree $tree (HEAD $commit); log in $log"
 else
     echo "verify.sh: the run: full ($run_why): the plugin's tests, the scripts' tests, the guide's link check, then mvn -B ${profile[*]+${profile[*]} }clean verify, for tree $tree (HEAD $commit); the performance-* child projects: $performance ($why); log in $log"
@@ -93,6 +114,18 @@ done
 if ! python3 -I "$root/.claude/skills/guide/scripts/check_links.py" "$root/docs/guide" >> "$log" 2>&1; then
     cat "$log" >&2
     die "the user guide has a broken link; nothing recorded. Log: $log"
+fi
+
+# Added in #43: the iteration category builds without clean, records nothing, and checks only Maven's status: the
+# invoker fails the build on a child project that did not behave as expected.
+if [[ "$kind" == iterate ]]; then
+    # failIfNoProjects: a SOLISCODE_INVOKER_TEST that names no child project fails, instead of running none
+    if ! mvn -B -P soliscode-iterate -Dinvoker.failIfNoProjects=true ${invoker[@]+"${invoker[@]}"} verify >> "$log" 2>&1; then
+        grep -E '\[ERROR\]|The build exited|FAILED' "$log" | head -30 >&2 || true
+        die "the iteration category failed. Log: $log"
+    fi
+    echo "verify.sh: green (the iteration category). Nothing recorded: a merge needs scripts/verify.sh, a release scripts/verify.sh --release."
+    exit 0
 fi
 
 if [[ "$kind" == scoped ]]; then
@@ -160,18 +193,29 @@ read -r projects missing failed <<< "$totals"
 after=$(working_tree)
 [[ "$after" == "$tree" ]] || die "the working copy changed while the build ran ($tree, now $after); nothing recorded"
 
-# A record that ran the performance-* child projects stays (records.sh, record_replaces): this build proves no more.
-if ! record_replaces "$records/verified/$tree" full "$performance"; then
-    echo "verify.sh: green. Child projects: $projects, all as expected; the performance-* ones: $performance ($why). Kept the record for tree $tree, which ran them too."
-    exit 0
-fi
-cat > "$records/verified/$tree" <<EOF
+# A record that ran the performance-* child projects stays, and since #43 a release's against a merge's (records.sh,
+# record_replaces): this build proves no more. Since #43 the check and the write are one step, under the tree's lock
+# (with_lock.py, which the operating system releases when it ends), and the record is written whole to a file of its
+# own first and renamed into place: a merge run and a release run of the same tree in two worktrees cannot both pass
+# the check and the merge's be written last.
+staged="$records/verified/.$tree.$$"
+cat > "$staged" <<EOF
 kind=full
 date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 commit=$commit
 tree=$tree
 projects=$projects
+category=$category
 performance=$performance
 performance_reason=$why
 EOF
-echo "verify.sh: green. Child projects: $projects, all as expected; the performance-* ones: $performance ($why). Recorded for tree $tree."
+status=0
+python3 -I "$root/scripts/lib/with_lock.py" "$records/verified/.$tree.lock" bash -c \
+    'source "$1"; if record_replaces "$2" full "$3" "$4"; then mv -f "$5" "$2"; else rm -f "$5"; exit 3; fi' \
+    _ "$root/scripts/lib/records.sh" "$records/verified/$tree" "$performance" "$category" "$staged" || status=$?
+case $status in
+    0) echo "verify.sh: green. Child projects: $projects, all as expected; the performance-* ones: $performance ($why). Recorded for tree $tree ($category)." ;;
+    3) echo "verify.sh: green. Child projects: $projects, all as expected; the performance-* ones: $performance ($why). Kept the record for tree $tree, which ran them too, or is a release's." ;;
+    75) rm -f "$staged"; die "nothing recorded: another verify of tree $tree holds $records/verified/.$tree.lock" ;;
+    *) rm -f "$staged"; die "nothing recorded: the record of tree $tree could not be written (status $status)" ;;
+esac

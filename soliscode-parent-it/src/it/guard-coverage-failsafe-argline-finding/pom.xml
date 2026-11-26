@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #43: six ways to put JaCoCo's agent in the integration tests' JVM, each refused by the coverage gate's
+     guard (the fifth leaves Failsafe no argLine, which it then fills with ${argLine}, the sixth an empty second one, which it reads), and two allowed: another agent,
+     and an empty soliscode.failsafe.argLine, after which argLine still has its first word; a module with main code and no src/test/java, where the parent's
+     soliscode-integration-test profile is not active, so that the guard reads the declaration in the coverage profile
+     (docs/design/reference/categories.md, sections 3 and 6). Each case is a profile of this POM, one per build. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>guard-coverage-failsafe-argline-finding</artifactId>
+  <version>1</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0.00</jacoco.minimum.coverage>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+  <profiles>
+    <profile>
+      <id>plugin-argline</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <configuration>
+              <argLine>@{argLine} -Xmx256m</argLine>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <id>execution-argline</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-integration-test</id>
+                <configuration>
+                  <argLine>@{argLine}</argLine>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <id>property-argline</id>
+      <properties>
+        <soliscode.failsafe.argLine>${argLine}</soliscode.failsafe.argLine>
+      </properties>
+    </profile>
+    <profile>
+      <id>jacoco-agent</id>
+      <properties>
+        <soliscode.failsafe.argLine>-javaagent:/tmp/org.jacoco.agent-0.8.16-runtime.jar=destfile=target/jacoco.exec</soliscode.failsafe.argLine>
+      </properties>
+    </profile>
+    <profile>
+      <id>other-agent</id>
+      <properties>
+        <soliscode.failsafe.argLine>-javaagent:/tmp/byte-buddy-agent-1.17.0.jar</soliscode.failsafe.argLine>
+      </properties>
+    </profile>
+    <profile>
+      <id>override-config</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <configuration combine.self="override">
+              <reportFormat>plain</reportFormat>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <id>repeated-argline</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-integration-test</id>
+                <configuration combine.children="append">
+                  <argLine/>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <id>empty-property</id>
+      <properties>
+        <soliscode.failsafe.argLine></soliscode.failsafe.argLine>
+      </properties>
+    </profile>
+  </profiles>
+</project>

@@ -31,10 +31,11 @@ The repository is one Maven build of seven modules. Its only Java code is what i
 Run every command from the repository root. You need JDK 25 on the `PATH` and Maven 3.9 or later; the build refuses anything older. `scripts/verify.sh` also needs `claude` (Claude Code) on the `PATH`: it validates the plugin and runs its hooks' tests before Maven, and stops if `claude` is missing.
 
 ```bash
-scripts/verify.sh                       # a merge's verify, recorded: the full one, or (since 0.1.17) only the plugin's and scripts' tests and the guide's link check, where every changed path is on the scoped list
+scripts/verify.sh --iterate             # (from the next release) the iteration category, while you work: the plugin's and scripts' tests, the link check and mvn -P soliscode-iterate verify with the child project passing alone; not recorded
+scripts/verify.sh                       # a merge's verify, recorded: the full one (from the next release, -P soliscode-merge), or (since 0.1.17) only the plugin's and scripts' tests and the guide's link check, where every changed path is on the scoped list
 scripts/verify.sh --full                # (since 0.1.17) the full verify from clean, recorded: every child project but the performance-* ones
 scripts/verify.sh --release             # a release's: the performance-* ones too, where the performance gate's code changed since the last release
-mvn -B verify                           # the full verify's build, not from clean and not recorded
+mvn -B verify                           # the full verify's build, not from clean and not recorded; from the next release the full suite, every child project, and -P soliscode-merge the merge's build
 mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/ (a performance-* one too)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that needs the setup projects (below)
 mvn -B install                          # install 0.1-SNAPSHOT of the parent, build-tools, the rules jar and the performance jars into ~/.m2
@@ -84,15 +85,15 @@ verify.sh: the run: scoped (no changed path needs the build): the plugin's tests
 verify.sh: green (scoped: 1 changed path, none needs the build). Recorded for tree c44ee9065c311f63bc2b1326c88829397e3b7e70.
 ```
 
-A release needs a full run: `release.sh` refuses a scoped record.
+A release needs a full run: `release.sh` refuses a scoped record. **From the next release:** it needs the record of `scripts/verify.sh --release`, and refuses a merge's.
 
-`verify.sh` takes one option at most, `--full` or `--release`, and refuses to run if `MAVEN_ARGS` is set or `MAVEN_OPTS` (or a JVM options variable) sets a property: anything added to the build would make the record stand for a different build.
+`verify.sh` takes one option at most, `--full` or `--release` (from the next release, `--iterate` too), and refuses to run if `MAVEN_ARGS` is set or `MAVEN_OPTS` (or a JVM options variable) sets a property: anything added to the build would make the record stand for a different build.
 
 ## The child projects
 
 The parent's own Java is the architecture rules and the performance gate's jars, which have unit tests in their modules; everything else is tested by small Maven projects that inherit the parent as a library would. The invoker plugin builds each one during the verify, against this build's parent, build-tools, rules jar and performance jars, in a local repository of its own (`soliscode-parent-it/target/it-repo`), so an earlier install never leaks in.
 
-The twenty-nine `performance-*` child projects test the performance gate itself, and run before a release, not in every verify, as the gate itself does in a library ([When to run it](03-gates/performance.md#when-to-run-it)). `scripts/verify.sh` leaves them out, and its record says so. `scripts/verify.sh --release` runs them when the performance gate's code changed since the last release tag: the root `pom.xml`, the main code or POM of `soliscode-performance-api`, `soliscode-performance-maven-plugin` or `soliscode-performance-fixtures`, or the `performance-*` child projects and their shared scripts. `release.sh` refuses a record without them then. When you work on the performance jars, you may run the ones your change touches by name, though no merge requires it, `mvn -B -Dinvoker.test='performance-release-check*' verify`, or all of them, `mvn -B -Dinvoker.test='performance-*' verify`.
+The twenty-nine `performance-*` child projects test the performance gate itself, and run before a release, not in every verify, as the gate itself does in a library ([When to run it](03-gates/performance.md#when-to-run-it)). `scripts/verify.sh` leaves them out, and its record says so. **From the next release:** a plain `mvn -B verify` runs them, as the full suite; `-P soliscode-merge` leaves them out, and `release.sh` needs the record of `scripts/verify.sh --release`, the pre-release category. `scripts/verify.sh --release` runs them when the performance gate's code changed since the last release tag: the root `pom.xml`, the main code or POM of `soliscode-performance-api`, `soliscode-performance-maven-plugin` or `soliscode-performance-fixtures`, or the `performance-*` child projects and their shared scripts. `release.sh` refuses a record without them then. When you work on the performance jars, you may run the ones your change touches by name, though no merge requires it, `mvn -B -Dinvoker.test='performance-release-check*' verify`, or all of them, `mvn -B -Dinvoker.test='performance-*' verify`.
 
 | Kind | Projects | Passing means |
 |------|----------|---------------|

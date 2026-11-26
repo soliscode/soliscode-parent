@@ -105,6 +105,12 @@
          settings; a child's -Djmh.args or property replaces it (build-and-test.md, "Benchmarks in a child") -->
     <jmh.args></jmh.args>
 
+    <!-- Added in #43: the integration tests' JVM options, a child's to set, after Failsafe's argLine's own first word,
+         so that no value of this property empties argLine: Maven fills an empty argLine with Failsafe's default,
+         ${argLine}, which holds JaCoCo's agent, and integration tests do not count for coverage (categories.md,
+         section 3) -->
+    <soliscode.failsafe.argLine></soliscode.failsafe.argLine>
+
     <!-- Every version is set here, and only here (dependency-management.md). -->
 
     <!-- compile dependency versions -->
@@ -141,6 +147,8 @@
     <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
     <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
     <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
+    <!-- Added in #43: runs a child's integration tests, *IT (categories.md, section 3); released with Surefire -->
+    <maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
     <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
     <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
     <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
@@ -315,6 +323,51 @@
             <includes>
               <include>**/*Test.java</include>
             </includes>
+            <reportFormat>plain</reportFormat>
+            <consoleOutputReporter>
+              <disable>true</disable>
+            </consoleOutputReporter>
+            <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
+              <disable>false</disable>
+              <version>3.0</version>
+              <usePhrasedFileName>false</usePhrasedFileName>
+              <usePhrasedTestSuiteClassName>true</usePhrasedTestSuiteClassName>
+              <usePhrasedTestCaseClassName>true</usePhrasedTestCaseClassName>
+              <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
+            </statelessTestsetReporter>
+            <statelessTestsetInfoReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5StatelessTestsetInfoTreeReporter">
+              <disable>false</disable>
+              <usePhrasedFileName>false</usePhrasedFileName>
+              <usePhrasedClassNameInRunning>true</usePhrasedClassNameInRunning>
+              <usePhrasedClassNameInTestCaseSummary>true</usePhrasedClassNameInTestCaseSummary>
+            </statelessTestsetInfoReporter>
+          </configuration>
+        </plugin>
+        <!-- Added in #43: the integration tests, with Surefire's reporter, by the user's decision (categories.md,
+             section 3). The execution, its classes and its tags are in the soliscode-integration-test profile. -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-failsafe-plugin</artifactId>
+          <version>${maven-failsafe-plugin.version}</version>
+          <dependencies>
+            <!-- the JUnit Platform's provider, always: without it, a module whose test class path has no JUnit 5 (one
+                 whose test sources hold only JMH benchmarks, say) gets the plain provider, which refuses the tags of
+                 the soliscode-integration-test execution (found by the code review of #43) -->
+            <dependency>
+              <groupId>org.apache.maven.surefire</groupId>
+              <artifactId>surefire-junit-platform</artifactId>
+              <version>${maven-failsafe-plugin.version}</version>
+            </dependency>
+            <dependency>
+              <groupId>me.fabriciorby</groupId>
+              <artifactId>maven-surefire-junit5-tree-reporter</artifactId>
+              <version>${maven-surefire-junit5-tree-reporter.version}</version>
+            </dependency>
+          </dependencies>
+          <configuration>
+            <!-- not the JaCoCo agent prepare-agent puts in argLine: integration tests do not count for coverage, by
+                 the user's decision; the coverage gate's guard refuses {argLine} and the agent here -->
+            <argLine>-Dsoliscode.failsafe=true ${soliscode.failsafe.argLine}</argLine>
             <reportFormat>plain</reportFormat>
             <consoleOutputReporter>
               <disable>true</disable>
@@ -1471,6 +1524,19 @@
                       <regex><![CDATA[(?s)(?!.*<forkCount(?:\s[^>]*)?>\s*0(?:\.0+)?C?\s*</forkCount>)(?!.*<argLine(?:\s[^>]*)?>(?:(?!@\{argLine\})[^<])*</argLine>).*]]></regex>
                       <regexMessage><![CDATA[The coverage gate was changed by this project's Surefire configuration: an argLine without @{argLine} replaces JaCoCo's agent, and a forkCount of 0 runs the tests without it, so the check would pass on no data. Put extra JVM flags in the argLine property, or write @{argLine} first (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
+                    <!-- Added in #43: integration tests do not count for coverage (categories.md, section 3): Failsafe's
+                         argLine holds neither {argLine} (@{argLine} or ${argLine}, JaCoCo's agent once prepare-agent has
+                         run) nor JaCoCo's agent, at plugin level or in the parent's execution -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-failsafe-plugin).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<argLine(?:\s[^>]*)?>\s*[^<\s][^<]*</argLine>)(?!.*<argLine[ >/].*<argLine[ >/])(?!.*\{argLine\})(?!.*-javaagent:[^<\s]*jacoco).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate was changed by this project's Failsafe configuration: its argLine is missing, empty or given twice (Failsafe then takes ${argLine}, or the last), or holds @{argLine}, ${argLine} or JaCoCo's agent, which would count the integration tests for coverage. Put the integration tests' JVM options in the property soliscode.failsafe.argLine, without JaCoCo's agent (docs/design/reference/categories.md in soliscode-parent, section 3).]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-failsafe-plugin).executionsAsMap(soliscode-integration-test).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<argLine(?:\s[^>]*)?>\s*[^<\s][^<]*</argLine>)(?!.*<argLine[ >/].*<argLine[ >/])(?!.*\{argLine\})(?!.*-javaagent:[^<\s]*jacoco).*]]></regex>
+                      <regexMessage><![CDATA[The coverage gate was changed by this project's configuration of Failsafe's execution soliscode-integration-test: its argLine is missing, empty or given twice (Failsafe then takes ${argLine}, or the last), or holds @{argLine}, ${argLine} or JaCoCo's agent, which would count the integration tests for coverage. Put the integration tests' JVM options in the property soliscode.failsafe.argLine, without JaCoCo's agent (docs/design/reference/categories.md in soliscode-parent, section 3).]]></regexMessage>
+                    </requireProperty>
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.jacoco:jacoco-maven-plugin).executionsAsMap(soliscode-prepare-agent).phase</property>
                       <regex><![CDATA[initialize]]></regex>
@@ -1537,6 +1603,18 @@
                     </requireProperty>
                   </rules>
                 </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- Added in #43: Failsafe and its execution, declared without goals so that the guard can read its
+               argLine where there is main code and no src/test/java, where soliscode-integration-test is not active
+               (categories.md, section 3) -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-integration-test</id>
               </execution>
             </executions>
           </plugin>
@@ -2155,6 +2233,441 @@
                       <version>${nullaway.version}</version>
                     </path>
                   </annotationProcessorPaths>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!-- Added in #43: the integration tests, *IT, in a module with test sources, run by Failsafe after the unit
+         tests; a tag says when each runs: untagged before a merge and a release, release before a release only,
+         on-demand only when asked (categories.md, section 3). Not a gate: a child's configuration of its own
+         integration tests is its own, but argLine, which the coverage gate's guard checks. -->
+    <profile>
+      <id>soliscode-integration-test</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/test/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-integration-test</id>
+                <goals>
+                  <goal>integration-test</goal>
+                  <goal>verify</goal>
+                </goals>
+                <configuration>
+                  <!-- in the execution, not at plugin level, so that a child's plugin-level includes reach only its
+                       own executions -->
+                  <includes>
+                    <include>**/*IT.java</include>
+                  </includes>
+                  <failIfNoTests>false</failIfNoTests>
+                  <!-- literal, so that -Dmaven.test.failure.ignore has no effect -->
+                  <testFailureIgnore>false</testFailureIgnore>
+                  <!-- not empty, so that -Dgroups and -DexcludedGroups, given for the unit tests, which Failsafe would
+                       read too, leave the integration tests alone; the category profiles below replace excludedGroups -->
+                  <groups>any() | none()</groups>
+                  <excludedGroups>on-demand</excludedGroups>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- Added in #43: the categories of a build (categories.md). A plain mvn verify is the full suite; these two
+         profiles are the lighter categories, asked for with -P, and install and deploy nothing. Declared after
+         every profile they change: Maven applies a parent's active profiles in the order this POM declares them,
+         and the later one's execution of an id wins. Keep them last. -->
+
+    <!-- The iteration category, while coding: Checkstyle, ErrorProne and NullAway, the unit tests, the enforcer's
+         Java and Maven versions and a guard of what runs; Javadoc, coverage, licences, architecture, the enforcer's
+         other rules and the integration tests move to the pre-merge category (categories.md, section 2.1) -->
+    <profile>
+      <id>soliscode-iterate</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-guard</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-enforcer</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-guard-coverage</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-coverage-minimum</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-guard-license</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-guard-architecture</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-guard-javadoc-classpath</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-guard-javadoc-module</id>
+                <phase>none</phase>
+              </execution>
+              <!-- soliscode-guard's checks of the plugins and properties, without those of the executions bound to none
+                   above, and with those of the two executions this profile adds -->
+              <execution>
+                <id>soliscode-guard-iterate</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${maven-enforcer-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The enforcer gate's plugin version was changed: soliscode-parent sets maven-enforcer-plugin \Q\E\Q${maven-enforcer-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).dependencies</property>
+                      <regex><![CDATA[\[Dependency \{groupId=org\.codehaus\.mojo, artifactId=extra-enforcer-rules, version=\Q\E\Q${extra-enforcer-rules.version}\E, type=jar\}\]]]></regex>
+                      <regexMessage><![CDATA[The enforcer gate's plugin dependencies were changed: soliscode-parent gives maven-enforcer-plugin extra-enforcer-rules alone, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(?:rulesToSkip|rulesToExecute|commandLineRules|skip|fail)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The enforcer gate was changed by this project's configuration of maven-enforcer-plugin: soliscode-parent refuses skip, fail, rulesToSkip, rulesToExecute and commandLineRules there. Remove them (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${maven-javadoc-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The Javadoc gate's plugin version was changed: soliscode-parent sets maven-javadoc-plugin \Q\E\Q${maven-javadoc-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).dependencies</property>
+                      <regex><![CDATA[\[\]]]></regex>
+                      <regexMessage><![CDATA[The Javadoc gate's plugin dependencies were changed: soliscode-parent gives maven-javadoc-plugin no dependencies, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.properties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:enforcer\.skipRules|enforcer\.rules|rules|excludePackageNames|maven\.javadoc\.skippedModules|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable|additionalJOption)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the enforcer or Javadoc gate: soliscode-parent refuses enforcer.skipRules, enforcer.rules, rules, excludePackageNames, maven.javadoc.skippedModules, subpackages, sourcepath, doclet, docletArtifact, docletArtifacts, docletPath, javadocExecutable, additionalJOption. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.userProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:enforcer\.skipRules|enforcer\.rules|rules|excludePackageNames|maven\.javadoc\.skippedModules|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable|additionalJOption)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the enforcer or Javadoc gate: soliscode-parent refuses enforcer.skipRules, enforcer.rules, rules, excludePackageNames, maven.javadoc.skippedModules, subpackages, sourcepath, doclet, docletArtifact, docletArtifacts, docletPath, javadocExecutable, additionalJOption. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.systemProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:enforcer\.skipRules|enforcer\.rules|rules|excludePackageNames|maven\.javadoc\.skippedModules|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable|additionalJOption)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the enforcer or Javadoc gate: soliscode-parent refuses enforcer.skipRules, enforcer.rules, rules, excludePackageNames, maven.javadoc.skippedModules, subpackages, sourcepath, doclet, docletArtifact, docletArtifacts, docletPath, javadocExecutable, additionalJOption. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-enforcer-iterate).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<skip>false</skip>)(?=.*<fail>true</fail>)(?=.*<rulesToSkip combine.self="override"\s*/>)(?=.*<rulesToExecute combine.self="override"\s*/>)(?=.*<commandLineRules combine.self="override"\s*/>)(?=.*<rules>\s*<requireJavaVersion>\s*<version>\[25,\)</version>\s*</requireJavaVersion>\s*<requireMavenVersion>\s*<version>\[3\.9,\)</version>\s*</requireMavenVersion>\s*</rules>).*]]></regex>
+                      <regexMessage><![CDATA[The enforcer gate's execution soliscode-enforcer-iterate was changed by this project's configuration of maven-enforcer-plugin: soliscode-parent fixes skip, fail, the rule lists and its rules there. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/categories.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-enforcer-iterate).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(skip|fail|rulesToSkip|rulesToExecute|commandLineRules|rules)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The enforcer gate's execution soliscode-enforcer-iterate repeats a setting soliscode-parent fixes there: one of skip, fail, rulesToSkip, rulesToExecute, commandLineRules, rules appears twice in this project's configuration. Remove the second element (docs/design/reference/categories.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-enforcer-iterate).phase</property>
+                      <regex><![CDATA[validate]]></regex>
+                      <regexMessage><![CDATA[The enforcer gate's execution soliscode-enforcer-iterate was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/categories.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-category).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<skip>false</skip>)(?=.*<fail>true</fail>)(?=.*<rulesToSkip combine.self="override"\s*/>)(?=.*<rulesToExecute combine.self="override"\s*/>)(?=.*<commandLineRules combine.self="override"\s*/>)(?=.*<rules>\s*<alwaysFail>\s*<message>[^<]*</message>\s*</alwaysFail>\s*</rules>).*]]></regex>
+                      <regexMessage><![CDATA[The category's execution soliscode-category was changed by this project's configuration of maven-enforcer-plugin: soliscode-parent fixes skip, fail, the rule lists and its rules there. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/categories.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-category).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(skip|fail|rulesToSkip|rulesToExecute|commandLineRules|rules)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The category's execution soliscode-category repeats a setting soliscode-parent fixes there: one of skip, fail, rulesToSkip, rulesToExecute, commandLineRules, rules appears twice in this project's configuration. Remove the second element (docs/design/reference/categories.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-category).phase</property>
+                      <regex><![CDATA[install]]></regex>
+                      <regexMessage><![CDATA[The category's execution soliscode-category was moved out of its phase by this project's POM: soliscode-parent binds it to install. Remove the phase this project gives an execution of that id (docs/design/reference/categories.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+              <!-- the enforcer's Java and Maven versions alone -->
+              <execution>
+                <id>soliscode-enforcer-iterate</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireJavaVersion>
+                      <version>[25,)</version>
+                    </requireJavaVersion>
+                    <requireMavenVersion>
+                      <version>[3.9,)</version>
+                    </requireMavenVersion>
+                  </rules>
+                </configuration>
+              </execution>
+              <!-- the refusal: a lighter category installs and deploys nothing (default-install and default-deploy
+                   are bound to none below, since Maven runs a packaging's binding before this execution) -->
+              <execution>
+                <id>soliscode-category</id>
+                <phase>install</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <alwaysFail>
+                      <message>This build ran the iteration category (-P soliscode-iterate). A build that is installed or deployed runs the full suite: run it without the profile (docs/design/reference/categories.md in soliscode-parent, section 2).</message>
+                    </alwaysFail>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-javadoc</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-coverage-report</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-coverage-check</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>license-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-license</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-architecture</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-integration-test</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-install-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>default-install</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-deploy-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>default-deploy</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- The pre-merge category, before a merge: every gate, and the integration tests but those tagged release or
+         on-demand (categories.md, section 2.2) -->
+    <profile>
+      <id>soliscode-merge</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- the guard of the refusal: an execution of its own, since a rule added to soliscode-guard's list
+                   would be merged with it by position and replace its first -->
+              <execution>
+                <id>soliscode-guard-merge</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-category).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<skip>false</skip>)(?=.*<fail>true</fail>)(?=.*<rulesToSkip combine.self="override"\s*/>)(?=.*<rulesToExecute combine.self="override"\s*/>)(?=.*<commandLineRules combine.self="override"\s*/>)(?=.*<rules>\s*<alwaysFail>\s*<message>[^<]*</message>\s*</alwaysFail>\s*</rules>).*]]></regex>
+                      <regexMessage><![CDATA[The category's execution soliscode-category was changed by this project's configuration of maven-enforcer-plugin: soliscode-parent fixes skip, fail, the rule lists and its rules there. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/categories.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-category).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(skip|fail|rulesToSkip|rulesToExecute|commandLineRules|rules)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The category's execution soliscode-category repeats a setting soliscode-parent fixes there: one of skip, fail, rulesToSkip, rulesToExecute, commandLineRules, rules appears twice in this project's configuration. Remove the second element (docs/design/reference/categories.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-category).phase</property>
+                      <regex><![CDATA[install]]></regex>
+                      <regexMessage><![CDATA[The category's execution soliscode-category was moved out of its phase by this project's POM: soliscode-parent binds it to install. Remove the phase this project gives an execution of that id (docs/design/reference/categories.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
+                    <!-- both lighter categories at once: the iteration category's gates bound to none would pass
+                         under the pre-merge category's name (found by Codex's code review) -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).executionsAsMap(soliscode-javadoc).phase</property>
+                      <regex><![CDATA[verify]]></regex>
+                      <regexMessage><![CDATA[This build asks for both lighter categories, -P soliscode-iterate and -P soliscode-merge (one perhaps from the Maven settings or .mvn/maven.config): the pre-merge category runs every gate, which the iteration category leaves out. Ask for one (docs/design/reference/categories.md in soliscode-parent, section 2.2).]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+              <!-- the refusal: a lighter category installs and deploys nothing (default-install and default-deploy
+                   are bound to none below, since Maven runs a packaging's binding before this execution) -->
+              <execution>
+                <id>soliscode-category</id>
+                <phase>install</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <alwaysFail>
+                      <message>This build ran the pre-merge category (-P soliscode-merge). A build that is installed or deployed runs the full suite: run it without the profile (docs/design/reference/categories.md in soliscode-parent, section 2).</message>
+                    </alwaysFail>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-integration-test</id>
+                <configuration>
+                  <excludedGroups>release,on-demand</excludedGroups>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-install-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>default-install</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-deploy-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>default-deploy</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- On demand: every integration test, those tagged on-demand too (soak tests). No category runs them. The tag
+         no test carries, not an empty value, which Maven would fill from soliscode-integration-test's
+         (categories.md, section 2.3). -->
+    <profile>
+      <id>soliscode-on-demand</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-integration-test</id>
+                <configuration>
+                  <excludedGroups>soliscode-none</excludedGroups>
                 </configuration>
               </execution>
             </executions>

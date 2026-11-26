@@ -28,6 +28,7 @@ Then add what every library adds: a `.mvn/jvm.config` for ErrorProne, an empty `
 Java 25 and Maven 3.9 or later.
 
 ```bash
+scripts/verify.sh --iterate  # the iteration category, while coding: the fast checks and the child project passing alone, unrecorded
 scripts/verify.sh          # a merge's verify: the plugin's and scripts' tests alone where the branch changes only the plugin, scripts outside the build or documents, else the full verify
 scripts/verify.sh --full   # the full verify: builds the child projects that show each gate pass or fail (the performance ones only with --release, when the performance gate's code changed since the last tag)
 mvn -B install             # install 0.1-SNAPSHOT into ~/.m2

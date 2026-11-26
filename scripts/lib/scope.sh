@@ -9,6 +9,8 @@
 # added to the repository later counts as the build until it is put here.
 scoped_path() {
     case "$1" in
+        # Added in #43: the plugin's timing tool, which the child project timing-report runs in the Maven build
+        claude-plugin/scripts/maven_timings.py) return 1 ;;
         claude-plugin/* | .claude-plugin/* | .claude/* | scripts/test-plugin.sh | scripts/lib/check_plugin_validation.py) ;;
         docs/* | doc-templates/*) ;;
         README.md | CLAUDE.md | AGENTS.md | RELEASES.md | CONTRIBUTING.md | CLA.md | CLA-SIGNATURES.md) ;;

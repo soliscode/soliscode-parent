@@ -83,6 +83,10 @@ class ApprovalFlags(unittest.TestCase):
             ("mvn --activate-profiles=!license-main verify", "!license-main"),
             ("mvn -P'!license-test' verify", "!license-test"),
             ("mvn -P '!architecture' verify", "!architecture"),
+            ("mvn -B -DskipITs verify", "skipITs"),
+            ("mvn -B -P 'soliscode-merge,!soliscode-iterate' -DskipITs verify", "skipITs"),
+            ("mvn -B -P soliscode-iterate -P '!soliscode-iterate' -DskipITs verify", "skipITs"),
+            ("mvn -B -P '!soliscode-integration-test' verify", "!soliscode-integration-test"),
             ("mvn -Dmaven.compiler.compilerArgs=-XepAllErrorsAsWarnings compile", "XepAllErrorsAsWarnings"),
             ("mvn '-Dx=-XepDisableAllChecks' compile", "XepDisableAllChecks"),
             ("mvn -Dx=-Xep:NullAway:WARN compile", "NullAway:WARN"),
@@ -124,6 +128,10 @@ class ApprovalFlags(unittest.TestCase):
     def test_near_misses_pass(self):
         for command in [
             "mvn -B -DskipTests install",
+            "mvn -B -DskipITs install",
+            "mvn -B -P soliscode-iterate -DskipITs verify",
+            "mvn -B -P soliscode-iterate verify",
+            "mvn -B -P soliscode-merge verify",
             "mvn -B -Drevision=0.1.15 -DskipTests -Dmaven.test.skip.exec=true package site",
             "mvn -B -Djacoco.skip=true test",
             "mvn -B -DskipTestsFoo verify",

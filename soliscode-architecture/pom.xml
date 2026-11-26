@@ -148,4 +148,30 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- Added in #43: the parent's iteration category leaves the coverage gate to a merge; this module binds its
+         own check, which the parent's profile does not reach (docs/design/reference/categories.md, section 2.1) -->
+    <profile>
+      <id>soliscode-iterate</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-architecture-coverage-report</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-architecture-coverage-check</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

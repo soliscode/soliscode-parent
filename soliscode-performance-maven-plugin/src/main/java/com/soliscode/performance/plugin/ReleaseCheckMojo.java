@@ -40,6 +40,10 @@ public final class ReleaseCheckMojo extends AbstractMojo {
     /// The plugin's key in a module's model, whose configuration the check reads.
     static final String PLUGIN = "com.soliscode:soliscode-performance-maven-plugin";
 
+    /// The build's categories that run less than the full suite, which a release's check does not rest on
+    /// (soliscode-parent's docs/design/reference/categories.md, section 2.4).
+    static final List<String> LIGHTER = List.of("soliscode-iterate", "soliscode-merge");
+
     /// The plugin, for its version.
     @Parameter(defaultValue = "${plugin}", readonly = true, required = true)
     private PluginDescriptor plugin;
@@ -56,6 +60,12 @@ public final class ReleaseCheckMojo extends AbstractMojo {
 
     @Override
     public void execute() throws MojoFailureException {
+        Optional<String> lighter = lighter(session.getRequest());
+        if (lighter.isPresent()) {
+            throw new MojoFailureException("soliscode-performance:release-check refuses a build of a lighter category,"
+                + " -P " + lighter.get() + ": a release's check rests on the full suite. Run it without the profile"
+                + " (soliscode-parent's docs/design/reference/categories.md, section 2.4).");
+        }
         try {
             PerformanceProperties.values(strings(session.getUserProperties()), strings(session.getSystemProperties()),
                 Set.of(), "release-check");
@@ -70,6 +80,12 @@ public final class ReleaseCheckMojo extends AbstractMojo {
         } catch (final GateException e) {
             throw new MojoFailureException(e.getMessage(), e);
         }
+    }
+
+    /// The first of the lighter categories' profiles the build asks for, if it asks for one (with -P, in
+    /// .mvn/maven.config or in the settings' active profiles).
+    static Optional<String> lighter(final MavenExecutionRequest request) {
+        return request.getActiveProfiles().stream().map(String::strip).filter(LIGHTER::contains).findFirst();
     }
 
     /// The switch that narrows the build to some of its modules, if one does.

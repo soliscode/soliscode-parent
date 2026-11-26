@@ -1,6 +1,13 @@
 // The release check failed, naming each module that fails and its step, and passing with its record (design.md,
 // sections 9.2 and 12.5)
-def log = new File(basedir, 'build.log').text
+// Added in #43: two builds, the check, then the check under -P soliscode-merge, refused (categories.md, section 2.4)
+evaluate(new File(itLib, 'invocations.groovy'))
+def parts = splitInvocations()
+assert parts.size() == 2 : "expected two builds, got ${parts.size()}"
+assert parts[1].contains('BUILD FAILURE')
+assert parts[1].contains('refuses a build of a lighter category, -P soliscode-merge') : 'the check ran under -P soliscode-merge'
+assert !parts[1].contains('soliscode-performance: release-check: ') : 'the check read records under -P soliscode-merge'
+def log = parts[0]
 def check = 'soliscode-performance: release-check: '
 def make = { module -> "; make a record with: mvn soliscode-performance:run -pl ${module} -am" }
 def failed = { module, step, why ->

@@ -108,6 +108,14 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 
 **Since 0.1.14:** if your library's documentation comes from the parent's templates ([Everyday work](04-everyday-work.md#your-librarys-documentation)), ask Claude to update it after you move `<parent>`. The `soliscode:docs` skill carries over what changed in the templates between your old release and the new one, updates the links that name the old release, and, if you publish your Javadoc, the publishing script and pipeline file. A pipeline file you have changed is never replaced without asking you.
 
+## Moving from 0.1.18 to the next release
+
+**From the next release:** the parent runs your integration tests, the classes named `*IT`, by their tag ([Integration tests](04-everyday-work.md#integration-tests)).
+1. Tag a soak test `@Tag("on-demand")` and a slow one `@Tag("release")`, before your first verify on the new release, which would run them otherwise.
+2. If a module runs Failsafe itself, remove its executions, or bind the parent's `soliscode-integration-test` to `none` there while you move; otherwise each test runs twice.
+3. Move JVM options you give Failsafe into the `soliscode.failsafe.argLine` property. `@{argLine}`, `${argLine}` or JaCoCo's agent in Failsafe's configuration fails the gate guard.
+4. Check that they pass: untagged and `release` ones start to run in `mvn -B verify`, where nothing ran them before.
+
 ## A release, not 0.1-SNAPSHOT
 
 Use a release, such as `0.1.18`, in your `<parent>`.

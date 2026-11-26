@@ -1,0 +1,31 @@
+// The iteration category ran the gates it keeps and none of those it leaves to a merge, so passed despite their
+// findings; it installed nothing; and the full suite failed on the enforcer (categories.md, sections 2.1 and 6).
+// Invocation 1 fails too if the category profiles lose their place after the gates' profiles in the parent.
+evaluate(new File(itLib, 'invocations.groovy'))
+def parts = splitInvocations()
+assert parts.size() == 3 : "expected three builds, got ${parts.size()}"
+def ran = { part, id -> part.contains("(${id}) @ category-iterate ---") }
+
+def iterate = parts[0]
+assert iterate.contains('BUILD SUCCESS') : 'the iteration category failed'
+['soliscode-guard-iterate', 'soliscode-enforcer-iterate', 'soliscode-guard-checkstyle', 'soliscode-checkstyle',
+ 'soliscode-guard-error-prone', 'default-compile', 'default-test'].each {
+  assert ran(iterate, it) : "the iteration category did not run ${it}"
+}
+['soliscode-guard', 'soliscode-enforcer', 'soliscode-guard-coverage', 'soliscode-coverage-minimum',
+ 'soliscode-coverage-report', 'soliscode-coverage-check', 'soliscode-guard-license', 'soliscode-license',
+ 'soliscode-guard-architecture', 'soliscode-architecture', 'soliscode-guard-javadoc-classpath', 'soliscode-javadoc',
+ 'soliscode-integration-test'].each {
+  assert !ran(iterate, it) : "the iteration category ran ${it}"
+}
+
+def install = parts[1]
+assert install.contains('BUILD FAILURE')
+assert install.contains('This build ran the iteration category (-P soliscode-iterate)') : 'the install was not refused'
+assert !ran(install, 'default-install') : 'the install plugin ran'
+assert !new File(localRepositoryPath, 'com/soliscode/it/category-iterate').exists() : 'the artifact was installed'
+
+def full = parts[2]
+assert full.contains('BUILD FAILURE')
+assert full.contains('A system-scope dependency is not allowed') : 'the full suite did not fail on the enforcer'
+true

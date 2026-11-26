@@ -100,6 +100,9 @@
                  the release check's projects' hook (docs/design/performance/design.md, section 12.5) -->
             <outerRepository>${settings.localRepository}</outerRepository>
             <gateVersion>${revision}</gateVersion>
+            <!-- Added in #43: the plugin's timing tool, which timing-report runs on its own log
+                 (docs/design/reference/categories.md, section 5) -->
+            <timingTool>${project.basedir}/../claude-plugin/scripts/maven_timings.py</timingTool>
           </scriptVariables>
           <postBuildHookScript>verify</postBuildHookScript>
           <!-- Added in #3: the artifacts the licence gate's child projects depend on, installed into the test
@@ -107,13 +110,6 @@
           <setupIncludes>
             <setupInclude>setup-*/pom.xml</setupInclude>
           </setupIncludes>
-          <!-- Added in #33: the performance gate's own projects run before a release, not in a merge's verify
-               (docs/design/performance/design.md, section 12.8): the profile it-performance, which verify.sh's
-               release mode and release.sh turn on, runs them; -Dinvoker.test, which replaces these patterns, runs
-               any of them by name -->
-          <pomExcludes>
-            <pomExclude>performance-*/pom.xml</pomExclude>
-          </pomExcludes>
           <streamLogsOnFailures>true</streamLogsOnFailures>
           <goals>
             <goal>verify</goal>
@@ -133,21 +129,52 @@
   </build>
 
   <profiles>
-    <!-- Added in #33: every child project, the performance gate's included, as a release needs them when the
-         performance gate's code changed since the last release (design.md, section 12.8) -->
+    <!-- Changed in #43: every child project runs in a plain verify, the full suite, the performance gate's own
+         (performance-*) included; until #43 they were left out unless it-performance was given. The pre-merge
+         category leaves them out, as #33 decided (docs/design/reference/categories.md, section 4;
+         docs/design/performance/design.md, section 12.8); -Dinvoker.test, which replaces the patterns, runs any by
+         name. -->
     <profile>
-      <id>it-performance</id>
+      <id>soliscode-merge</id>
       <build>
         <plugins>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-invoker-plugin</artifactId>
             <configuration>
-              <pomExcludes combine.self="override"/>
+              <pomExcludes>
+                <pomExclude>performance-*/pom.xml</pomExclude>
+              </pomExcludes>
             </configuration>
           </plugin>
         </plugins>
       </build>
+    </profile>
+    <!-- Added in #43: a release's verify where the performance gate's code did not change since the last tag
+         (verify.sh in release mode and release.sh pass it): every child project but the performance-* ones -->
+    <profile>
+      <id>it-no-performance</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-invoker-plugin</artifactId>
+            <configuration>
+              <pomExcludes>
+                <pomExclude>performance-*/pom.xml</pomExclude>
+              </pomExcludes>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!-- Added in #43: the iteration category runs the child project passing alone, with every gate (the invoker
+         gives a child project no profile of this build's); -Dinvoker.test replaces it -->
+    <profile>
+      <id>soliscode-iterate</id>
+      <properties>
+        <invoker.test>passing</invoker.test>
+      </properties>
     </profile>
   </profiles>
 </project>

@@ -27,6 +27,8 @@ Maven runs the gates at three points of the build. **Since 0.1.9:** a fourth, `p
 
 So `mvn -B validate` is a quick way to run the enforcer, Checkstyle and the licence gate alone. In a library with several modules, where one module depends on another, `validate` alone can fail to resolve the sibling's jar; use `mvn -B compile` there ([Troubleshooting](../06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module) says why).
 
+**From the next release:** two lighter builds. `-P soliscode-iterate`, while you code, runs the enforcer's Java and Maven checks, Checkstyle, ErrorProne and NullAway and their [gate guard](../09-glossary.md#gate-guard), and leaves the rest to the merge build; `-P soliscode-merge`, before a merge, runs every gate, and leaves the integration tests tagged `release` to a release. Neither can install or deploy ([Lighter builds](../04-everyday-work.md#lighter-builds)).
+
 A full build, `mvn -B verify`, runs every gate but the dependency check and (**since 0.1.11**) the performance gate, which has its own command. Here is how each gate looks when it passes, from a library that passes them all (the `passing` [child project](../09-glossary.md#child-project)). This sample was built on `main` just before the 0.1.4 release, and shows what 0.1.4 prints: the `soliscode-…` executions and the `soliscode-guard…` lines (the gate guard) are both new in 0.1.4.
 
 ```

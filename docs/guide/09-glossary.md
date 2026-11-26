@@ -10,6 +10,10 @@ The results of an earlier run of the [performance gate](03-gates/performance.md)
 
 The jar `com.soliscode:soliscode-build-tools`, released with the parent at the same version. It holds the files the gates read (the Checkstyle rules, the Javadoc stylesheet and the licence lists); the parent puts it where the gates find it, so your library never names it. See [What the parent gives you](01-what-the-parent-gives-you.md).
 
+## Category
+
+**From the next release:** one of the three sets of checks a build runs: the iteration category, while you code (`mvn -B -P soliscode-iterate verify`); the pre-merge category, before a merge (`-P soliscode-merge`); and the pre-release category, the full suite, before a release (a plain `mvn -B verify`). See [Lighter builds](04-everyday-work.md#lighter-builds).
+
 ## Child
 
 A Maven project whose `<parent>` is `com.soliscode:soliscode-parent`: your library, and each of the SolisCode libraries. See [Getting started](02-getting-started.md).
@@ -33,6 +37,10 @@ Checks the parent runs at `validate`, beside the gates, that fail the build when
 ## Host key
 
 **Since 0.1.11:** the name the [performance gate](03-gates/performance.md) gives a kind of machine, from its CPU, cores, memory, OS, JVM and garbage collector, such as `arm64-apple-m5-pro-18c-64g-macos-27-jdk25-g1-8671f04b`. A run is compared only with the [baseline](#baseline) of its own host key. `mvn soliscode-performance:host-key` prints yours.
+
+## Integration test
+
+**From the next release:** a test class named `*IT`, which Failsafe runs after the unit tests. A JUnit tag says in which [category](#category) it runs. It does not count for coverage. See [Integration tests](04-everyday-work.md#integration-tests).
 
 ## Managed version
 
@@ -78,4 +86,4 @@ See [For maintainers of the parent](08-maintainers.md).
 
 ## Verify
 
-Maven's `verify` phase, the one that runs every gate but the dependency check and (since 0.1.11) the performance gate: `mvn -B verify`. In your own library, a full verify is `mvn -B verify` from clean (after `mvn -B clean`, or as `mvn -B clean verify`), with none of the flags in [Ground rules](07-ground-rules.md). In the parent's own repository, the full verify is `scripts/verify.sh`: every child project but the `performance-*` ones, from clean, recorded for a release. **Since 0.1.17:** with no option it runs only where the branch changes something the build reads, and `--full` runs it whatever changed ([For maintainers](08-maintainers.md#building-it)). See [Everyday work](04-everyday-work.md) and [For maintainers of the parent](08-maintainers.md).
+Maven's `verify` phase, the one that runs every gate but the dependency check and (since 0.1.11) the performance gate: `mvn -B verify`. In your own library, a full verify is `mvn -B verify` from clean (after `mvn -B clean`, or as `mvn -B clean verify`), with none of the flags in [Ground rules](07-ground-rules.md). In the parent's own repository, the full verify is `scripts/verify.sh`: every child project but the `performance-*` ones, from clean, recorded for a release. **Since 0.1.17:** with no option it runs only where the branch changes something the build reads, and `--full` runs it whatever changed ([For maintainers](08-maintainers.md#building-it)). See [Everyday work](04-everyday-work.md) and [For maintainers of the parent](08-maintainers.md). **From the next release:** a plain `mvn -B verify` is the full suite, the pre-release [category](#category), and a "full verify" in your library means it; `-P soliscode-merge` is what a merge needs, and `-P soliscode-iterate` a quick build that counts for neither. In the parent's repository, a release needs `scripts/verify.sh --release`; `scripts/verify.sh` is the pre-merge category.

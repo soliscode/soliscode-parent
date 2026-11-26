@@ -29,6 +29,7 @@ fail() {
 # its full answer.
 scope_cases=(
     "claude-plugin/hooks/x.py .claude-plugin/marketplace.json .claude/skills/gates/SKILL.md|scoped"
+    "claude-plugin/scripts/maven_timings.py|full"
     "scripts/test-plugin.sh scripts/lib/check_plugin_validation.py|scoped"
     "docs/guide/README.md doc-templates/README.md|scoped"
     "README.md CLAUDE.md AGENTS.md RELEASES.md CONTRIBUTING.md CLA.md CLA-SIGNATURES.md|scoped"
@@ -139,6 +140,9 @@ records=$scratch/records
 mkdir -p "$records"
 printf '%s\n' kind=full performance=ran > "$records/full-ran"
 printf '%s\n' kind=full performance=left-out > "$records/full"
+# Added in #43: a full record of each category; one from before #43, with no category=, counts as merge
+printf '%s\n' kind=full category=merge performance=left-out > "$records/full-merge"
+printf '%s\n' kind=full category=release performance=not-needed > "$records/full-release"
 printf '%s\n' kind=scoped paths=3 > "$records/scoped"
 printf '%s\n' date=2026-11-20T10:00:00Z commit=abc tree=def projects=76 performance=left-out > "$records/old"
 printf '%s\n' date=2026-11-20T10:00:00Z commit=abc tree=def projects=105 performance=ran > "$records/old-ran"
@@ -146,14 +150,14 @@ printf '%s\n' date=2026-11-20T10:00:00Z commit=abc tree=def projects=105 perform
 printf '' > "$records/empty"
 printf '%s\n' date=2026-11-20T10:00:00Z > "$records/cut"
 # record|whether record_is_full holds
-full_cases=("full-ran|yes" "full|yes" "scoped|no" "old|yes" "old-ran|yes" "missing|no" "empty|no" "cut|no")
+full_cases=("full-ran|yes" "full|yes" "full-merge|yes" "full-release|yes" "scoped|no" "old|yes" "old-ran|yes" "missing|no" "empty|no" "cut|no")
 for row in "${full_cases[@]}"; do
     record=${row%%|*} expected=${row#*|}
     ran=$((ran + 1))
     record_is_full "$records/$record" && got=yes || got=no
     [[ "$got" == "$expected" ]] || fail "record_is_full $record: expected $expected, got $got"
 done
-# the record already there|the run's kind|its performance=|whether the run replaces it
+# the record already there|the run's kind|its performance=|its category (#43; empty: merge)|whether the run replaces it
 replace_cases=(
     "missing|scoped||yes"
     "scoped|scoped||no"
@@ -165,19 +169,68 @@ replace_cases=(
     "full-ran|full|not-needed|no"
     "full-ran|full|ran|yes"
     "old-ran|full|left-out|no"
+    "full-release|full|left-out|no"
+    "full-release|full|left-out|merge|no"
+    "full-release|full|not-needed|release|yes"
+    "full-merge|full|not-needed|release|yes"
+    "full|full|left-out|merge|yes"
+    "full-ran|full|not-needed|release|no"
 )
 for row in "${replace_cases[@]}"; do
     IFS='|'
     # shellcheck disable=SC2206 # splitting on | is the point; an empty field stays
     fields=($row)
     unset IFS
-    record=${fields[0]} kind=${fields[1]} performance=${fields[2]} expected=${fields[3]}
+    if (( ${#fields[@]} == 5 )); then
+        category=${fields[3]} expected=${fields[4]}
+    else
+        category="" expected=${fields[3]}
+    fi
+    record=${fields[0]} kind=${fields[1]} performance=${fields[2]}
     ran=$((ran + 1))
-    record_replaces "$records/$record" "$kind" "$performance" && got=yes || got=no
-    [[ "$got" == "$expected" ]] || fail "record_replaces $record $kind '$performance': expected $expected, got $got"
+    record_replaces "$records/$record" "$kind" "$performance" ${category:+"$category"} && got=yes || got=no
+    [[ "$got" == "$expected" ]] || fail "record_replaces $record $kind '$performance' '$category': expected $expected, got $got"
 done
 
-expected_count=$(( ${#scope_cases[@]} + 2 + ${#collection_cases[@]} + 1 + ${#full_cases[@]} + ${#replace_cases[@]} ))
+# Added in #43: the lock verify.sh holds across record_replaces and the write (with_lock.py). Two writers started
+# together: the second waits at the lock while the first holds it, and starts only once the first has ended.
+lock=$scratch/tree.lock
+lock_log=$scratch/lock.log
+with_lock() { python3 -I "$root/scripts/lib/with_lock.py" "$@"; }
+: > "$lock_log"
+with_lock "$lock" bash -c 'echo first-start >> "$1"; sleep 1; echo first-end >> "$1"' _ "$lock_log" &
+first=$!
+# the second starts only once the first holds the lock (its line is written), not after a fixed wait
+for _ in $(seq 1 100); do grep -q first-start "$lock_log" && break; sleep 0.05; done
+with_lock "$lock" bash -c 'echo second-start >> "$1"' _ "$lock_log"
+wait "$first"
+ran=$((ran + 1))
+[[ "$(tr '\n' ' ' < "$lock_log")" == "first-start first-end second-start " ]] \
+    || fail "with_lock, two writers: the second did not wait for the first: $(tr '\n' ' ' < "$lock_log")"
+# A holder killed with kill -9: the next takes the lock at once, with no stale lock left
+# (the helper itself, not the function, so that $! is the holder: with_lock.py replaces itself with the command)
+python3 -I "$root/scripts/lib/with_lock.py" "$lock" bash -c 'touch "$1"; exec sleep 30' _ "$scratch/held" &
+holder=$!
+for _ in $(seq 1 100); do [[ -e "$scratch/held" ]] && break; sleep 0.05; done
+rm -f "$scratch/held"
+kill -9 "$holder"
+wait "$holder" 2> /dev/null || true
+ran=$((ran + 1))
+status=0
+with_lock --timeout 2 "$lock" true || status=$?
+[[ "$status" == 0 ]] || fail "with_lock after a holder killed with kill -9: exit $status, expected 0"
+# Held past the timeout: exit 75, and the command does not run
+python3 -I "$root/scripts/lib/with_lock.py" "$lock" bash -c 'touch "$1"; exec sleep 3' _ "$scratch/held" &
+holder=$!
+for _ in $(seq 1 100); do [[ -e "$scratch/held" ]] && break; sleep 0.05; done
+rm -f "$scratch/held"
+ran=$((ran + 1))
+status=0
+with_lock --timeout 1 "$lock" touch "$scratch/should-not-exist" 2> /dev/null || status=$?
+[[ "$status" == 75 && ! -e "$scratch/should-not-exist" ]] || fail "with_lock past its timeout: exit $status, expected 75 and no run"
+wait "$holder"
+
+expected_count=$(( ${#scope_cases[@]} + 2 + ${#collection_cases[@]} + 1 + ${#full_cases[@]} + ${#replace_cases[@]} + 3 ))
 if (( ran != expected_count || ran == 0 )); then
     echo "test-verify-scope.sh: ran $ran of $expected_count cases" >&2
     exit 1

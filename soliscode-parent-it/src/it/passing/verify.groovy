@@ -4,6 +4,10 @@ def log = new File(basedir, 'build.log').text
 assert log.contains('You have 0 Checkstyle violations.') : 'Checkstyle did not run'
 assert log.contains('Tests run: 1, Failures: 0') : 'the test did not run'
 assert log.contains('All coverage checks have been met.') : 'the coverage check did not run'
+// Added in #43: the untagged integration test ran, through the parent's Failsafe, and passed
+def failsafe = new File(basedir, 'target/failsafe-reports/failsafe-summary.xml')
+assert log.contains('(soliscode-integration-test) @ passing') : 'the integration tests did not run'
+assert failsafe.exists() && failsafe.text.contains('<completed>1</completed>') && failsafe.text.contains('<failures>0</failures>') : 'GreeterIT did not run, or failed'
 // The architecture gate ran its eight rules on this project's classes, and each passed (#17)
 def architecture = new File(basedir, 'target/surefire-reports/TEST-com.soliscode.architecture.SolisCodeArchitectureTest.xml')
 assert architecture.exists() : 'the architecture gate did not run'

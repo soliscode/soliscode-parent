@@ -1,0 +1,256 @@
+2026-11-26-11:22:11.898-05:00 [INFO] Scanning for projects...
+2026-11-26-11:22:11.984-05:00 [INFO] Loaded 24639 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+2026-11-26-11:22:11.997-05:00 [INFO] ------------------------------------------------------------------------
+2026-11-26-11:22:11.997-05:00 [INFO] Reactor Build Order:
+2026-11-26-11:22:11.997-05:00 [INFO] 
+2026-11-26-11:22:11.998-05:00 [INFO] SolisCode Build Tools                                              [jar]
+2026-11-26-11:22:11.998-05:00 [INFO] SolisCode Architecture                                             [jar]
+2026-11-26-11:22:11.999-05:00 [INFO] 
+2026-11-26-11:22:11.999-05:00 [INFO] ----------------< com.soliscode:soliscode-build-tools >-----------------
+2026-11-26-11:22:12.000-05:00 [INFO] Building SolisCode Build Tools 0.1-SNAPSHOT                        [1/2]
+2026-11-26-11:22:12.000-05:00 [INFO]   from pom.xml
+2026-11-26-11:22:12.000-05:00 [INFO] --------------------------------[ jar ]---------------------------------
+2026-11-26-11:22:12.079-05:00 [INFO] 
+2026-11-26-11:22:12.079-05:00 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard) @ soliscode-build-tools ---
+2026-11-26-11:22:12.098-05:00 [INFO] Loaded 64 auto-discovered prefixes for remote repository apache.snapshots (prefixes-apache.snapshots.txt)
+2026-11-26-11:22:12.641-05:00 [INFO] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.642-05:00 [INFO] Rule 1: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.642-05:00 [INFO] Rule 2: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.643-05:00 [INFO] Rule 3: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.644-05:00 [INFO] Rule 4: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.644-05:00 [INFO] Rule 5: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.644-05:00 [INFO] Rule 6: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.646-05:00 [INFO] Rule 7: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.647-05:00 [INFO] Rule 8: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.647-05:00 [INFO] Rule 9: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.647-05:00 [INFO] Rule 10: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.648-05:00 [INFO] Rule 11: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.648-05:00 [INFO] Rule 12: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.649-05:00 [INFO] Rule 13: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.649-05:00 [INFO] 
+2026-11-26-11:22:12.649-05:00 [INFO] --- enforcer:3.7.0:enforce (soliscode-enforcer) @ soliscode-build-tools ---
+2026-11-26-11:22:12.655-05:00 [INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+2026-11-26-11:22:12.655-05:00 [INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+2026-11-26-11:22:12.657-05:00 [INFO] Rule 2: org.apache.maven.enforcer.rules.dependency.DependencyConvergence passed
+2026-11-26-11:22:12.658-05:00 [INFO] Rule 3: org.apache.maven.enforcer.rules.dependency.BannedDependencies passed
+2026-11-26-11:22:12.659-05:00 [INFO] Rule 4: org.codehaus.mojo.extraenforcer.dependencies.BanDuplicateClasses passed
+2026-11-26-11:22:12.659-05:00 [INFO] 
+2026-11-26-11:22:12.659-05:00 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard-javadoc-classpath) @ soliscode-build-tools ---
+2026-11-26-11:22:12.660-05:00 [INFO] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.660-05:00 [INFO] 
+2026-11-26-11:22:12.660-05:00 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard-merge) @ soliscode-build-tools ---
+2026-11-26-11:22:12.661-05:00 [INFO] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.661-05:00 [INFO] Rule 1: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.661-05:00 [INFO] Rule 2: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:12.661-05:00 [INFO] 
+2026-11-26-11:22:12.661-05:00 [INFO] --- jacoco:0.8.16:prepare-agent (soliscode-prepare-agent) @ soliscode-build-tools ---
+2026-11-26-11:22:12.687-05:00 [INFO] argLine set to -javaagent:/home/user/.m2/repository/org/jacoco/org.jacoco.agent/0.8.16/org.jacoco.agent-0.8.16-runtime.jar=destfile=/work/soliscode-parent/soliscode-build-tools/target/jacoco.exec,output=file
+2026-11-26-11:22:12.687-05:00 [INFO] 
+2026-11-26-11:22:12.687-05:00 [INFO] --- resources:3.5.0:resources (default-resources) @ soliscode-build-tools ---
+2026-11-26-11:22:12.711-05:00 [INFO] Copying 6 resources from src/main/resources to target/classes
+2026-11-26-11:22:12.715-05:00 [INFO] 
+2026-11-26-11:22:12.715-05:00 [INFO] --- flatten:1.8.0:flatten (flatten) @ soliscode-build-tools ---
+2026-11-26-11:22:12.731-05:00 [INFO] Generating flattened POM of project com.soliscode:soliscode-build-tools:jar:0.1-SNAPSHOT...
+2026-11-26-11:22:12.738-05:00 [INFO] 
+2026-11-26-11:22:12.738-05:00 [INFO] --- resources:3.5.0:copy-resources (soliscode-legal) @ soliscode-build-tools ---
+2026-11-26-11:22:12.740-05:00 [INFO] Copying 2 resources from .. to target/classes/META-INF
+2026-11-26-11:22:12.741-05:00 [INFO] Copying 1 resource from ../licenses to target/classes/META-INF/licenses
+2026-11-26-11:22:12.741-05:00 [INFO] 
+2026-11-26-11:22:12.741-05:00 [INFO] --- compiler:3.16.0:compile (default-compile) @ soliscode-build-tools ---
+2026-11-26-11:22:12.777-05:00 [INFO] No sources to compile
+2026-11-26-11:22:12.778-05:00 [INFO] 
+2026-11-26-11:22:12.778-05:00 [INFO] --- resources:3.5.0:testResources (default-testResources) @ soliscode-build-tools ---
+2026-11-26-11:22:12.779-05:00 [INFO] skip non existing resourceDirectory /work/soliscode-parent/soliscode-build-tools/src/test/resources
+2026-11-26-11:22:12.779-05:00 [INFO] 
+2026-11-26-11:22:12.779-05:00 [INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ soliscode-build-tools ---
+2026-11-26-11:22:12.780-05:00 [INFO] No sources to compile
+2026-11-26-11:22:12.780-05:00 [INFO] 
+2026-11-26-11:22:12.780-05:00 [INFO] --- surefire:3.6.1:test (default-test) @ soliscode-build-tools ---
+2026-11-26-11:22:12.820-05:00 [INFO] No tests to run.
+2026-11-26-11:22:12.822-05:00 [INFO] 
+2026-11-26-11:22:12.822-05:00 [INFO] --- jar:3.5.1:jar (default-jar) @ soliscode-build-tools ---
+2026-11-26-11:22:12.890-05:00 [INFO] 
+2026-11-26-11:22:12.890-05:00 [INFO] --- javadoc:3.12.0:javadoc-no-fork (soliscode-javadoc) @ soliscode-build-tools ---
+2026-11-26-11:22:13.002-05:00 [INFO] Skipping org.apache.maven.plugins:maven-javadoc-plugin:3.12.0:javadoc-no-fork report goal
+2026-11-26-11:22:13.002-05:00 [INFO] 
+2026-11-26-11:22:13.002-05:00 [INFO] ----------------< com.soliscode:soliscode-architecture >----------------
+2026-11-26-11:22:13.002-05:00 [INFO] Building SolisCode Architecture 0.1-SNAPSHOT                       [2/2]
+2026-11-26-11:22:13.002-05:00 [INFO]   from /work/soliscode-parent/soliscode-architecture/pom.xml
+2026-11-26-11:22:13.002-05:00 [INFO] --------------------------------[ jar ]---------------------------------
+2026-11-26-11:22:13.026-05:00 [INFO] 
+2026-11-26-11:22:13.026-05:00 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard) @ soliscode-architecture ---
+2026-11-26-11:22:13.027-05:00 [INFO] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.027-05:00 [INFO] Rule 1: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.027-05:00 [INFO] Rule 2: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.028-05:00 [INFO] Rule 3: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.028-05:00 [INFO] Rule 4: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.028-05:00 [INFO] Rule 5: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.028-05:00 [INFO] Rule 6: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.028-05:00 [INFO] Rule 7: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.028-05:00 [INFO] Rule 8: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.028-05:00 [INFO] Rule 9: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.028-05:00 [INFO] Rule 10: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.029-05:00 [INFO] Rule 11: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.029-05:00 [INFO] Rule 12: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.029-05:00 [INFO] Rule 13: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.029-05:00 [INFO] 
+2026-11-26-11:22:13.029-05:00 [INFO] --- enforcer:3.7.0:enforce (soliscode-enforcer) @ soliscode-architecture ---
+2026-11-26-11:22:13.031-05:00 [INFO] Rule 2: org.apache.maven.enforcer.rules.dependency.DependencyConvergence passed
+2026-11-26-11:22:13.033-05:00 [INFO] Rule 3: org.apache.maven.enforcer.rules.dependency.BannedDependencies passed
+2026-11-26-11:22:13.158-05:00 [INFO] Rule 4: org.codehaus.mojo.extraenforcer.dependencies.BanDuplicateClasses passed
+2026-11-26-11:22:13.158-05:00 [INFO] 
+2026-11-26-11:22:13.158-05:00 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard-checkstyle) @ soliscode-architecture ---
+2026-11-26-11:22:13.159-05:00 [INFO] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.159-05:00 [INFO] Rule 1: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.160-05:00 [INFO] Rule 2: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.160-05:00 [INFO] Rule 3: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.160-05:00 [INFO] Rule 4: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.160-05:00 [INFO] Rule 5: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.160-05:00 [INFO] Rule 6: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.160-05:00 [INFO] Rule 7: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.160-05:00 [INFO] 
+2026-11-26-11:22:13.160-05:00 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard-license) @ soliscode-architecture ---
+2026-11-26-11:22:13.161-05:00 [INFO] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.161-05:00 [INFO] Rule 1: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.161-05:00 [INFO] Rule 2: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.161-05:00 [INFO] Rule 3: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.161-05:00 [INFO] Rule 4: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.161-05:00 [INFO] Rule 5: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.161-05:00 [INFO] Rule 6: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.161-05:00 [INFO] Rule 7: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.161-05:00 [INFO] 
+2026-11-26-11:22:13.161-05:00 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard-javadoc-classpath) @ soliscode-architecture ---
+2026-11-26-11:22:13.162-05:00 [INFO] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.162-05:00 [INFO] 
+2026-11-26-11:22:13.162-05:00 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard-error-prone) @ soliscode-architecture ---
+2026-11-26-11:22:13.162-05:00 [INFO] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.163-05:00 [INFO] Rule 1: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.163-05:00 [INFO] Rule 2: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.163-05:00 [INFO] Rule 3: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.163-05:00 [INFO] Rule 4: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.163-05:00 [INFO] Rule 5: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.163-05:00 [INFO] Rule 6: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.163-05:00 [INFO] Rule 7: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.163-05:00 [INFO] 
+2026-11-26-11:22:13.163-05:00 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard-merge) @ soliscode-architecture ---
+2026-11-26-11:22:13.164-05:00 [INFO] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.164-05:00 [INFO] Rule 1: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.164-05:00 [INFO] Rule 2: org.apache.maven.enforcer.rules.property.RequireProperty passed
+2026-11-26-11:22:13.164-05:00 [INFO] 
+2026-11-26-11:22:13.164-05:00 [INFO] --- checkstyle:3.6.0:check (soliscode-checkstyle) @ soliscode-architecture ---
+2026-11-26-11:22:13.345-05:00 [WARNING] Could not transfer metadata /.meta/prefixes.txt from/to jvnet-nexus-releases (https://maven.java.net/content/repositories/releases/): (certificate_expired) PKIX path validation failed: java.security.cert.CertPathValidatorException: validity check failed
+2026-11-26-11:22:13.860-05:00 [INFO] Starting audit...
+Audit done.
+2026-11-26-11:22:13.864-05:00 [INFO] You have 0 Checkstyle violations.
+2026-11-26-11:22:13.865-05:00 [INFO] 
+2026-11-26-11:22:13.865-05:00 [INFO] --- license:2.6.0:add-third-party (soliscode-license) @ soliscode-architecture ---
+2026-11-26-11:22:14.034-05:00 [INFO] Included licenses (whitelist): [0BSD, AAL, AFL-1.1, AFL-1.2, AFL-2.0, AFL-2.1, AFL-3.0, AGPL-3.0-only, AGPL-3.0-or-later, ALGLIB-Documentation, Apache-1.1, Apache-2.0, APL-1.0, APSL-1.0, APSL-1.1, APSL-1.2, APSL-2.0, Artistic-1.0, Artistic-1.0-cl8, Artistic-1.0-Perl, Artistic-2.0, BlueOak-1.0.0, BSD-1-Clause, BSD-2-Clause, BSD-2-Clause-Patent, BSD-3-Clause, BSD-3-Clause-LBNL, BSD-3-Clause-Open-MPI, BSD-ask-to-endorse, BSL-1.0, CAL-1.0, CAL-1.0-Combined-Work-Exception, CATOSL-1.1, CDDL-1.0, CDDL-1.1, CECILL-2.1, CERN-OHL-P-2.0, CERN-OHL-S-2.0, CERN-OHL-W-2.0, CNRI-Python, CNRI-Python-GPL-Compatible, CPAL-1.0, CPL-1.0, CUA-OPL-1.0, curl, ECL-1.0, ECL-2.0, EFL-1.0, EFL-2.0, Entessa, EPL-1.0, EPL-2.0, EUDatagrid, EUPL-1.1, EUPL-1.2, Fair, Frameworx-1.0, GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, HPND, ICU, Intel, IPA, IPL-1.0, ISC, Jam, LGPL-2.0-only, LGPL-2.0-or-later, LGPL-2.1-only, LGPL-2.1-or-later, LGPL-3.0-only, LGPL-3.0-or-later, LiLiQ-P-1.1, LiLiQ-R-1.1, LiLiQ-Rplus-1.1, LPL-1.0, LPL-1.02, LPPL-1.3c, MirOS, MIT, MIT-0, MIT-Modern-Variant, Motosoto, MPL-1.0, MPL-1.1, MPL-2.0, MPL-2.0-no-copyleft-exception, MS-PL, MS-RL, MulanPSL-2.0, Multics, NASA-1.3, Naumen, NCSA, NGPL, Nokia, NPOSL-3.0, NTP, OCLC-2.0, OFL-1.1, OFL-1.1-no-RFN, OFL-1.1-RFN, OGTSL, OLDAP-2.8, OLFL-1.3, OSC-1.0, OSET-PL-2.1, OSL-1.0, OSL-2.0, OSL-2.1, OSL-3.0, PHP-3.0, PHP-3.01, PostgreSQL, Python-2.0, Python-2.0.1, QPL-1.0, RPL-1.1, RPL-1.5, RPSL-1.0, RSCPL, SimPL-2.0, SISSL, Sleepycat, SPL-1.0, UCL-1.0, Unicode-3.0, Unicode-DFS-2016, Unlicense, UPL-1.0, VSL-1.0, W3C, W3C-20150513, Watcom-1.0, WordNet, Xnet, Zlib, ZPL-2.0, ZPL-2.1]
+2026-11-26-11:22:14.035-05:00 [INFO] License: 'BSD' for 'MavenProject: com.tngtech.archunit:archunit:1.5.1 @ ' is OK since it is also licensed under 'Apache-2.0'
+2026-11-26-11:22:14.066-05:00 [INFO] Writing third-party file to /work/soliscode-parent/soliscode-architecture/target/generated-sources/license/THIRD-PARTY.txt
+2026-11-26-11:22:14.068-05:00 [INFO] 
+2026-11-26-11:22:14.068-05:00 [INFO] --- jacoco:0.8.16:prepare-agent (soliscode-prepare-agent) @ soliscode-architecture ---
+2026-11-26-11:22:14.068-05:00 [INFO] argLine set to -javaagent:/home/user/.m2/repository/org/jacoco/org.jacoco.agent/0.8.16/org.jacoco.agent-0.8.16-runtime.jar=destfile=/work/soliscode-parent/soliscode-architecture/target/jacoco.exec,output=file
+2026-11-26-11:22:14.068-05:00 [INFO] 
+2026-11-26-11:22:14.068-05:00 [INFO] --- resources:3.5.0:resources (default-resources) @ soliscode-architecture ---
+2026-11-26-11:22:14.069-05:00 [INFO] skip non existing resourceDirectory /work/soliscode-parent/soliscode-architecture/src/main/resources
+2026-11-26-11:22:14.069-05:00 [INFO] 
+2026-11-26-11:22:14.069-05:00 [INFO] --- flatten:1.8.0:flatten (flatten) @ soliscode-architecture ---
+2026-11-26-11:22:14.070-05:00 [INFO] Generating flattened POM of project com.soliscode:soliscode-architecture:jar:0.1-SNAPSHOT...
+2026-11-26-11:22:14.074-05:00 [INFO] 
+2026-11-26-11:22:14.074-05:00 [INFO] --- resources:3.5.0:copy-resources (soliscode-legal) @ soliscode-architecture ---
+2026-11-26-11:22:14.075-05:00 [INFO] Copying 2 resources from .. to target/classes/META-INF
+2026-11-26-11:22:14.075-05:00 [INFO] 
+2026-11-26-11:22:14.075-05:00 [INFO] --- compiler:3.16.0:compile (default-compile) @ soliscode-architecture ---
+2026-11-26-11:22:14.093-05:00 [INFO] Nothing to compile - all classes are up to date.
+2026-11-26-11:22:14.093-05:00 [INFO] 
+2026-11-26-11:22:14.093-05:00 [INFO] --- resources:3.5.0:testResources (default-testResources) @ soliscode-architecture ---
+2026-11-26-11:22:14.094-05:00 [INFO] skip non existing resourceDirectory /work/soliscode-parent/soliscode-architecture/src/test/resources
+2026-11-26-11:22:14.094-05:00 [INFO] 
+2026-11-26-11:22:14.094-05:00 [INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ soliscode-architecture ---
+2026-11-26-11:22:14.099-05:00 [INFO] Nothing to compile - all classes are up to date.
+2026-11-26-11:22:14.099-05:00 [INFO] 
+2026-11-26-11:22:14.099-05:00 [INFO] --- surefire:3.6.1:test (default-test) @ soliscode-architecture ---
+2026-11-26-11:22:14.105-05:00 [INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+2026-11-26-11:22:14.122-05:00 [INFO] 
+2026-11-26-11:22:14.122-05:00 [INFO] -------------------------------------------------------
+2026-11-26-11:22:14.122-05:00 [INFO]  T E S T S
+2026-11-26-11:22:14.122-05:00 [INFO] -------------------------------------------------------
+2026-11-26-11:22:14.946-05:00 [INFO] ---com.soliscode.architecture.ArchitectureRulesOwnTest - 0.400 s
+2026-11-26-11:22:14.947-05:00 [INFO]    +-- [OK] SolisCodeArchitectureTest > noPackageCycles - 0.384 s
+2026-11-26-11:22:14.947-05:00 [INFO]    +-- [OK] SolisCodeArchitectureTest > noStandardStreams - 0.004 s
+2026-11-26-11:22:14.947-05:00 [INFO]    +-- [OK] SolisCodeArchitectureTest > noJavaUtilLogging - 0 s
+2026-11-26-11:22:14.947-05:00 [INFO]    +-- [OK] SolisCodeArchitectureTest > noFieldInjection - 0.003 s
+2026-11-26-11:22:14.947-05:00 [INFO]    +-- [OK] SolisCodeArchitectureTest > noJodaTime - 0.001 s
+2026-11-26-11:22:14.948-05:00 [INFO]    +-- [OK] SolisCodeArchitectureTest > noTestCodeInMain - 0.001 s
+2026-11-26-11:22:14.948-05:00 [INFO]    +-- [OK] SolisCodeArchitectureTest > noGenericExceptions - 0.001 s
+2026-11-26-11:22:14.948-05:00 [INFO]    '-- [OK] SolisCodeArchitectureTest > noInternalUseFromOutside - 0.001 s
+2026-11-26-11:22:15.015-05:00 [INFO] ---com.soliscode.architecture.SolisCodeClassesTest - 0.061 s
+2026-11-26-11:22:15.015-05:00 [INFO]    +-- [OK] An unset property fails the import - 0.039 s
+2026-11-26-11:22:15.015-05:00 [INFO]    +-- [OK] This module's own class path holds no such configuration - 0.004 s
+2026-11-26-11:22:15.015-05:00 [INFO]    +-- [OK] The location is the directory the property names - 0.002 s
+2026-11-26-11:22:15.015-05:00 [INFO]    +-- [OK] ArchUnit and JUnit Platform configuration on the class path is found - 0.007 s
+2026-11-26-11:22:15.015-05:00 [INFO]    +-- [OK] An ArchUnit system property fails the import - 0.001 s
+2026-11-26-11:22:15.015-05:00 [INFO]    '-- [OK] A property that names no directory fails the import - 0.001 s
+2026-11-26-11:22:15.038-05:00 [INFO] ---com.soliscode.architecture.ExcludeGeneratedTest - 0.024 s
+2026-11-26-11:22:15.044-05:00 [INFO]    +--.--otherClassesAreImported(String) - 0.004 s
+2026-11-26-11:22:15.044-05:00 [INFO]    |  +-- [OK] [1] "com/soliscode/a/Codec.class" - 0.003 s
+2026-11-26-11:22:15.044-05:00 [INFO]    |  '-- [OK] [2] "com/soliscode/generatedcode/X.class" - 0.001 s
+2026-11-26-11:22:15.044-05:00 [INFO]    +--.--generatedPackagesAreLeftOut(String) - 0.002 s
+2026-11-26-11:22:15.044-05:00 [INFO]    |  +-- [OK] [1] "com/soliscode/a/sbe/generated/Codec.class" - 0 s
+2026-11-26-11:22:15.044-05:00 [INFO]    |  +-- [OK] [2] "com/soliscode/a/artiogen/Fix.class" - 0 s
+2026-11-26-11:22:15.044-05:00 [INFO]    |  +-- [OK] [3] "com/soliscode/a/jmh_generated/Bench_jmhTest.class" - 0.001 s
+2026-11-26-11:22:15.044-05:00 [INFO]    |  '-- [OK] [4] "generated/Top.class" - 0.001 s
+2026-11-26-11:22:15.044-05:00 [INFO]    '-- [OK] Without the property, the whole location is matched - 0.001 s
+2026-11-26-11:22:15.838-05:00 [INFO] ---com.soliscode.architecture.ArchitectureRulesTest - 0.798 s
+2026-11-26-11:22:15.838-05:00 [INFO]    +-- [OK] A class that keeps the general coding rules passes each of them - 0.142 s
+2026-11-26-11:22:15.838-05:00 [INFO]    +-- [OK] An internal package is used from its own tree only - 0.046 s
+2026-11-26-11:22:15.838-05:00 [INFO]    +-- [OK] Every rule fails on no classes - 0.100 s
+2026-11-26-11:22:15.838-05:00 [INFO]    +-- [OK] Main code that uses the test frameworks or a test class is reported - 0.133 s
+2026-11-26-11:22:15.838-05:00 [INFO]    +-- [OK] Two packages that use each other are a cycle - 0.033 s
+2026-11-26-11:22:15.838-05:00 [INFO]    +-- [OK] A field annotated @Inject is reported - 0.026 s
+2026-11-26-11:22:15.838-05:00 [INFO]    +-- [OK] Main code that uses the JDK alone passes the test-code rule - 0.021 s
+2026-11-26-11:22:15.838-05:00 [INFO]    +-- [OK] The tree that holds an internal package is the name before its internal part - 0.001 s
+2026-11-26-11:22:15.838-05:00 [INFO]    +-- [OK] Joda-Time is reported - 0.022 s
+2026-11-26-11:22:15.839-05:00 [INFO]    +-- [OK] A test package may use JUnit, and may not use a test class - 0.027 s
+2026-11-26-11:22:15.839-05:00 [INFO]    +-- [OK] A module with no internal package passes the internal rule - 0.025 s
+2026-11-26-11:22:15.839-05:00 [INFO]    +-- [OK] java.util.logging is reported - 0.033 s
+2026-11-26-11:22:15.839-05:00 [INFO]    +-- [OK] A generic exception thrown is reported - 0.020 s
+2026-11-26-11:22:15.839-05:00 [INFO]    +-- [OK] System.out read through a variable is reported - 0.024 s
+2026-11-26-11:22:15.839-05:00 [INFO]    +-- [OK] A stream that is passed in is no standard stream - 0.021 s
+2026-11-26-11:22:15.839-05:00 [INFO]    +-- [OK] A class with no field is checked for field injection, and passes - 0.022 s
+2026-11-26-11:22:15.839-05:00 [INFO]    +-- [OK] A class outside the SolisCode packages is in no slice - 0.072 s
+2026-11-26-11:22:15.839-05:00 [INFO]    '-- [OK] Packages that depend one way only are no cycle - 0.023 s
+2026-11-26-11:22:15.868-05:00 [INFO] 
+2026-11-26-11:22:15.868-05:00 [INFO] Results:
+2026-11-26-11:22:15.868-05:00 [INFO] 
+2026-11-26-11:22:15.869-05:00 [INFO] Tests run: 39, Failures: 0, Errors: 0, Skipped: 0
+2026-11-26-11:22:15.869-05:00 [INFO] 
+2026-11-26-11:22:15.870-05:00 [INFO] 
+2026-11-26-11:22:15.870-05:00 [INFO] --- jar:3.5.1:jar (default-jar) @ soliscode-architecture ---
+2026-11-26-11:22:15.873-05:00 [INFO] 
+2026-11-26-11:22:15.873-05:00 [INFO] --- failsafe:3.6.1:integration-test (soliscode-integration-test) @ soliscode-architecture ---
+2026-11-26-11:22:15.897-05:00 [INFO] 
+2026-11-26-11:22:15.897-05:00 [INFO] --- javadoc:3.12.0:javadoc-no-fork (soliscode-javadoc) @ soliscode-architecture ---
+2026-11-26-11:22:15.940-05:00 [INFO] 
+2026-11-26-11:22:15.941-05:00 [INFO] --- jacoco:0.8.16:report (soliscode-architecture-coverage-report) @ soliscode-architecture ---
+2026-11-26-11:22:15.942-05:00 [INFO] Loading execution data file /work/soliscode-parent/soliscode-architecture/target/jacoco.exec
+2026-11-26-11:22:15.971-05:00 [INFO] Analyzed bundle 'SolisCode Architecture' with 8 classes
+2026-11-26-11:22:15.989-05:00 [INFO] 
+2026-11-26-11:22:15.989-05:00 [INFO] --- jacoco:0.8.16:check (soliscode-architecture-coverage-check) @ soliscode-architecture ---
+2026-11-26-11:22:15.991-05:00 [INFO] Loading execution data file /work/soliscode-parent/soliscode-architecture/target/jacoco.exec
+2026-11-26-11:22:15.997-05:00 [INFO] Analyzed bundle 'soliscode-architecture' with 8 classes
+2026-11-26-11:22:15.997-05:00 [INFO] All coverage checks have been met.
+2026-11-26-11:22:15.997-05:00 [INFO] 
+2026-11-26-11:22:15.997-05:00 [INFO] --- failsafe:3.6.1:verify (soliscode-integration-test) @ soliscode-architecture ---
+2026-11-26-11:22:15.998-05:00 [INFO] No tests to run.
+2026-11-26-11:22:15.998-05:00 [INFO] ------------------------------------------------------------------------
+2026-11-26-11:22:15.998-05:00 [INFO] Reactor Summary for SolisCode Build Tools 0.1-SNAPSHOT:
+2026-11-26-11:22:15.998-05:00 [INFO] 
+2026-11-26-11:22:15.998-05:00 [INFO] SolisCode Build Tools .............................. SUCCESS [  1.003 s]
+2026-11-26-11:22:15.998-05:00 [INFO] SolisCode Architecture ............................. SUCCESS [  2.996 s]
+2026-11-26-11:22:15.998-05:00 [INFO] ------------------------------------------------------------------------
+2026-11-26-11:22:15.998-05:00 [INFO] BUILD SUCCESS
+2026-11-26-11:22:15.998-05:00 [INFO] ------------------------------------------------------------------------
+2026-11-26-11:22:15.998-05:00 [INFO] Total time:  4.111 s
+2026-11-26-11:22:15.998-05:00 [INFO] Finished at: 2026-11-26T11:22:15-05:00
+2026-11-26-11:22:15.998-05:00 [INFO] ------------------------------------------------------------------------

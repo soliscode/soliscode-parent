@@ -19,6 +19,7 @@ The coverage gate checks the data that JaCoCo's agent writes while the tests run
 | Don't | What goes wrong |
 |-------|-----------------|
 | `-DskipTests` or `-Djacoco.skip=true` in a [full verify](09-glossary.md#verify) | No tests run, or they run without the agent. The coverage check has no data, and passes. **Since 0.1.9:** `-DskipTests` also skips the [architecture gate](03-gates/architecture.md). **Since 0.1.15:** Claude asks before `-Dmaven.test.skip.exec=true` in a full verify too, which skips the tests as `-DskipTests` does. |
+| `-DskipITs` in a full verify, or `-P '!soliscode-integration-test'` | **From the next release:** your [integration tests](04-everyday-work.md#integration-tests) don't run. Binding the parent's execution to `none` in a module that runs Failsafe itself is allowed while you move |
 | `-Djacoco.check.skip=true` in a full verify | Skips the coverage check itself. It is there only for a build that runs no tests. |
 | `-Dmaven.test.skip=true` | The tests aren't even compiled, so a broken test goes unnoticed, and coverage has no data. **Since 0.1.9:** it also skips the architecture gate. |
 | `-Dmaven.test.failure.ignore=true` | A failing test no longer fails the build. |
@@ -55,6 +56,8 @@ or keep the agent explicitly with `@{argLine}`:
 ## Don't turn a gate off
 
 Checkstyle, ErrorProne and NullAway, the coverage check, the licence gate and, **since 0.1.9**, the architecture gate (switched on by `src/main/java`) each run in a Maven profile that the parent switches on when your module has the files it checks (`src/main/java`, `src/test/java`, `.errorprone`, and, **since 0.1.11**, `.performance`). Switching that profile off on the command line turns the gate off, and nothing in the parent can stop it. The enforcer and Javadoc run in every build, with no profile to switch off.
+
+**From the next release:** except under `-P soliscode-iterate`, the quick build, which leaves Javadoc and the enforcer's other rules to the merge build and can install nothing ([Lighter builds](04-everyday-work.md#lighter-builds)). A green quick build is not a green build in the sense of this page.
 
 | Don't | What it turns off |
 |-------|-------------------|

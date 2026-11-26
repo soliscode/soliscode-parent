@@ -10,7 +10,9 @@ Run each from your library's root.
 
 | Command | What it does |
 |---------|--------------|
-| `mvn -B verify` | The whole build, with every [gate](09-glossary.md#gate). Run it before you commit. |
+| `mvn -B verify` | The whole build, with every [gate](09-glossary.md#gate) (the performance gate has its own command). Run it before you commit. **From the next release:** the full suite, the [category](09-glossary.md#category) a release runs; before a merge, the merge build below is enough |
+| `mvn -B -P soliscode-iterate verify` | **From the next release:** a quick build while you code: Checkstyle, ErrorProne and NullAway, and your unit tests ([Lighter builds](#lighter-builds)) |
+| `mvn -B -P soliscode-merge verify` | **From the next release:** what a branch must pass before you merge it: every gate, and the untagged integration tests |
 | `mvn -B -Dtest='GreeterTest#greetReturnsGreeting' test` | One test class, or one test method, and nothing after the tests |
 | `mvn -B site` | The site: Javadoc and the reports |
 | `mvn -B -P dependency-check -DskipTests verify` | The vulnerability check, on request |
@@ -38,6 +40,52 @@ mvn -B verify
 ```
 
 This is the [verify](09-glossary.md#verify) that counts. A build that stops earlier, at `test` or `compile`, skips the Javadoc gate and the coverage check, the last two above. **Since 0.1.9:** it also skips the [architecture gate](03-gates/architecture.md), which runs at `prepare-package`. [Getting started](02-getting-started.md#the-first-build) shows the whole output, and what each gate's line means.
+
+### Lighter builds
+
+**From the next release:** the parent has two lighter builds, each a [category](09-glossary.md#category) of checks. Use them in place of a skip switch or a profile turned off.
+
+| Build | When | What runs |
+|-------|------|-----------|
+| `mvn -B -P soliscode-iterate verify` | After each change, while you code | The [enforcer](03-gates/enforcer.md)'s Java and Maven checks, [Checkstyle](03-gates/checkstyle.md), [ErrorProne and NullAway](03-gates/errorprone-nullaway.md), your unit tests, and the [gate guard](09-glossary.md#gate-guard) of those |
+| `mvn -B -P soliscode-merge verify` | Before you merge a branch | Every gate, and the untagged [integration tests](#integration-tests) |
+| `mvn -B verify` | Before a release | Every gate, and every integration test but those tagged `on-demand`; then the performance gate, on its own command, if your library has it |
+
+A green quick build is not a green build for a merge: only the merge build, or the full one, is.
+
+Here is the quick build of a module whose code would fail the Javadoc, coverage, licence, architecture and enforcer gates, with an integration test that fails (the `category-iterate` [child project](09-glossary.md#child-project), built on `main` before the next release). Only the checks the quick build keeps run, and it passes:
+
+```
+[INFO] --- enforcer:3.7.0:enforce (soliscode-guard-checkstyle) @ category-iterate ---
+…
+[INFO] --- enforcer:3.7.0:enforce (soliscode-guard-error-prone) @ category-iterate ---
+…
+[INFO] --- enforcer:3.7.0:enforce (soliscode-guard-iterate) @ category-iterate ---
+…
+[INFO] --- enforcer:3.7.0:enforce (soliscode-enforcer-iterate) @ category-iterate ---
+…
+[INFO] --- checkstyle:3.6.0:check (soliscode-checkstyle) @ category-iterate ---
+…
+[INFO] --- compiler:3.16.0:compile (default-compile) @ category-iterate ---
+…
+[INFO] --- surefire:3.6.1:test (default-test) @ category-iterate ---
+…
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+…
+[INFO] --- jar:3.5.1:jar (default-jar) @ category-iterate ---
+…
+[INFO] BUILD SUCCESS
+```
+
+A lighter build never installs or deploys anything. `mvn -B -P soliscode-iterate install` fails, and puts nothing in your local Maven repository:
+
+```
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-category) on project category-iterate: 
+[ERROR] Rule 0: org.apache.maven.enforcer.rules.AlwaysFail failed with message:
+[ERROR] This build ran the iteration category (-P soliscode-iterate). A build that is installed or deployed runs the full suite: run it without the profile (docs/design/reference/categories.md in soliscode-parent, section 2).
+```
+
+So a release, which installs, always runs the full suite, and the performance gate's release check refuses both profiles too. [categories.md](../design/reference/categories.md) has the detail.
 
 ### One test
 
@@ -207,7 +255,7 @@ You can't use a third-party library until a release of the parent manages it. Do
 
 ## Tests
 
-- **Test classes end in `Test`.** Surefire runs only the classes named `*Test`, and no others. A class named `GreeterTests` or `GreeterSpec` never runs.
+- **Unit test classes end in `Test`.** Surefire runs only the classes named `*Test`, and no others (from the next release, integration tests end in `IT`: [below](#integration-tests)). A class named `GreeterTests` or `GreeterSpec` never runs.
 - **A helper class does not end in `Test`.** Surefire would try to run it.
 - **An abstract base class of tests starts with `Abstract`**, as in `AbstractGreeterTest`. JUnit runs no abstract class; the prefix tells a reader it is a base.
 - **Test method names are plain camelCase**, with no underscores. Put the readable sentence in `@DisplayName`. [Checkstyle](03-gates/checkstyle.md) fails a name such as `greet_name_returnsGreeting`.
@@ -219,6 +267,86 @@ void greetReturnsGreeting() {
     assertThat(new Greeter().greet("Ada")).isEqualTo("Hello, Ada");
 }
 ```
+
+### Integration tests
+
+**From the next release:** the parent runs your integration tests too. Name the class `*IT`, in `src/test/java`; Failsafe runs it after the unit tests. A JUnit tag on the class or the method says when it runs:
+
+| Tag | Quick build (`-P soliscode-iterate`) | Before a merge (`-P soliscode-merge`) | Before a release (`mvn -B verify`) | With `-P soliscode-on-demand` |
+|-----|:---:|:---:|:---:|:---:|
+| none | | yes | yes | yes |
+| `@Tag("release")`, a slow test | | | yes | yes |
+| `@Tag("on-demand")`, such as a soak test | | | | yes |
+
+A tag on a unit test (`*Test`) changes nothing: unit tests run in every build. To run the on-demand ones, `mvn -B -P soliscode-on-demand verify`.
+
+```bash
+mvn -B -P soliscode-merge verify
+```
+
+```
+…
+[INFO] --- failsafe:3.6.1:integration-test (soliscode-integration-test) @ integration-test-categories ---
+[INFO] Using configured provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+…
+[INFO] ---com.soliscode.it.UntaggedIT - 0.017 s
+[INFO]    '-- [OK] writesItsMarker - 0.011 s
+…
+```
+
+That is the merge build of the `integration-test-categories` child project, which has one test of each kind: only the untagged one ran.
+
+- **They do not count for [coverage](03-gates/coverage.md).** Your unit tests must cover your code.
+- **JVM options for them** go in the `soliscode.failsafe.argLine` property:
+
+  ```xml
+  <properties>
+    <soliscode.failsafe.argLine>-Xmx512m --add-opens java.base/java.lang=ALL-UNNAMED</soliscode.failsafe.argLine>
+  </properties>
+  ```
+
+  Never `@{argLine}`, `${argLine}` or JaCoCo's agent in Failsafe's configuration: they would count the integration tests for coverage, and the [gate guard](09-glossary.md#gate-guard) fails the build.
+- **If you already run Failsafe yourself**, your executions run beside the parent's, so each test runs twice. Remove yours, or bind the parent's execution to `none` in that module while you move:
+
+  ```xml
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-integration-test</id>
+            <phase>none</phase>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+  ```
+
+### Timing your build
+
+**From the next release:** the shared Claude Code plugin's `maven_timings.py` reports how long each gate took. Run your build through it:
+
+```bash
+python3 -I ~/.claude/plugins/cache/soliscode-0-1-N/soliscode/0.1.N/scripts/maven_timings.py run -- mvn -B -P soliscode-merge verify
+```
+
+`0.1.N` is your parent's release, the plugin's pin; on `0.1-SNAPSHOT` the plugin is under `soliscode-main/soliscode/<commit>/` instead. The tool adds two properties to the build that put a timestamp on each line of its log, prints the build's output as it runs, and at the end prints a table of each gate's time and each module's, and writes it to a temporary file it names. Or ask Claude to time your verify.
+
+If your library's own script runs the build (a `scripts/verify.sh`, say), put the two properties in `.mvn/maven.config` instead, one per line, and run the tool's `report` on the log the script writes, with the category, `pre-merge` or `pre-release`:
+
+```text
+-Dorg.slf4j.simpleLogger.showDateTime=true
+-Dorg.slf4j.simpleLogger.dateTimeFormat=yyyy-MM-dd-HH:mm:ss.SSSXXX
+```
+
+```bash
+python3 -I ~/.claude/plugins/cache/soliscode-0-1-N/soliscode/0.1.N/scripts/maven_timings.py report <log file> --category pre-merge
+```
+
+[categories.md](../design/reference/categories.md#5-the-timing-report) has the detail.
 
 ### Extra JVM flags for your tests
 

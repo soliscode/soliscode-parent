@@ -157,6 +157,23 @@ See [The enforcer](03-gates/enforcer.md).
 
 **Since 0.1.6:** for a repeated setting, remove the second element. If `combine.children="append"` is on `<configuration>`, remove it, or put it on the list you add to (`<compilerArgs combine.children="append">`).
 
+## Failsafe's argLine counts integration tests for coverage
+
+**From the next release:** the [gate guard](09-glossary.md#gate-guard) fails the build at `validate`. From the `guard-coverage-failsafe-argline-finding` [child project](09-glossary.md#child-project), built on `main` before the next release:
+
+```
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-guard-coverage) on project guard-coverage-failsafe-argline-finding: 
+[ERROR] Rule 12: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
+[ERROR] The coverage gate was changed by this project's Failsafe configuration: its argLine is missing or empty (Failsafe then takes ${argLine}), or holds @{argLine}, ${argLine} or JaCoCo's agent, which would count the integration tests for coverage. Put the integration tests' JVM options in the property soliscode.failsafe.argLine, without JaCoCo's agent (docs/design/reference/categories.md in soliscode-parent, section 3).
+…
+```
+
+**Cause.** Your POM gives Failsafe an `argLine` with `@{argLine}` or `${argLine}`, or JaCoCo's agent: integration tests would then count for coverage. **Fix.** Remove Failsafe's `argLine` and put the options in the `soliscode.failsafe.argLine` property ([Integration tests](04-everyday-work.md#integration-tests)).
+
+## This build ran the iteration category (or the pre-merge category)
+
+**From the next release:** `mvn -B -P soliscode-iterate install` (or `-P soliscode-merge`, or `deploy`) fails at `install`, and installs nothing: a lighter build can't stand in for the full one ([Lighter builds](04-everyday-work.md#lighter-builds)). **Fix.** Install without the profile, `mvn -B install`.
+
 ## A Checkstyle finding
 
 ```

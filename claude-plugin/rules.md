@@ -27,6 +27,17 @@ Every task's design is reviewed before it is built, and every branch before "com
 - To spend fewer tokens: the first round gets a tight brief, later rounds resume the same reviewer on what changed since, and a documentation-only fix waits for the next round.
 - Run the stand-ins at effort high, not max: max-effort rounds use the usage limits too fast.
 
+## The categories of a build
+
+Since soliscode-parent #43, a build has three categories, each run through `mvn verify` (soliscode-parent's docs/design/reference/categories.md):
+- **While coding, after each change:** the iteration category, `mvn -P soliscode-iterate verify` (or the project's own command for it). It runs Checkstyle, ErrorProne and NullAway and the unit tests, and installs nothing.
+- **Before "commit and merge":** the pre-merge category, `mvn -P soliscode-merge verify` (or the project's recorded verify, which the project's `CLAUDE.md` names). Every gate, and the integration tests not tagged `release`.
+- **Before a release:** the pre-release category, the full suite, a plain `mvn verify`, and the performance gate as below. Every gate, and every integration test but those tagged `on-demand`, which run only when the user asks (`-P soliscode-on-demand`).
+
+A lighter category is never offered as a merge's or a release's evidence. Integration tests are classes named `*IT`; a JUnit tag says when one runs (untagged, `@Tag("release")`, `@Tag("on-demand")`).
+
+**The timing report.** Where the project's merge or release verify writes a timestamp on each line of its log (the two lines in `.mvn/maven.config` that soliscode-parent's `build-and-test.md`, "What a child adds", names), run `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/maven_timings.py" report <that run's own log> --category <pre-merge or pre-release>` after it, show the report, and post it to the task's issue (`glab issue note N`). Where the log has no timestamps yet, say so in the report to the user, and post nothing.
+
 ## Performance tests
 
 The performance gate (`mvn soliscode-performance:run`), in a project that has it, runs before a release, not before a merge (the user's decision D-23 on soliscode-parent#33):

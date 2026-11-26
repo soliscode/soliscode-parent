@@ -15,7 +15,9 @@ That is the whole build, with every gate. The jar is in `target/`<!-- GUIDANCE: 
 | Command | What it does |
 |---|---|
 | `scripts/verify.sh` | The full build from clean, recorded. A release needs a green record for the tree it releases. Run it before you say a change is done |
-| `mvn -B verify` | The same build, not recorded |
+| `mvn -B verify` | The same build, not recorded: the full suite, every gate, the pre-release category |
+| `mvn -B -P soliscode-merge verify` | The pre-merge category: every gate, and the integration tests not tagged `release` |
+| `mvn -B -P soliscode-iterate verify` | The iteration category, after each change: Checkstyle, ErrorProne and NullAway, the unit tests. It installs nothing |
 | `mvn -B clean` | Removes `target/` |
 | `mvn -B validate` | The gates that run before compiling: the enforcer, Checkstyle and the licence check. In a library with several modules, use `mvn -B compile` |
 | `mvn -B site` | The site, with the Javadoc in `target/site/en/apidocs/` and the reports |

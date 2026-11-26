@@ -81,15 +81,20 @@ record="$(records_dir)/verified/$tree"
 [[ -f "$record" ]] || die "no green full verify on record for HEAD's tree $tree. Run scripts/verify.sh on main first."
 # Added in #40: a scoped run, which ran no Maven, is enough to merge but not to release (records.sh, record_is_full).
 record_is_full "$record" || die "the verify on record for HEAD's tree $tree is a scoped one, which ran no Maven; a release needs the full verify. Run scripts/verify.sh --release on main first."
+# Added in #43: the pre-release category's record, scripts/verify.sh --release, not a merge's (a record from before
+# #43 has no category, and counts as a merge's) (docs/design/reference/categories.md, section 4).
+grep -qx 'category=release' "$record" || die "the verify on record for HEAD's tree $tree is a merge's (the pre-merge category); a release needs the pre-release one. Run scripts/verify.sh --release on main first."
 projects=$(sed -n 's/^projects=//p' "$record")
 recorded=$(sed -n 's/^performance=//p' "$record")   # since #33: ran, not-needed or left-out
 # Added in #33: the performance gate's own child projects, which a merge's verify leaves out, run in the release's
 # verify and in its build below when the performance gate's code changed since the last tag (performance_needed)
 # (docs/design/performance/design.md, section 12.8).
-profile=()
+# Since #43 the full suite runs every child project, and -P it-no-performance leaves the performance-* ones out where
+# they are not needed; the lighter categories are turned off, whatever the Maven settings turn on.
+profile=(-P 'it-no-performance,!soliscode-merge,!soliscode-iterate')
 if since=$(performance_needed "$tree"); then
     [[ "$recorded" == "ran" ]] || die "the performance gate's code changed since $since, and the verify on record for tree $tree did not run the performance-* child projects (${recorded:-no entry}). Run scripts/verify.sh --release on main first."
-    profile=(-P it-performance)
+    profile=(-P '!soliscode-merge,!soliscode-iterate')
 fi
 commit=$(git rev-parse HEAD)
 short=$(git rev-parse --short HEAD)
