@@ -214,16 +214,16 @@ The settings it needs were set once, with the owner's approval: CI on, Pages rea
 
 ## Installing a release on another machine
 
-A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit a613d8c` for 0.1.17):
+A release is installed only in the local Maven repository of the machine where it was made: nothing is deployed. Since 0.1.8 its tag is on GitLab; the tags of 0.1.7 and earlier stay local. To install an existing release on another machine, build it there from the commit it was made from. That commit is in its `RELEASES.md` entry (`Commit 28a9b87` for 0.1.18):
 
 ```bash
 git clone git@gitlab.com:soliscode/soliscode-parent.git
 cd soliscode-parent
-git checkout a613d8c
-mvn -B -Drevision=0.1.17 clean install
+git checkout 28a9b87
+mvn -B -Drevision=0.1.18 clean install
 ```
 
-The repository is public: over SSH, as above, you need a GitLab key; `git clone https://gitlab.com/soliscode/soliscode-parent.git` needs no login. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent`, `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin` at `0.1.13`. Don't run `release.sh` for it: that makes a new release, `0.1.13`.
+The repository is public: over SSH, as above, you need a GitLab key; `git clone https://gitlab.com/soliscode/soliscode-parent.git` needs no login. This is the build `release.sh` runs, and takes a few minutes: it tests the child projects again, then installs `soliscode-parent`, `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin` at `0.1.18`. Don't run `release.sh` for it: that makes a new release, `0.1.19`.
 
 ## Changing a version
 

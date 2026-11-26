@@ -118,7 +118,7 @@ Other generated code, such as message codecs that a plugin like build-helper add
 
 ## A module named in its jar's manifest
 
-**From the next release:** a module with no `module-info.java` is documented on the class path, even if its jar names a module with `Automatic-Module-Name`. A library on 0.1.17 or earlier that adds the manifest entry can fail the gate on `{@inheritDoc}`.
+**Since 0.1.18:** a module with no `module-info.java` is documented on the class path, even if its jar names a module with `Automatic-Module-Name`. A library on 0.1.17 or earlier that adds the manifest entry can fail the gate on `{@inheritDoc}`.
 
 A library can give its module a name before it writes a `module-info.java`, by adding an `Automatic-Module-Name` to its jar's manifest, in the module's `<build><plugins>`:
 
@@ -153,9 +153,9 @@ The Javadoc plugin reads that name from the jar the build has just made, and on 
 
 javadoc repeats each warning, so a large count can come from a few methods: here, eleven from three.
 
-From the next release, these warnings go away, in the build and in your site's Javadoc, the published one included: you add nothing. A module with a `module-info.java` is still documented as a module by the gate and in its own site report (on 0.1.17, such a module fails Checkstyle first: see [module-info.java](checkstyle.md#module-infojava)). The published Javadoc, which covers the whole library, documents every module on the class path, with no module pages. Every other check is the same: a missing comment in a module documented on the class path still fails the build (the `javadoc-automatic-module-finding` project).
+Since 0.1.18, these warnings go away, in the build and in your site's Javadoc, the published one included: you add nothing. A module with a `module-info.java` is still documented as a module by the gate and in its own site report (on 0.1.17, such a module fails Checkstyle first: see [module-info.java](checkstyle.md#module-infojava)). The published Javadoc, which covers the whole library, documents every module on the class path, with no module pages. Every other check is the same: a missing comment in a module documented on the class path still fails the build (the `javadoc-automatic-module-finding` project).
 
-On 0.1.17 and earlier, leave `Automatic-Module-Name` out of the jar's manifest until you move to the next release: without it the module is documented on the class path, and the same comments pass. Don't set the Javadoc plugin's `legacyMode` yourself: it is a setting of a gate's plugin ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)), and the parent sets it from the next release. From then, the [gate guard](../09-glossary.md#gate-guard) fails a build that sets its own in the gate's execution.
+On 0.1.17 and earlier, leave `Automatic-Module-Name` out of the jar's manifest until you move to 0.1.18: without it the module is documented on the class path, and the same comments pass. Don't set the Javadoc plugin's `legacyMode` yourself: it is a setting of a gate's plugin ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)), and the parent sets it since 0.1.18. Since then, the [gate guard](../09-glossary.md#gate-guard) fails a build that sets its own in the gate's execution.
 
 ## What you cannot switch off
 

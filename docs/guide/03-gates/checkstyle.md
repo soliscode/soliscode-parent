@@ -6,7 +6,7 @@ This page helps you fix a build that failed on Checkstyle: code style and naming
 
 Checkstyle 13.4.2 reads every `.java` file in `src/main/java` and `src/test/java` against one set of rules, `soliscode/checkstyle.xml`, which comes from [soliscode-build-tools](../09-glossary.md#build-tools). Every rule is an error. The same rules apply to every SolisCode library, so code reads the same in each of them.
 
-**From the next release:** Checkstyle leaves out `module-info.java` ([below](#module-infojava)).
+**Since 0.1.18:** Checkstyle leaves out `module-info.java` ([below](#module-infojava)).
 
 It runs at `validate`, before anything compiles, in each module that has `src/main/java` or `src/test/java`.
 
@@ -215,7 +215,7 @@ A library with another holder puts its own year, holder and licence in it. The s
 
 ## module-info.java
 
-**From the next release:** Checkstyle leaves `module-info.java` out of every rule, the copyright header included, because its parser cannot read a module declaration. Every other file in the module is checked as before. Give `module-info.java` the same header anyway: it is part of your code, and the licence applies to it.
+**Since 0.1.18:** Checkstyle leaves `module-info.java` out of every rule, the copyright header included, because its parser cannot read a module declaration. Every other file in the module is checked as before. Give `module-info.java` the same header anyway: it is part of your code, and the licence applies to it.
 
 On 0.1.17 and earlier, a module with a `module-info.java` fails Checkstyle, whatever the file holds. It is not a finding with a rule's name but a parse error that names the file. From the `circles` module of the `javadoc-automatic-module` [child project](../09-glossary.md#child-project), built before the change:
 
@@ -223,7 +223,7 @@ On 0.1.17 and earlier, a module with a `module-info.java` fails Checkstyle, what
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check (soliscode-checkstyle) on project javadoc-automatic-module-circles: Failed during checkstyle configuration: Exception was thrown while processing …/circles/src/main/java/module-info.java: IllegalStateException occurred while parsing file …/circles/src/main/java/module-info.java. 7:0: no viable alternative at input 'module': NoViableAltException -> [Help 1]
 ```
 
-On those releases there is no way round it: an `excludes` of your own is refused by the [gate guard](../09-glossary.md#gate-guard), and `-Dcheckstyle.skip=true` changes nothing. Keep the module without a `module-info.java` until you move to the next release.
+On those releases there is no way round it: an `excludes` of your own is refused by the [gate guard](../09-glossary.md#gate-guard), and `-Dcheckstyle.skip=true` changes nothing. Keep the module without a `module-info.java` until you move to 0.1.18.
 
 ## How to fix the usual cases
 
