@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A child that inherits the parent and adds only what every child adds: jacoco.minimum.coverage here, and the
+     .errorprone file and .mvn/jvm.config beside this POM. One test dependency names a version range, so its build
+     fails on banDynamicVersions (#39). -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>enforcer-dynamic-version-finding</artifactId>
+  <version>1</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <!-- The enforcer's own switches, which the parent fixes: the gate still fails the build -->
+    <enforcer.skip>true</enforcer.skip>
+    <enforcer.fail>false</enforcer.fail>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apiguardian</groupId>
+      <artifactId>apiguardian-api</artifactId>
+      <version>[1.1,2)</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

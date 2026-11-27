@@ -44,7 +44,7 @@ mvn -B package site                     # this project's site; package first, si
 
 **Never run two Maven builds at once.** They share `target/` and the local repository, and each spoils the other.
 
-**`mvn -B install` changes other projects.** Every library on your machine that names the [snapshot](09-glossary.md#snapshot), `0.1-SNAPSHOT`, as its parent builds with what you just installed. A library on a [release](09-glossary.md#release) (`0.1.N`) is not affected. Install only when you mean a library to try your working copy.
+**`mvn -B install` changes other projects.** Every library on your machine that names the [snapshot](09-glossary.md#snapshot), `0.1-SNAPSHOT`, as its parent builds with what you just installed. A library on a [release](09-glossary.md#release) (`0.1.N`) is not affected. Install only when you mean a library to try your working copy. **From the next release:** a library that depends on a released soliscode-test fails the enforcer's Rule 5 on the snapshot; [build-and-test.md](../design/reference/build-and-test.md#the-enforcers-dependency-rules) shows how to try it in a local repository of its own.
 
 A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git/soliscode/verify.log`; it took about four minutes on the machine it ran on):
 

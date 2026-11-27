@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A child that lets JUnit 4 back in: an include of junit:junit added to the parent's ban of it, the third of the
+     five bannedDependencies #39 added. It gives the parent's twelve rules in their order, so that only that include
+     differs from the parent's configuration; the gate guard refuses it before the gate runs. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>guard-enforcer-banned-include-finding</artifactId>
+  <version>1</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- banned, and let through by the include, were the guard not to refuse it -->
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <version>4.13.2</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-enforcer</id>
+            <configuration>
+              <rules>
+                <!-- the parent's rules in its order, each empty element merged with the parent's, so that the
+                     one value changed below is the only difference -->
+                <requireJavaVersion/>
+                <requireMavenVersion/>
+                <dependencyConvergence/>
+                <bannedDependencies/>
+                <banDuplicateClasses/>
+                <requireUpperBoundDeps/>
+                <banDynamicVersions/>
+                <bannedDependencies/>
+                <bannedDependencies/>
+                <bannedDependencies>
+                  <includes>
+                    <include>junit:junit</include>
+                  </includes>
+                </bannedDependencies>
+                <bannedDependencies/>
+                <bannedDependencies/>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

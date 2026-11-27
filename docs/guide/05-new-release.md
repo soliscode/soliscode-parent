@@ -129,6 +129,11 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 1. Run `mvn -B verify` on the new release. Each finding is a `[NullAway]` line at `compile`.
 2. Fix each: return a value, or annotate the type argument or the array's element type (`Function<String, @Nullable String>`, `@Nullable Object[]`), then check the value where it is used. [How to fix the usual cases](03-gates/errorprone-nullaway.md#how-to-fix-the-usual-cases) has each message.
 
+**From the next release:** the enforcer refuses a version older than a dependency needs, a version range, and a list of banned artifacts ([The enforcer](03-gates/enforcer.md#a-banned-artifact)). The SolisCode libraries pass as they are.
+1. Move `<parent>` before, or together with, the version of any SolisCode library you depend on, never after it. A library built on a newer parent than yours fails Rule 5 ([A dependency older than another one needs](03-gates/enforcer.md#a-dependency-older-than-another-one-needs)).
+2. Run `mvn -B verify` on the new release. A failure is `Rule 5` to `Rule 11` under `(soliscode-enforcer)`.
+3. Fix each as its section on [The enforcer](03-gates/enforcer.md) says.
+
 ## A release, not 0.1-SNAPSHOT
 
 Use a release, such as `0.1.18`, in your `<parent>`.

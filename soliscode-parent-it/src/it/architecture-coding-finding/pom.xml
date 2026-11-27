@@ -3,7 +3,8 @@
 <!-- Added in #17: a child with one finding of each of the five general coding rules, and a class named as the
      rules jar's SolisCodeArchitectureTest, which would shadow it if the module's classes were on the gate's
      class path. It sets, as properties, the switches the gate's execution fixes; the gate still fails it, on the
-     five rules (build-and-test.md, "Architecture"). -->
+     five rules (build-and-test.md, "Architecture"). Changed in #39: Joda-Time's LocalDate is a stand-in in its own
+     sources, since the enforcer now bans the joda-time artifact and would fail the build before the gate ran. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -40,11 +41,6 @@
       <artifactId>jakarta.inject-api</artifactId>
       <version>2.0.1</version>
       <!-- not managed by the parent, so the child names its version -->
-    </dependency>
-    <dependency>
-      <groupId>joda-time</groupId>
-      <artifactId>joda-time</artifactId>
-      <version>2.15.1</version>
     </dependency>
   </dependencies>
 </project>

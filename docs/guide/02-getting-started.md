@@ -318,7 +318,7 @@ What each part tells you:
 
 | Line | Gate | It means |
 |------|------|----------|
-| `Rule 0` to `Rule 4 … passed` | [The enforcer](03-gates/enforcer.md) | Your JDK, Maven and dependencies are as the parent requires |
+| `Rule 0` to `Rule 4 … passed` (**From the next release:** to `Rule 11`) | [The enforcer](03-gates/enforcer.md) | Your JDK, Maven and dependencies are as the parent requires |
 | `RequireProperty passed` | [Coverage](03-gates/coverage.md), and, since 0.1.4, the gate guard | Under `soliscode-coverage-minimum` (`enforce-coverage-minimum` here): `jacoco.minimum.coverage` is set. Under `soliscode-guard…`: your POM leaves the gates as the parent set them |
 | `You have 0 Checkstyle violations.` | [Checkstyle](03-gates/checkstyle.md) | Main and test code follow the style |
 | `Writing third-party file` | [Licences](03-gates/licences.md) | Every dependency's licence is allowed. The file lists each one and its licence |

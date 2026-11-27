@@ -653,8 +653,8 @@
                 </requireProperty>
                 <requireProperty>
                   <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-enforcer).configuration</property>
-                  <regex><![CDATA[(?s)(?=.*<skip>false</skip>)(?=.*<fail>true</fail>)(?=.*<rulesToSkip combine.self="override"\s*/>)(?=.*<rulesToExecute combine.self="override"\s*/>)(?=.*<commandLineRules combine.self="override"\s*/>)(?=.*<rules>\s*<requireJavaVersion>\s*<version>\[25,\)</version>\s*</requireJavaVersion>\s*<requireMavenVersion>\s*<version>\[3\.9,\)</version>\s*</requireMavenVersion>\s*<dependencyConvergence\s*/>\s*<bannedDependencies>\s*<excludes>\s*<exclude>\*:\*:\*:\*:system</exclude>\s*</excludes>\s*<message>[^<]*</message>\s*</bannedDependencies>\s*<banDuplicateClasses>\s*<findAllDuplicates>true</findAllDuplicates>\s*<ignoreClasses>\s*<ignoreClass>module-info</ignoreClass>\s*<ignoreClass>META-INF\.versions\.\*</ignoreClass>\s*</ignoreClasses>\s*</banDuplicateClasses>\s*</rules>).*]]></regex>
-                  <regexMessage><![CDATA[The enforcer gate's execution soliscode-enforcer was changed by this project's configuration of maven-enforcer-plugin: soliscode-parent fixes skip, fail, the rule lists and its five rules there, and refuses a rule of this project's own in that execution or a change to one of the parent's. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                  <regex><![CDATA[(?s)(?=.*<skip>false</skip>)(?=.*<fail>true</fail>)(?=.*<rulesToSkip combine.self="override"\s*/>)(?=.*<rulesToExecute combine.self="override"\s*/>)(?=.*<commandLineRules combine.self="override"\s*/>)(?=.*<rules>\s*<requireJavaVersion>\s*<version>\[25,\)</version>\s*</requireJavaVersion>\s*<requireMavenVersion>\s*<version>\[3\.9,\)</version>\s*</requireMavenVersion>\s*<dependencyConvergence\s*/>\s*<bannedDependencies>\s*<excludes>\s*<exclude>\*:\*:\*:\*:system</exclude>\s*</excludes>\s*<message>[^<]*</message>\s*</bannedDependencies>\s*<banDuplicateClasses>\s*<findAllDuplicates>true</findAllDuplicates>\s*<ignoreClasses>\s*<ignoreClass>module-info</ignoreClass>\s*<ignoreClass>META-INF\.versions\.\*</ignoreClass>\s*</ignoreClasses>\s*</banDuplicateClasses>\s*<requireUpperBoundDeps>\s*<excludedScopes/>\s*</requireUpperBoundDeps>\s*<banDynamicVersions>\s*<allowSnapshots>true</allowSnapshots>\s*<allowRangesWithIdenticalBounds>true</allowRangesWithIdenticalBounds>\s*</banDynamicVersions>\s*<bannedDependencies>\s*<excludes>\s*<exclude>commons-logging:commons-logging</exclude>\s*</excludes>\s*<message>[^<]*</message>\s*</bannedDependencies>\s*<bannedDependencies>\s*<excludes>\s*<exclude>log4j:log4j</exclude>\s*</excludes>\s*<message>[^<]*</message>\s*</bannedDependencies>\s*<bannedDependencies>\s*<excludes>\s*<exclude>junit:junit</exclude>\s*<exclude>org\.junit\.vintage:\*</exclude>\s*</excludes>\s*<message>[^<]*</message>\s*</bannedDependencies>\s*<bannedDependencies>\s*<excludes>\s*<exclude>joda-time:joda-time</exclude>\s*</excludes>\s*<message>[^<]*</message>\s*</bannedDependencies>\s*<bannedDependencies>\s*<excludes>\s*<exclude>javax:javaee-api</exclude>\s*<exclude>javax:javaee-web-api</exclude>\s*<exclude>javax:javaee-endorsed-api</exclude>\s*<exclude>javax\.xml:jaxb-api</exclude>\s*<exclude>javax\.activation:\*</exclude>\s*<exclude>javax\.annotation:\*</exclude>\s*<exclude>javax\.batch:\*</exclude>\s*<exclude>javax\.ejb:\*</exclude>\s*<exclude>javax\.el:\*</exclude>\s*<exclude>javax\.enterprise:\*</exclude>\s*<exclude>javax\.enterprise\.concurrent:\*</exclude>\s*<exclude>javax\.faces:\*</exclude>\s*<exclude>javax\.interceptor:\*</exclude>\s*<exclude>javax\.jms:\*</exclude>\s*<exclude>javax\.json:\*</exclude>\s*<exclude>javax\.json\.bind:\*</exclude>\s*<exclude>javax\.jws:\*</exclude>\s*<exclude>javax\.mail:\*</exclude>\s*<exclude>javax\.persistence:\*</exclude>\s*<exclude>javax\.resource:\*</exclude>\s*<exclude>javax\.security\.auth\.message:\*</exclude>\s*<exclude>javax\.security\.enterprise:\*</exclude>\s*<exclude>javax\.security\.jacc:\*</exclude>\s*<exclude>javax\.servlet:\*</exclude>\s*<exclude>javax\.servlet\.jsp:\*</exclude>\s*<exclude>javax\.servlet\.jsp\.jstl:\*</exclude>\s*<exclude>javax\.transaction:\*</exclude>\s*<exclude>javax\.validation:\*</exclude>\s*<exclude>javax\.websocket:\*</exclude>\s*<exclude>javax\.ws\.rs:\*</exclude>\s*<exclude>javax\.xml\.bind:\*</exclude>\s*<exclude>javax\.xml\.soap:\*</exclude>\s*<exclude>javax\.xml\.ws:\*</exclude>\s*</excludes>\s*<message>[^<]*</message>\s*</bannedDependencies>\s*</rules>).*]]></regex>
+                  <regexMessage><![CDATA[The enforcer gate's execution soliscode-enforcer was changed by this project's configuration of maven-enforcer-plugin: soliscode-parent fixes skip, fail, the rule lists and its rules there, and refuses a rule of this project's own in that execution or a change to one of the parent's. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                 </requireProperty>
                 <!-- Added in #10: Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
                 <requireProperty>
@@ -753,6 +753,104 @@
                     <ignoreClass>META-INF.versions.*</ignoreClass>
                   </ignoreClasses>
                 </banDuplicateClasses>
+                <!-- Added in #39, after the five above so that their rule numbers stay: every version a dependency
+                     asks for is met, in every scope (excludedScopes emptied, where the rule leaves out test and
+                     provided), so that a version pinned for convergence is never older than one a path asks for -->
+                <requireUpperBoundDeps>
+                  <excludedScopes/>
+                </requireUpperBoundDeps>
+                <!-- Added in #39: no LATEST, RELEASE or version range, in any scope, transitive ones included, so a
+                     build does not depend on when it ran. A snapshot is a version under development, not a dynamic
+                     one (the rule bans it by default), and a range with identical bounds, [1.0], names one version. -->
+                <banDynamicVersions>
+                  <allowSnapshots>true</allowSnapshots>
+                  <allowRangesWithIdenticalBounds>true</allowRangesWithIdenticalBounds>
+                </banDynamicVersions>
+                <!-- Added in #39: artifacts no SolisCode library depends on, in any scope, transitive ones included,
+                     by the user's decision; one rule each, so that each message says what to do instead -->
+                <bannedDependencies>
+                  <excludes>
+                    <exclude>commons-logging:commons-logging</exclude>
+                  </excludes>
+                  <message>commons-logging is not allowed (docs/design/reference/build-and-test.md in soliscode-parent,
+                    "Banned artifacts"). Log through SLF4J (org.slf4j:slf4j-api). Where a dependency brings
+                    commons-logging, exclude it from that dependency and add org.slf4j:jcl-over-slf4j.</message>
+                </bannedDependencies>
+                <bannedDependencies>
+                  <excludes>
+                    <exclude>log4j:log4j</exclude>
+                  </excludes>
+                  <message>Log4j 1.x (log4j:log4j) is not allowed: it is end of life, with known vulnerabilities
+                    (docs/design/reference/build-and-test.md in soliscode-parent, "Banned artifacts"). Log through SLF4J
+                    (org.slf4j:slf4j-api). Where a dependency brings log4j:log4j, exclude it from that dependency and
+                    add org.slf4j:log4j-over-slf4j.</message>
+                </bannedDependencies>
+                <bannedDependencies>
+                  <excludes>
+                    <exclude>junit:junit</exclude>
+                    <exclude>org.junit.vintage:*</exclude>
+                  </excludes>
+                  <message>JUnit 4 (junit:junit) and the JUnit Vintage engine (org.junit.vintage) are not allowed
+                    (docs/design/reference/build-and-test.md in soliscode-parent, "Banned artifacts"). Write the tests
+                    with JUnit Jupiter (org.junit.jupiter:junit-jupiter, which the parent manages). Where a dependency
+                    brings junit:junit, move to a version of it that does not, or exclude junit:junit from it if it never
+                    loads JUnit 4's classes.</message>
+                </bannedDependencies>
+                <bannedDependencies>
+                  <excludes>
+                    <exclude>joda-time:joda-time</exclude>
+                  </excludes>
+                  <message>Joda-Time (joda-time:joda-time) is not allowed (docs/design/reference/build-and-test.md in
+                    soliscode-parent, "Banned artifacts"). Use java.time, which replaced it in Java 8.</message>
+                </bannedDependencies>
+                <!-- The Java EE APIs whose packages moved to jakarta.* (Jakarta EE 9): the umbrella jars and the first
+                     JAXB API by artifact (their groups, javax and javax.xml, hold other APIs too), the rest by group.
+                     javax.inject is not among them:
+                     Maven 3's own plugin API is javax.inject, which maven-core brings to every Maven plugin module
+                     (the user's decision on #39). -->
+                <bannedDependencies>
+                  <excludes>
+                    <exclude>javax:javaee-api</exclude>
+                    <exclude>javax:javaee-web-api</exclude>
+                    <exclude>javax:javaee-endorsed-api</exclude>
+                    <exclude>javax.xml:jaxb-api</exclude>
+                    <exclude>javax.activation:*</exclude>
+                    <exclude>javax.annotation:*</exclude>
+                    <exclude>javax.batch:*</exclude>
+                    <exclude>javax.ejb:*</exclude>
+                    <exclude>javax.el:*</exclude>
+                    <exclude>javax.enterprise:*</exclude>
+                    <exclude>javax.enterprise.concurrent:*</exclude>
+                    <exclude>javax.faces:*</exclude>
+                    <exclude>javax.interceptor:*</exclude>
+                    <exclude>javax.jms:*</exclude>
+                    <exclude>javax.json:*</exclude>
+                    <exclude>javax.json.bind:*</exclude>
+                    <exclude>javax.jws:*</exclude>
+                    <exclude>javax.mail:*</exclude>
+                    <exclude>javax.persistence:*</exclude>
+                    <exclude>javax.resource:*</exclude>
+                    <exclude>javax.security.auth.message:*</exclude>
+                    <exclude>javax.security.enterprise:*</exclude>
+                    <exclude>javax.security.jacc:*</exclude>
+                    <exclude>javax.servlet:*</exclude>
+                    <exclude>javax.servlet.jsp:*</exclude>
+                    <exclude>javax.servlet.jsp.jstl:*</exclude>
+                    <exclude>javax.transaction:*</exclude>
+                    <exclude>javax.validation:*</exclude>
+                    <exclude>javax.websocket:*</exclude>
+                    <exclude>javax.ws.rs:*</exclude>
+                    <exclude>javax.xml.bind:*</exclude>
+                    <exclude>javax.xml.soap:*</exclude>
+                    <exclude>javax.xml.ws:*</exclude>
+                  </excludes>
+                  <message>A Java EE API whose packages moved to jakarta.* is not allowed
+                    (docs/design/reference/build-and-test.md in soliscode-parent, "Banned artifacts"). Depend on its
+                    Jakarta artifact instead, such as jakarta.servlet:jakarta.servlet-api for javax.servlet or
+                    jakarta.xml.bind:jakarta.xml.bind-api for javax.xml.bind. Where a dependency brings the javax one,
+                    move to a version of it that uses jakarta.*, or exclude the javax one from it if it never loads those
+                    classes.</message>
+                </bannedDependencies>
               </rules>
             </configuration>
           </execution>
