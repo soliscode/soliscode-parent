@@ -9,6 +9,8 @@ Both run inside the Java compiler, on your main sources:
 - **ErrorProne** 2.52.0 looks for common bug patterns: comparing strings with `==`, ignoring a return value that matters, a format string that does not match its arguments, and several hundred more. Each pattern has a name and a page at [errorprone.info](https://errorprone.info/bugpatterns).
 - **NullAway** 0.14.3 checks that `null` goes only where the code says it may. In the `com.soliscode` and `org.soliscode` packages, every field, parameter and return value is taken as non-null unless it is annotated `@Nullable`.
 
+  **From the next release:** NullAway also checks the type arguments of generic types, such as the `String` in `Function<String, String>`, and what an array may hold (its JSpecify mode). A lambda that returns `null` into a `Function<String, String>` fails the build, and so does passing a value that may be `null` to that `Function`'s `apply`, or writing `null` into an `Object[]`. On 0.1.18 and earlier, all three compile. It does not yet apply a `@Nullable` type argument to the result of `Supplier.get()` or `IntFunction.apply`: check those results yourself.
+
 Every finding fails the build, ErrorProne's warnings included. In fact any compiler warning in main code fails the build of a module with `.errorprone`, javac's own included, such as a `[removal]` warning for a call to an API marked for removal: the compiler runs with warnings as errors. A use of an API that is only `@Deprecated` gives a `Note:`, not a warning, and does not fail the build. A bug pattern that only warns is soon ignored; one that fails the build gets fixed.
 
 ## When they run, and where
@@ -94,6 +96,35 @@ import org.jspecify.annotations.Nullable;
 
 Then NullAway checks every caller instead: each must handle the `null` before it uses the result.
 
+## What a NullAway failure on a type argument looks like
+
+**From the next release:** a lambda that returns `null` into a `Function<String, String>` fails the build. From a library that does (`nullaway-jspecify-finding`); the same code builds on 0.1.18:
+
+```java
+    public String greet(final String name) {
+        final Function<String, String> format = n -> n.isEmpty() ? null : "Hello, " + n;
+        return format.apply(name);
+    }
+```
+
+```
+[INFO] --- compiler:3.16.0:compile (default-compile) @ nullaway-jspecify-finding ---
+…
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] …/src/main/java/com/soliscode/it/Greeter.java:[23,49] [NullAway] returning @Nullable expression from method with @NonNull return type
+    (see http://t.uber.com/nullaway )
+[INFO] 1 error
+```
+
+The line and column point at the lambda (`n -> …`). The message is the same as for a method, since a lambda is the body of the `Function`'s method, `apply`. Either return a value, or say in the type that the result may be `null`, and let every caller of `apply` check it:
+
+```java
+        final Function<String, @Nullable String> format = n -> n.isEmpty() ? null : "Hello, " + n;
+```
+
+Here `greet` then returns a value that may be `null`, so its own return type needs `@Nullable` too, as above, with the same dependency and import.
+
 ## How to fix the usual cases
 
 | ErrorProne check | Fix |
@@ -101,11 +132,16 @@ Then NullAway checks every caller instead: each must handle the `null` before it
 | `[ReferenceEquality]` | Compare with `equals`, or `isEmpty()` for an empty string |
 | `[ReturnValueIgnored]`, `[CheckReturnValue]` | Use the result; a method such as `String.trim()` changes nothing in place |
 
-NullAway's findings all carry `[NullAway]`; only the one above was captured here. The usual cases:
+NullAway's findings all carry `[NullAway]`; only the two above were captured here. The usual cases:
 
 - **A method returns `null`, or a value that may be `null`, but its return type is not `@Nullable`.** Return a value, or mark the return type `@Nullable`.
 - **A value that may be `null` is used, by calling a method on it or reading a field.** Check for `null` first, or make the value non-null where it is set.
 - **A value that may be `null` is passed for a parameter that is not `@Nullable`.** Pass a value, or mark the parameter `@Nullable`.
+- **From the next release: a lambda returns `null`, or a value that may be `null`, where its interface's type argument is not `@Nullable`.** Return a value, or annotate the type argument: `Function<String, @Nullable String>`.
+- **From the next release: a value that may be `null` is passed to the `apply` of a `Function<String, String>` (or the method of another generic interface), where the type argument is not `@Nullable`.** Pass a value, or annotate the type argument, `Function<@Nullable String, String>`, and check the parameter for `null` in the lambda.
+- **From the next release: `null` is written into an array whose element type is not `@Nullable`** (`Writing @Nullable expression into array with @NonNull contents`), as an implementation of `Collection.toArray(T[])` does when it writes `null` after the last element of a larger array. Mark the element type: `@Nullable Object[]` is an array whose elements may be `null`. `Object @Nullable []` is something else, an array that may itself be `null`.
+- **From the next release: an element of a `@Nullable Object[]` is returned, or used, without a check.** Check it for `null` first, or mark the return type `@Nullable`. A cast to a type parameter, such as `(V) values[index]`, does not remove the `@Nullable`.
+- **From the next release: a generic value's type argument differs in nullability from the one expected** (`incompatible types: @Nullable Supplier<String> cannot be converted to Supplier<@Nullable String>`), such as a `Supplier<String>` passed where a `Supplier<@Nullable String>` is expected. Make the two type arguments agree: change the declared type, or the parameter's.
 - **A field is not `@Nullable`, but a constructor does not set it on every path.** NullAway reports that the initializer does not guarantee the field is set. Set it in every constructor, or mark it `@Nullable`.
 
 The pattern's page at errorprone.info explains each ErrorProne finding, with examples.

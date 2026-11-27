@@ -342,6 +342,8 @@ The error shows only when a module is compiled. A build with nothing to recompil
 
 **Cause.** Code in a `com.soliscode` or `org.soliscode` package may pass `null` where nothing says it can be `null`: here a method returns a value that can be `null`, and its return type is not marked `@Nullable`.
 
+**From the next release:** the same message for a lambda that returns `null` into a `Function<String, String>`, and a new one, `Writing @Nullable expression into array with @NonNull contents.`, for `null` written into an array whose elements are not `@Nullable`, and `incompatible types: … cannot be converted to …` for a generic value whose type argument's nullability differs from the one expected.
+
 **Fix.** Return a value that is never `null`, or mark the return type with JSpecify's `@Nullable` so that callers must check. [ErrorProne and NullAway](03-gates/errorprone-nullaway.md) has the fix for each common message.
 
 ## There are test failures

@@ -125,6 +125,10 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 1. Run `mvn -B verify` on the new release. A failure on `(soliscode-license-shipped)` names the licence and the dependency.
 2. Move a dependency only your tests use to `test` scope, and replace the others.
 
+**From the next release:** NullAway also checks generic type arguments and array contents ([ErrorProne and NullAway](03-gates/errorprone-nullaway.md#what-a-nullaway-failure-on-a-type-argument-looks-like)). Main code that built before may fail: soliscode-test had 3 such findings, soliscode-common 16.
+1. Run `mvn -B verify` on the new release. Each finding is a `[NullAway]` line at `compile`.
+2. Fix each: return a value, or annotate the type argument or the array's element type (`Function<String, @Nullable String>`, `@Nullable Object[]`), then check the value where it is used. [How to fix the usual cases](03-gates/errorprone-nullaway.md#how-to-fix-the-usual-cases) has each message.
+
 ## A release, not 0.1-SNAPSHOT
 
 Use a release, such as `0.1.18`, in your `<parent>`.
