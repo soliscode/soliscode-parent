@@ -7,7 +7,10 @@
 # that shows the site build runs no test builds with it, of branch_refusal and pipeline_body, the branch the
 # pipeline runs on (#36), of runner_lookup, what the runner config holds, and, since #38, of the refusal of a runner
 # paused in GitLab and the timeouts on the Pages site's reads, against a small HTTP server of the test's own
-# (docs/design/reference/documentation.md, section 3.2). scripts/verify.sh runs it. The tables are arrays, not
+# (docs/design/reference/documentation.md, section 3.2), and, since #41, of site_versions, the number of versions the
+# site keeps, read from the root POM, and of the publish with it: the newest K deployed, the job's lines from its
+# trace, the advice when the job refuses the site, and step 8's reads of latest/ (section 3.8). pages-site.sh, the
+# job's own work, has its test, test-pages-site.sh. scripts/verify.sh runs it. The tables are arrays, not
 # here-documents or here-strings, which Bash 3.2 writes to a temporary file: a shell that cannot would read no
 # case and pass. A row is split by word splitting on |, which needs no file.
 #
@@ -198,7 +201,7 @@ glab_stub=(
     '    "api projects/soliscode%2Fsoliscode-market")'
     '        if [[ -n "$STUB_PUBLIC" ]]; then visibility=public pages=enabled registry=enabled; else visibility=private pages=private registry=private; fi'
     '        printf "{\"id\": 42, \"visibility\": \"%s\", \"pages_access_level\": \"%s\", \"package_registry_access_level\": \"%s\", \"repository_access_level\": \"enabled\", \"default_branch\": %s}\n" "$visibility" "$pages" "$registry" "$STUB_BRANCH" ;;'
-    '    *"projects/42/packages?"*) echo "[{\"name\": \"javadoc\", \"version\": \"0.1.15\"}]" ;;'
+    '    *"projects/42/packages?"*) sep=""; printf "["; for v in ${STUB_STORED:-0.1.15}; do printf "%s{\"name\": \"javadoc\", \"version\": \"%s\"}" "$sep" "$v"; sep=", "; done; echo "]" ;;'
     '    *"projects/42/runners?"*)'
     '        case "$STUB_PAUSED" in'
     '            paused) echo "[{\"description\": \"$STUB_RUNNER\", \"paused\": true, \"active\": false}]" ;;'
@@ -212,8 +215,9 @@ glab_stub=(
     '    *"--method POST projects/42/pipeline "*) cat > "$STUB_DIR/post.json"'
     '        [[ -n "$STUB_PAGES" ]] || exit 1'
     '        echo "{\"id\": 7, \"web_url\": \"stub\"}" ;;'
-    '    "api projects/42/pipelines/7/jobs") echo "[{\"name\": \"pages\", \"status\": \"success\"}]" ;;'
-    '    "api projects/42/pipelines/7") echo "{\"status\": \"success\", \"web_url\": \"stub\"}" ;;'
+    '    "api projects/42/pipelines/7/jobs") echo "[{\"id\": 70, \"name\": \"pages\", \"status\": \"${STUB_STATE:-success}\"}]" ;;'
+    '    "api projects/42/pipelines/7") echo "{\"status\": \"${STUB_STATE:-success}\", \"web_url\": \"stub\"}" ;;'
+    '    "api projects/42/jobs/70/trace") [[ -f "$STUB_DIR/trace" ]] && cat "$STUB_DIR/trace" || exit 1 ;;'
     '    *) echo "glab stub: unexpected $*" >&2; exit 1 ;;'
     'esac'
 )
@@ -232,6 +236,16 @@ git -C "$stubs/repo" symbolic-ref HEAD refs/heads/trunk
 git -C "$stubs/repo" -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false \
     -c core.hooksPath="$stubs/no-hooks" commit -q --allow-empty -m test
 git -C "$stubs/repo" -c tag.gpgSign=false tag v0.1.15
+git -C "$stubs/repo" -c tag.gpgSign=false tag v0.1.12
+# The scratch repository's root POM, which site_versions reads from the working copy (#41): K is set by stub_keep.
+stub_keep() {
+    if [[ -n "$1" ]]; then
+        printf '<project xmlns="http://maven.apache.org/POM/4.0.0"><properties><soliscode.javadoc.site.versions>%s</soliscode.javadoc.site.versions></properties></project>\n' "$1"
+    else
+        printf '<project xmlns="http://maven.apache.org/POM/4.0.0"><properties/></project>\n'
+    fi > "$stubs/repo/pom.xml"
+}
+stub_keep ""
 git -C "$stubs/repo" remote add origin git@gitlab.com:soliscode/soliscode-market.git
 # Runs the script in the scratch repository with GitLab's default_branch $1 (JSON: "release/1.2+docs", or null), and the
 # script's arguments after it; its output goes to $stubs/out. STUB_PAUSED (paused, mixed) is how GitLab lists the
@@ -254,7 +268,8 @@ run_stubbed() {
     rm -f "$stubs/post.json" "$stubs/runner-created"
     (cd "$stubs/repo" && "${stub_limit[@]}" env -u MAVEN_ARGS -u MAVEN_OPTS -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS -u JDK_JAVA_OPTIONS \
         PATH="$stubs/bin:$PATH" HOME="$stubs/home" STUB_DIR="$stubs" STUB_BRANCH="$branch" STUB_RUNNER="$stub_runner" \
-        STUB_PAUSED="${STUB_PAUSED:-}" STUB_PAGES="${STUB_PAGES:-}" STUB_PUBLIC="${STUB_PUBLIC:-}" bash -c 'source "$1"; shift
+        STUB_PAUSED="${STUB_PAUSED:-}" STUB_PAGES="${STUB_PAGES:-}" STUB_PUBLIC="${STUB_PUBLIC:-}" \
+        STUB_STORED="${STUB_STORED:-}" STUB_STATE="${STUB_STATE:-}" bash -c 'source "$1"; shift
             site_connect_timeout=1 site_max_time=2 site_poll_limit=4 site_poll_interval=1 pipeline_poll_interval=1
             main "$@"' publish-javadoc "$root/scripts/publish-javadoc.sh" "$@") > "$stubs/out" 2>&1 || true
 }
@@ -319,7 +334,9 @@ fi
 # a path picks how it answers: ok serves $stubs/site/ok/, empty has no files, bad holds a deployment.txt with no id,
 # error answers 503, redirect 302, stall and stallwait stall every request, twice stalls the first two requests to
 # each of its paths, late every request after the first, post stalls on index.html, version on latest/VERSION and
-# list on versions.txt. A stall lasts 15 seconds, well above the cut timeouts, then answers a body
+# list on versions.txt; flip answers its first deployment.txt with 6, a previous deployment's id, and 7 after it.
+# A directory is served as Pages serves one (#41): without its slash, a 301 to it; with it, its index.html. A stall
+# lasts 15 seconds, well above the cut timeouts, then answers a body
 # no assertion takes, so a timeout removed fails the test instead of hanging it. /count/<path> answers how many
 # requests <path> saw. Written line by line, not from a here-document.
 server_py=(
@@ -355,7 +372,15 @@ server_py=(
     '            return self.answer(503, b"unavailable")'
     '        if base == "redirect":'
     '            return self.answer(302, b"", "https://gitlab.com/users/sign_in")'
+    '        if base.startswith("flip") and rest == "deployment.txt" and count == 1:'
+    '            return self.answer(200, b"6\n")'
     '        path = os.path.join(root, base, rest)'
+    '        if base == "flip-noslash" and rest == "latest":'
+    '            return self.answer(200, b"no redirect")'
+    '        if os.path.isdir(path) and not self.path.endswith("/"):'
+    '            return self.answer(301, b"", self.path + "/")'
+    '        if os.path.isdir(path):'
+    '            path = os.path.join(path, "index.html")'
     '        if os.path.isfile(path):'
     '            with open(path, "rb") as f:'
     '                return self.answer(200, f.read())'
@@ -374,7 +399,51 @@ for base in ok twice post late version list; do
     printf '7\n' > "$stubs/site/$base/deployment.txt"
     printf '<html></html>\n' > "$stubs/site/$base/0.1.15/index.html"
     printf '<html></html>\n' > "$stubs/site/$base/latest/allclasses-index.html"
+    printf '<html></html>\n' > "$stubs/site/$base/0.1.15/allclasses-index.html"
+    printf '<a href="../0.1.15/">0.1.15</a>\n' > "$stubs/site/$base/latest/index.html"
     printf '0.1.15\n' > "$stubs/site/$base/latest/VERSION"
+    printf '0.1.15\n' > "$stubs/site/$base/latest/soliscode-version.txt"
+done
+# Whole sites a publish passes or fails on, after the POST (#41), each with flip's previous deployment and this one's
+# probe: <base>|the versions it serves|what latest/ is (page, copy, wrong, whose deep link is not the newest's, or
+# elsewhere, a page that sends the reader to another version, or stale, whose deep link is the same in both versions
+# but whose marker under latest/ is the older's, or unmarked, the job's page with no marker anywhere). flip-noslash answers latest, with no slash, itself. Each but the copy
+# has each version's soliscode-version.txt, and latest/'s, as the job and the rewrite serve them.
+whole_sites=(
+    "flip-two|0.1.14 0.1.15|page"
+    "flip-three|0.1.13 0.1.14 0.1.15|page"
+    "flip-copy|0.1.14 0.1.15|copy"
+    "flip-wrong|0.1.14 0.1.15|wrong"
+    "flip-elsewhere|0.1.14 0.1.15|elsewhere"
+    "flip-noslash|0.1.14 0.1.15|page"
+    "flip-stale|0.1.14 0.1.15|stale"
+    "flip-unmarked|0.1.14 0.1.15|unmarked"
+)
+for row in "${whole_sites[@]}"; do
+    IFS='|' read -r base served latest_kind <<< "$row"
+    mkdir -p "$stubs/site/$base/latest"
+    : > "$stubs/site/$base/deployment-7.txt"
+    printf '7\n' > "$stubs/site/$base/deployment.txt"
+    for v in $served; do
+        mkdir -p "$stubs/site/$base/$v"
+        printf '<html>%s</html>\n' "$v" > "$stubs/site/$base/$v/index.html"
+        printf '<html>classes of %s</html>\n' "$v" > "$stubs/site/$base/$v/allclasses-index.html"
+        [[ "$latest_kind" =~ ^(copy|unmarked)$ ]] || printf '%s\n' "$v" > "$stubs/site/$base/$v/soliscode-version.txt"
+    done
+    tr ' ' '\n' <<< "$served" > "$stubs/site/$base/versions.txt"
+    printf '0.1.15\n' > "$stubs/site/$base/latest/VERSION"
+    case $latest_kind in
+        page | stale | unmarked) printf '<meta http-equiv="refresh" content="0; url=../0.1.15/">\n' > "$stubs/site/$base/latest/index.html" ;;
+        elsewhere) printf '<meta http-equiv="refresh" content="0; url=../0.1.14/">\n' > "$stubs/site/$base/latest/index.html" ;;
+        *) cp "$stubs/site/$base/0.1.15/index.html" "$stubs/site/$base/latest/index.html" ;;
+    esac
+    [[ "$latest_kind" == wrong ]] && src=0.1.14 || src=0.1.15
+    cp "$stubs/site/$base/$src/allclasses-index.html" "$stubs/site/$base/latest/allclasses-index.html"
+    case $latest_kind in
+        copy | unmarked) ;;
+        stale) printf '0.1.14\n' > "$stubs/site/$base/latest/soliscode-version.txt" ;;
+        *) printf '%s\n' "$src" > "$stubs/site/$base/latest/soliscode-version.txt" ;;
+    esac
 done
 printf 'oops\n' > "$stubs/site/bad/deployment.txt"
 python3 -I "$stubs/server.py" "$stubs/site" "$stubs/port" &
@@ -498,8 +567,140 @@ for row in "${publish_cases[@]}"; do
     fi
 done
 
+# site_versions on root POMs (#41): the property absent gives the default, set gives its value (whitespace removed,
+# in any namespace or none), and anything else refuses, as does the property set outside the root POM's own
+# <properties>. name|the POM's text|expected: "<K> pom", "3 default", or words of the refusal
+ns='xmlns="http://maven.apache.org/POM/4.0.0"'
+keep_cases=(
+    "absent|<project $ns><properties/></project>|3 default"
+    "no properties|<project $ns/>|3 default"
+    "five|<project $ns><properties><soliscode.javadoc.site.versions>5</soliscode.javadoc.site.versions></properties></project>|5 pom"
+    "whitespace|<project $ns><properties><soliscode.javadoc.site.versions> 5 </soliscode.javadoc.site.versions></properties></project>|5 pom"
+    "no namespace|<project><properties><soliscode.javadoc.site.versions>5</soliscode.javadoc.site.versions></properties></project>|5 pom"
+    "zero|<project $ns><properties><soliscode.javadoc.site.versions>0</soliscode.javadoc.site.versions></properties></project>|refused soliscode.javadoc.site.versions in the root POM is '0'"
+    "too large|<project $ns><properties><soliscode.javadoc.site.versions>100000000000000000000</soliscode.javadoc.site.versions></properties></project>|is '100000000000000000000', not a whole number from 1 to 10000"
+    "the bound|<project $ns><properties><soliscode.javadoc.site.versions>10000</soliscode.javadoc.site.versions></properties></project>|10000 pom"
+    "words|<project $ns><properties><soliscode.javadoc.site.versions>two</soliscode.javadoc.site.versions></properties></project>|is 'two', not a whole number from 1 to 10000"
+    "expression|<project $ns><properties><soliscode.javadoc.site.versions>\${x}</soliscode.javadoc.site.versions></properties></project>|is '\${x}', not a whole number"
+    "profile only|<project $ns><profiles><profile><properties><soliscode.javadoc.site.versions>5</soliscode.javadoc.site.versions></properties></profile></profiles></project>|refused soliscode.javadoc.site.versions is set in the root POM outside its <properties>"
+    "a comment names it|<project $ns><!-- soliscode.javadoc.site.versions --><properties/></project>|3 default"
+    "not XML|<project|refused the root POM"
+)
+for row in "${keep_cases[@]}"; do
+    IFS='|' read -r name pom expected <<< "$row"
+    printf '%s\n' "$pom" > "$configs/pom.xml"
+    ran=$((ran + 1))
+    got=$(site_versions "$configs/pom.xml")
+    [[ "$got" == *"$expected"* ]] || { echo "FAIL: site_versions, $name: expected '$expected', got '$got'" >&2; failures=$((failures + 1)); }
+done
+# The script's default is the parent's own value.
+ran=$((ran + 1))
+if [[ "$(site_versions "$root/pom.xml")" != "$site_versions_default pom" ]]; then
+    echo "FAIL: the parent's pom.xml gives '$(site_versions "$root/pom.xml")', the script's default is $site_versions_default" >&2
+    failures=$((failures + 1))
+fi
+
+# sort_versions sorts as javadoc_versions does, every part as a number, so that the version just stored takes its
+# place by the same order the registry's list is read in after the deployment (#41).
+ran=$((ran + 1))
+got=$(printf '%s\n' 0.1.13.10 0.1.12 "" 0.1.13.2 0.1.12 0.1.9 | sort_versions | tr '\n' ' ')
+if [[ "$got" != "0.1.9 0.1.12 0.1.13.2 0.1.13.10 " ]]; then
+    echo "FAIL: sort_versions gave '$got'" >&2
+    failures=$((failures + 1))
+fi
+
+# The posted list (#41): the newest K of the stored versions. The stub refuses the POST without STUB_PAGES, so the
+# publish stops there. name|K in the root POM|the version published|the list the POST must carry|words the output holds
+stored_five="0.1.11 0.1.12 0.1.13 0.1.14 0.1.15"
+retention_cases=(
+    "the default, 3||0.1.15|0.1.13 0.1.14 0.1.15|site versions: 3 (the default)"
+    "K at 2|2|0.1.15|0.1.14 0.1.15|site versions: 2 (soliscode.javadoc.site.versions in pom.xml)"
+    "an older version published|3|0.1.12|0.1.13 0.1.14 0.1.15|javadoc 0.1.12 is stored, but is not among the newest 3 (0.1.13 0.1.14 0.1.15)"
+)
+for row in "${retention_cases[@]}"; do
+    IFS='|' read -r name keep version want_list want <<< "$row"
+    stub_keep "$keep"
+    ran=$((ran + 1))
+    STUB_STORED=$stored_five run_stubbed '"main"' "$version"
+    if [[ ! -f "$stubs/post.json" ]] || ! grep -qF "$want" "$stubs/out" || ! python3 -I -c '
+import json, sys
+sys.exit(0 if json.load(open(sys.argv[1]))["inputs"]["versions"] == sys.argv[2] else 1)' "$stubs/post.json" "$want_list"; then
+        echo "FAIL: retention, $name: wanted '$want_list' and '$want': $(cat "$stubs/post.json" 2> /dev/null) $(cat "$stubs/out")" >&2
+        failures=$((failures + 1))
+    fi
+done
+# A bad K refuses before any POST, --store-only and --check included.
+for mode in "" --store-only --check; do
+    stub_keep two
+    ran=$((ran + 1))
+    # shellcheck disable=SC2086 # an empty mode is no argument
+    STUB_STORED=$stored_five run_stubbed '"main"' $mode 0.1.15
+    if [[ -f "$stubs/post.json" ]] || ! grep -qF "refused: soliscode.javadoc.site.versions in the root POM is 'two'" "$stubs/out"; then
+        echo "FAIL: a bad K ${mode:-in a publish} was not refused before the POST: $(cat "$stubs/out")" >&2
+        failures=$((failures + 1))
+    fi
+done
+
+# Whole publishes to a site readable by everyone, past step 8 (#41). The trace holds the job's lines among what a raw
+# trace has around them (a timestamp, ANSI escapes, \r, the command's echo), and only the cleaned lines are printed.
+# name|K|the site|expected: published, or words of the failure
+printf '%s\r\n' $'section_start:1:step_script\r\e[0K\e[32;1m$ sh scripts/pages-site.sh\e[0;m' \
+    $'2026-11-26T10:00:00.000000Z 01O \e[0;mpages-site.sh: the site is 900 bytes (0% of the cap of 1000000000) and 20 entries (0% of the cap of 200000)\e[0;m' \
+    > "$stubs/trace-pass"
+whole_cases=(
+    "two versions served for K at 2|2|flip-two|published:"
+    "three versions served for K at 2|2|flip-three|the site holds 0.1.13 0.1.14 0.1.15 but the registry 0.1.14 0.1.15"
+    "an old job's copy at latest/|2|flip-copy|published:"
+    "a rewrite to the wrong version|2|flip-wrong|latest/allclasses-index.html is not 0.1.15's"
+    "latest/ sending the reader to another version|2|flip-elsewhere|latest/ neither sends the reader to ../0.1.15/ nor is 0.1.15's index page"
+    "latest without its slash not redirected|2|flip-noslash|latest answered 200 with no redirect, not a redirect to latest/"
+    "a rewrite to an older version whose deep link is the same|2|flip-stale|latest/soliscode-version.txt holds '0.1.14', not 0.1.15"
+    "the job's latest/ page with no marker served|2|flip-unmarked|latest/soliscode-version.txt answered 404"
+)
+for row in "${whole_cases[@]}"; do
+    IFS='|' read -r name keep base want <<< "$row"
+    stub_keep "$keep"
+    cp "$stubs/trace-pass" "$stubs/trace"
+    ran=$((ran + 1))
+    STUB_PUBLIC=yes STUB_STORED=$stored_five STUB_PAGES="$site/$base" run_stubbed '"main"' 0.1.15
+    if ! grep -qF "$want" "$stubs/out" \
+        || ! grep -qxF 'pages-site.sh: the site is 900 bytes (0% of the cap of 1000000000) and 20 entries (0% of the cap of 200000)' "$stubs/out" \
+        || grep -qF 'sh scripts/pages-site.sh' "$stubs/out"; then
+        echo "FAIL: $name: wanted '$want' and the cleaned size line alone: $(cat "$stubs/out")" >&2
+        failures=$((failures + 1))
+    fi
+done
+rm -f "$stubs/trace"
+
+# The job refused the site: the publish ends with the job's line and the advice, which names K, and says a smaller
+# one helps only where the site of the newest alone is within the caps and K is above 1.
+# name|K|the versions stored|the refusal's end|the advice
+refused_cases=(
+    "a smaller K helps|3|$stored_five|within the caps|lower soliscode.javadoc.site.versions (now 3, soliscode.javadoc.site.versions in pom.xml) in the root pom.xml, below the 3 versions deployed"
+    "the newest alone over|3|$stored_five|also over the cap|no smaller soliscode.javadoc.site.versions helps (now 3"
+    "K at 1 already|1|$stored_five|within the caps|no smaller soliscode.javadoc.site.versions helps (now 1"
+    "one version stored, K at 3|3|0.1.15|within the caps|no smaller soliscode.javadoc.site.versions helps (now 3"
+)
+for row in "${refused_cases[@]}"; do
+    IFS='|' read -r name keep stored_list fits want <<< "$row"
+    stub_keep "$keep"
+    printf '%s\r\n' "$ sh scripts/pages-site.sh" \
+        "2026-11-26T10:00:00Z 01O pages-site.sh: refused: the site of versions 0.1.15 is 9 bytes and 9 entries, over GitLab.com's Pages cap of 5 bytes; a site of the newest, 0.1.15, alone would be 9 bytes and 9 entries, $fits" \
+        > "$stubs/trace"
+    ran=$((ran + 1))
+    STUB_STATE=failed STUB_STORED=$stored_list STUB_PAGES="$site/ok" run_stubbed '"main"' 0.1.15
+    if ! grep -qF "$want" "$stubs/out" || ! grep -qF 'from the next release on' "$stubs/out" \
+        || ! grep -q '^pages-site.sh: refused: the site of versions 0.1.15 ' "$stubs/out" || grep -qF 'published:' "$stubs/out"; then
+        echo "FAIL: the refusal, $name: wanted '$want': $(cat "$stubs/out")" >&2
+        failures=$((failures + 1))
+    fi
+done
+rm -f "$stubs/trace"
+stub_keep ""
+
 expected_count=$(( ${#refusal_cases[@]} + ${#audience_cases[@]} + 2 + ${#branch_cases[@]} + 1 + ${#lookup_cases[@]} + 3 \
-    + 5 + ${#site_cases[@]} + 2 + 2 + ${#publish_cases[@]} ))
+    + 5 + ${#site_cases[@]} + 2 + 2 + ${#publish_cases[@]} \
+    + ${#keep_cases[@]} + 1 + 1 + ${#retention_cases[@]} + 3 + ${#whole_cases[@]} + ${#refused_cases[@]} ))
 if (( ran != expected_count || ran == 0 )); then
     echo "test-publish-javadoc.sh: ran $ran of $expected_count cases" >&2
     exit 1

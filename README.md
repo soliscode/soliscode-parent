@@ -4,7 +4,7 @@ The shared build of the SolisCode Java libraries: a parent POM, `com.soliscode:s
 
 Releases are local: `0.1.N`, installed into `~/.m2` ([RELEASES.md](RELEASES.md)). Since 0.1.8, each release's tag also holds the Claude Code plugin the SolisCode libraries share, `soliscode`, and is pushed to GitLab so a library can pin the plugin to it ([Claude Code: the shared plugin](docs/guide/10-claude-code.md)).
 
-The Javadoc of the architecture rules and the performance gate's API and plugin is published at <https://soliscode.gitlab.io/soliscode-parent/latest/>, each release at `https://soliscode.gitlab.io/soliscode-parent/<version>/`, from 0.1.12 on.
+The Javadoc of the architecture rules and the performance gate's API and plugin is published at <https://soliscode.gitlab.io/soliscode-parent/latest/>, and the newest three releases each at `https://soliscode.gitlab.io/soliscode-parent/<version>/` (from the next release; older ones leave the site, #41).
 
 **New here? Read the [user guide](docs/guide/README.md)**: how to put a library on the parent, what each check does, and how to fix a build that fails.
 

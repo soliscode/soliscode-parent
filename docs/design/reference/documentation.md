@@ -1,6 +1,6 @@
 # Documentation templates and the published Javadoc
 
-How a SolisCode library documents itself: the templates a child follows for its README, its contributing page, its user guide and its developer guide; the plugin skill that applies them; and where each library's Javadoc is published, so that its README and user guide can link to it. Built (#34): the templates, the script, the pipeline file and the skill. The first end-to-end publish (section 3.5, items 2 and 3) and the assumptions in section 3.1 are checked straight after #34's merge, as decision 6 says, with the result on #34. Built (#35): the script's site build runs no test (section 3.2, step 4). Built (#36): the pipeline runs on the project's default branch (section 3.2, steps 2 and 7). Built (#38): every read of the Pages site has a connect and a total timeout, and a runner paused in GitLab is refused (section 3.2, steps 2 and 8). Built (#37): a child chooses packages and modules its site's Javadoc leaves out (section 3.7).
+How a SolisCode library documents itself: the templates a child follows for its README, its contributing page, its user guide and its developer guide; the plugin skill that applies them; and where each library's Javadoc is published, so that its README and user guide can link to it. Built (#34): the templates, the script, the pipeline file and the skill. The first end-to-end publish (section 3.5, items 2 and 3) and the assumptions in section 3.1 are checked straight after #34's merge, as decision 6 says, with the result on #34. Built (#35): the script's site build runs no test (section 3.2, step 4). Built (#36): the pipeline runs on the project's default branch (section 3.2, steps 2 and 7). Built (#38): every read of the Pages site has a connect and a total timeout, and a runner paused in GitLab is refused (section 3.2, steps 2 and 8). Built (#37): a child chooses packages and modules its site's Javadoc leaves out (section 3.7). Built (#41): the site keeps the newest K stored versions, `latest/` is a rewrite, not a copy, and the job refuses a site over GitLab.com's Pages caps before GitLab does (section 3.8).
 
 Neither part is a gate. No build, guard or child project checks a child's documentation, and a child whose documentation does not follow the templates builds as before (the user's decision on #34).
 
@@ -72,11 +72,11 @@ What changed from the source, besides filling in:
 
 ### 2.4 How a child takes them up, and keeps in step
 
-`soliscode:docs` (a shared skill in the plugin) is used when a child's task asks for one of three things: its documentation written from the templates, its Javadoc published (section 3), or both updated to a newer release's. What it takes from the parent is the **template set**: `doc-templates/`, and, for publishing, `scripts/publish-javadoc.sh` and `.gitlab-ci.yml`. It:
+`soliscode:docs` (a shared skill in the plugin) is used when a child's task asks for one of three things: its documentation written from the templates, its Javadoc published (section 3), or both updated to a newer release's. What it takes from the parent is the **template set**: `doc-templates/`, and, for publishing, `scripts/publish-javadoc.sh`, `scripts/pages-site.sh` (since #41, which the job runs) and `.gitlab-ci.yml`. It:
 1. Fetches the parent's repository: `git clone --filter=blob:none https://gitlab.com/soliscode/soliscode-parent.git <scratch>`. This is a full history without the file contents, so that every tag is there for the diff in step 4. The project is public, so no credentials are needed. It refuses a parent version earlier than the first release with `doc-templates/`, and says to move `<parent>` first. On `0.1-SNAPSHOT` it uses `main`'s commit. It does not read the set from the plugin's own directory, because a plugin installed from a marketplace may be cached without the rest of the repository.
-2. Copies, at the tag of the child's parent version, what the child does not have yet. It fills it from the child's POM, `CLAUDE.md`, `RELEASES.md`, project file and design documents, asks the user for what none of them says, and deletes what does not apply. Then it runs the marker check (section 2.2). The two publishing files are copied only when the child asks to publish, and unchanged: neither has a placeholder. If the child has a `.gitlab-ci.yml` of its own, the skill does not overwrite it. It shows the user the difference, and the user decides how the `pages` job joins it. No SolisCode library has one today.
+2. Copies, at the tag of the child's parent version, what the child does not have yet. It fills it from the child's POM, `CLAUDE.md`, `RELEASES.md`, project file and design documents, asks the user for what none of them says, and deletes what does not apply. Then it runs the marker check (section 2.2). The publishing files (three since #41; a tag before it has two, its job inline in `.gitlab-ci.yml`, and no `scripts/pages-site.sh`, which the skill copies only where the tag's `.gitlab-ci.yml` runs it) are copied only when the child asks to publish, and unchanged: neither has a placeholder. If the child has a `.gitlab-ci.yml` of its own, the skill does not overwrite it. It shows the user the difference, and the user decides how the `pages` job joins it. No SolisCode library has one today.
 3. Writes what it used to `docs/.doc-templates-version`: one line, the parent's tag (`v0.1.N`), or on `0.1-SNAPSHOT` the bare commit hash of `main` it used. Either is a revision `git diff` takes as it is, and a later update diffs from it.
-4. When the child moves `<parent>`, diffs the template set between the recorded tag or commit and the new tag (`git diff <old> v0.1.B -- doc-templates scripts/publish-javadoc.sh .gitlab-ci.yml`). It applies what changed to the child's pages. It copies the two publishing files again only where the child publishes, that is, where it has `scripts/publish-javadoc.sh`. The script is replaced; nothing in it is the child's. `.gitlab-ci.yml` is replaced only where it is identical to the recorded revision's copy (`git show <old>:.gitlab-ci.yml`); otherwise the skill shows the difference and the user decides, as in step 2. A child that took the templates alone never gets a CI file from an update. It updates the links that name `{{PARENT_VERSION}}`, then the file. The parent's guide, chapter 5 (moving to a new release), says to ask for this.
+4. When the child moves `<parent>`, diffs the template set between the recorded tag or commit and the new tag (`git diff <old> v0.1.B -- doc-templates scripts/publish-javadoc.sh scripts/pages-site.sh .gitlab-ci.yml`). It applies what changed to the child's pages. It copies the three publishing files again only where the child publishes, that is, where it has `scripts/publish-javadoc.sh`. The two scripts are replaced; nothing in them is the child's. `.gitlab-ci.yml` is replaced only where it is identical to the recorded revision's copy (`git show <old>:.gitlab-ci.yml`); otherwise the skill shows the difference and the user decides, as in step 2. A child that took the templates alone never gets a CI file from an update. It updates the links that name `{{PARENT_VERSION}}`, then the file. The parent's guide, chapter 5 (moving to a new release), says to ask for this.
 
 The skill also says how to keep the docs current as a library changes: a change a user sees updates the user guide page for it, and a change to how the library is built updates the developer guide. No gate enforces this; a review looks for it.
 
@@ -123,17 +123,17 @@ What GitLab's documentation does not say. The design assumes each of these, and 
 
    The command line after `-B -Drevision=<version>` is one array in the script, `site_build`. The child project `publish-javadoc-build` (under `soliscode-parent-it/src/it/`) builds with that array as its `invoker.goals` (the invoker runs Maven in batch mode, and the project's version is a literal, so it needs neither of the other two), and `scripts/tests/test-publish-javadoc.sh` fails if the two differ. It has a module whose unit test fails if it runs, and one with test code alone whose Surefire sets `<skipTests>${skip.system.tests}</skipTests>`, `false` at its root, with a test that fails too. Its `verify.groovy` checks that the build passed, that no test report was written, that the site's Surefire report shows no test, and that the aggregate Javadoc is the release's: the build-tools stylesheet, MathJax's script in each page's header, the parent's tags and the copyright line. Before the change, the build failed on the unit test; with `-DskipTests` alone, on the system test.
 5. Zips `apidocs/` and uploads it as `javadoc/<version>/javadoc.zip`, unless that version is in the registry already. A tag does not change, so the stored copy stands. To replace it, a maintainer deletes the package version in GitLab first.
-6. Lists the stored versions (`GET /projects/:id/packages?package_type=generic&package_name=javadoc`, every page), keeps the packages named exactly `javadoc` (the API's name filter matches a part), and sorts them by version.
-7. Refuses while another pipeline of the project has not finished: `created`, `waiting_for_resource` (queued on the job's resource group), `preparing`, `pending`, `running` or `scheduled` (`GET /projects/:id/pipelines?status=...`). It says to wait for it. Then it starts a pipeline on the project's default branch (step 2) with the input `versions`, the sorted list separated by spaces (`POST /projects/:id/pipeline`, a JSON body with `ref` and `inputs`, which one function, `pipeline_body <branch> <versions>`, writes). Then it runs the project runner for that one job: `gitlab-runner run-single -c ~/.gitlab-runner/config.toml -r <name> --max-builds 1 --wait-timeout 120`, which reads its URL, token and Docker settings from its own entry, so the token never passes through the script (its log is `${TMPDIR}/publish-javadoc-runner.log`). It takes the job and exits. From the moment the pipeline exists, the script's exit handler cancels it if its job is still waiting, whatever ends the script, Ctrl-C included. It decides by the `pages` job's own status, asked up to three times, since the pipeline's is recomputed later; if GitLab does not answer, it tries to cancel the pipeline and says how to cancel it by hand: if the job is still waiting (the runner failed, or took no job in two minutes), the script cancels the pipeline, so that no pending pipeline blocks the next publish, and names the runner's log. Then the script waits for the pipeline (GitLab's own `pages:deploy` follows), up to ten minutes, and fails if the pipeline does.
+6. Lists the stored versions (`GET /projects/:id/packages?package_type=generic&package_name=javadoc`, every page), keeps the packages named exactly `javadoc` (the API's name filter matches a part), and sorts them by version. Since #41 the list to deploy is the newest K of them, K being `soliscode.javadoc.site.versions`, read from the root POM right after step 2 (section 3.8); a version just published that is not among them is said, and the list deployed anyway. A version just stored joins the list in the same order the registry's list is read in, every part as a number (`sort_versions`; before #41, three parts, which with four-part versions could pick another newest; found by Codex's code review of #41).
+7. Refuses while another pipeline of the project has not finished: `created`, `waiting_for_resource` (queued on the job's resource group), `preparing`, `pending`, `running` or `scheduled` (`GET /projects/:id/pipelines?status=...`). It says to wait for it. Then it starts a pipeline on the project's default branch (step 2) with the input `versions`, the sorted list separated by spaces (`POST /projects/:id/pipeline`, a JSON body with `ref` and `inputs`, which one function, `pipeline_body <branch> <versions>`, writes). Then it runs the project runner for that one job: `gitlab-runner run-single -c ~/.gitlab-runner/config.toml -r <name> --max-builds 1 --wait-timeout 120`, which reads its URL, token and Docker settings from its own entry, so the token never passes through the script (its log is `${TMPDIR}/publish-javadoc-runner.log`). It takes the job and exits. From the moment the pipeline exists, the script's exit handler cancels it if its job is still waiting, whatever ends the script, Ctrl-C included. It decides by the `pages` job's own status, asked up to three times, since the pipeline's is recomputed later; if GitLab does not answer, it tries to cancel the pipeline and says how to cancel it by hand: if the job is still waiting (the runner failed, or took no job in two minutes), the script cancels the pipeline, so that no pending pipeline blocks the next publish, and names the runner's log. Then the script waits for the pipeline (GitLab's own `pages:deploy` follows), up to ten minutes, and fails if the pipeline does. Since #41 it first prints the `pages-site.sh:` lines of the job's trace (the site's size, a warning near GitLab's caps), and where the job refused the site, ends with what to do (section 3.8).
 8. Checks the published site over HTTP with `curl`, without credentials. Since #38, every `curl` that reads the site has a connect timeout of 10 seconds and a total one of 30 (`site_curl <total> <curl arguments>`, with `-q` first, so that curl reads no `.curlrc`: a `--retry` there would start each try with its own total timeout and overrun the limits; found by Codex's code review of #38), so that a Pages server that accepts the connection and stalls fails the publish rather than hanging it (found by Codex's code review of soliscode/soliscode-common#51). That includes the read of the previous deployment's `deployment.txt`, which the script makes before step 7's POST (below, and section 3.3). The timeouts are globals of the script, `site_connect_timeout` and `site_max_time`, which the test, sourcing it, cuts to seconds; no environment variable sets them. None of these reads uses `-f`, so an HTTP status is an answer, not a failure (a 404 is what the previous probe must answer).
    - A read that times out or otherwise fails (`http_code`, which prints the status, and `site_text`, which prints the body) prints a message that names the URL and says it timed out (curl's exit 28, with the two limits) or gives curl's exit status, on standard error, and returns non-zero; its caller then ends the script (`|| exit 1`), so a timed-out read gives that one message, not a second one about what the read would have shown.
    - The read of the previous `deployment.txt` (`previous_deployment`) reads the status with the body. It takes the audience as well (`previous_deployment <url> <audience>`). A 200 whose body is an id gives the previous id; a 200 with anything else fails, as an answer the probe check cannot use. A 404 (a first deployment) gives none, as before, and so does a redirect where the audience is `restricted` (its sign-in, where the probe check does not run); where it is `everyone` a redirect fails. Any other status, a 5xx among them, a timeout, or a failed connection fails the script, since the probe check below would otherwise be skipped without a word (before #38, `curl -sf` took any failure as no previous deployment). It runs before the POST, so a failure there leaves no pipeline.
    - First, where the audience is `everyone`, `<url>/deployment.txt`, retried every 10 seconds for up to two minutes in all until it holds this pipeline's own id, since Pages may serve the previous deployment for a short while (`await_deployment <url> <id>`, its limit and interval globals too, `site_poll_limit` and `site_poll_interval`). Since #38 the two minutes are a deadline, not a count of tries, so the wait ends within them whatever the server does. Before each read the script works out the time left; with none left it fails without reading (curl reads `--max-time 0` as no limit), and otherwise the read's total timeout is the lesser of `site_max_time` (30 seconds) and the time left (the connect timeout is not cut: curl stops at whichever limit comes first). A read that times out or fails counts as a try, like one that reads an older id. Between tries it sleeps the lesser of `site_poll_interval` (10 seconds) and the time left. Its failure names `<url>/deployment.txt`, the id it waited for, and what the last read gave: the id it held, or that it timed out or failed. Every later check then reads this deployment.
-   - Then `<url>/<newest>/index.html`, and `<url>/latest/VERSION`, a file the job writes, which must hold the newest version, and `<url>/latest/allclasses-index.html`, a deep link under `latest/`.
-   - Then `<url>/<version>/index.html` for every older version: once the newest is served, these show that the redeploy kept them.
+   - Then `<url>/<newest>/index.html`, and `<url>/latest/VERSION`, a file the job writes, which must hold the newest version, and `<url>/latest/allclasses-index.html`, a deep link under `latest/`. Since #41, where the audience is everyone, also `<url>/latest/`, `<url>/latest` and the deep link's body against the newest's (section 3.8, "What step 8 proves").
+   - Then `<url>/<version>/index.html` for every older version deployed (the newest K, since #41): once the newest is served, these show that the redeploy kept them.
    - Each answers 200 where the audience is `everyone`. Where it is `restricted`, each answers with GitLab's redirect to sign in, not 200, which shows that a stranger cannot read it, and `latest/VERSION` is not read. A `restricted` site redirects whichever deployment it serves, so there the pipeline's success is the only sign the new one is live.
 
-   - Then the site as a whole, where the audience is `everyone`: `<url>/versions.txt`, the list the job deployed, must equal the registry's list read again now. If a version was stored while this pipeline ran (another publisher), the script fails and says to run it again, so that no list taken before the lock is left deployed. And the probe file of the previous deployment (`<url>/deployment-<previous pipeline id>.txt`, below) must answer 404, which shows that a deployment replaces the site rather than adding to it. On the first deployment ever there is no `deployment.txt` before it, and the probe check is skipped. On a `restricted` site neither check runs, so there a stale list from a second publisher goes unseen: publish from one place at a time, or run the script again afterwards.
+   - Then the site as a whole, where the audience is `everyone`: `<url>/versions.txt`, the list the job deployed, must equal the registry's list read again now (its newest K, since #41). If a version was stored while this pipeline ran (another publisher), the script fails and says to run it again, so that no list taken before the lock is left deployed. And the probe file of the previous deployment (`<url>/deployment-<previous pipeline id>.txt`, below) must answer 404, which shows that a deployment replaces the site rather than adding to it. On the first deployment ever there is no `deployment.txt` before it, and the probe check is skipped. On a `restricted` site neither check runs, so there a stale list from a second publisher goes unseen: publish from one place at a time, or run the script again afterwards.
 
    Then it prints the Pages URL (`GET /projects/:id/pages`). A check that fails fails the script, since a green pipeline alone does not show the site works.
 
@@ -150,7 +150,7 @@ Outside the temporary worktree, which the trap removes with its entry under `.gi
 At the root of this repository, and of each child that publishes (installed by `soliscode:docs`, section 2.4):
 - `spec:inputs` declares one input, `versions`, a string with the default `""` (so that the file is valid for any pipeline), checked against `^([0-9]+(\.[0-9]+)*( |$))*$`.
 - `workflow:rules` runs a pipeline only when `CI_PIPELINE_SOURCE` is `api`. No push, merge request or schedule starts one.
-- One job, `pages`, with the tag `soliscode-pages`, so that only the project runner on the publisher's machine takes it (decision 7), with `pages: true`, its artifact `public/` downloadable by developers only (`artifacts: access: developer`), and `resource_group: pages`, on a pinned `alpine` image (section 3.6). The resource group means two deployments never run at once. With step 7's refusal, a deployment with an older list cannot finish after one with a newer list and take the newer version off the site. The job refuses an empty list. It splits the list, and for each version downloads `javadoc.zip` with `CI_JOB_TOKEN` (busybox `wget` with a `JOB-TOKEN` header) and unzips it into `public/<version>/`. It writes `public/index.html`, a page that lists the versions and links each. It copies the last version, the newest, to `public/latest/`, so that a deep link through `latest/` works too, and writes that version's number to `public/latest/VERSION`. It writes `public/versions.txt`, the list it deployed, one per line, `public/deployment.txt`, which holds `CI_PIPELINE_ID`, and an empty `public/deployment-<CI_PIPELINE_ID>.txt`, the probe step 8 uses. The script reads the previous deployment's pipeline id from `<url>/deployment.txt`, which holds the id, before it starts its own. That costs one version's size again, 1.5 MB for this project.
+- One job, `pages`, with the tag `soliscode-pages`, so that only the project runner on the publisher's machine takes it (decision 7), with `pages: true`, its artifact `public/` downloadable by developers only (`artifacts: access: developer`), and `resource_group: pages`, on a pinned `alpine` image (section 3.6). The resource group means two deployments never run at once. With step 7's refusal, a deployment with an older list cannot finish after one with a newer list and take the newer version off the site. The job refuses an empty list. It splits the list, and for each version downloads `javadoc.zip` with `CI_JOB_TOKEN` (busybox `wget` with a `JOB-TOKEN` header) and unzips it into `public/<version>/`. It writes `public/index.html`, a page that lists the versions and links each. Since #41 the job's work is `scripts/pages-site.sh` (`script: - sh scripts/pages-site.sh`, POSIX `sh`), and `latest/` is no copy: `public/latest/` holds `VERSION`, the newest version's number, and an `index.html` that sends the reader on to it, and `public/_redirects` rewrites every other path under `latest/` to the newest (section 3.8). It writes `public/versions.txt`, the list it deployed, one per line, `public/deployment.txt`, which holds `CI_PIPELINE_ID`, and an empty `public/deployment-<CI_PIPELINE_ID>.txt`, the probe step 8 uses. The script reads the previous deployment's pipeline id from `<url>/deployment.txt`, which holds the id, before it starts its own. Then it measures the site, and refuses one over GitLab.com's Pages caps, 10^9 bytes and 200,000 entries, before GitLab deploys it (section 3.8).
 
 The site is then `{{PAGES_URL}}/<version>/` for each release and `{{PAGES_URL}}/latest/` for the newest. `glab ci lint` checks the file before it is committed, since a broken file would fail every pipeline the script starts.
 
@@ -174,7 +174,7 @@ That shows a second deployment keeps the first version's pages, as the design as
 
 ### 3.6 The image
 
-The job's image is the one version outside Maven: `alpine` at a pinned tag (the current `3.N` when built), recorded in [dependency-management.md](dependency-management.md) beside the Maven versions, and changed there, in `.gitlab-ci.yml` and in `publish-javadoc.sh`'s `--register-runner` (the runner's default image) together. The rule that plugins and dependencies come from Maven Central does not apply to it: it is not part of the build. It needs no `apk add`: busybox has `wget` and `unzip`, so the job installs nothing unpinned.
+The job's image is the one version outside Maven: `alpine` at a pinned tag (the current `3.N` when built), recorded in [dependency-management.md](dependency-management.md) beside the Maven versions, and changed there, in `.gitlab-ci.yml` and in `publish-javadoc.sh`'s `--register-runner` (the runner's default image) together. The rule that plugins and dependencies come from Maven Central does not apply to it: it is not part of the build. It needs no `apk add`: busybox has `wget`, `unzip`, `find`, `cat` and `wc`, which `scripts/pages-site.sh` uses under busybox's `ash`, so the job installs nothing unpinned. A change of the image keeps `pages-site.sh` working there: `scripts/tests/test-pages-site.sh` runs it in the image the test names, `alpine:3.22.2`, which changes with it (section 3.8).
 
 ### 3.7 What a child leaves out of the published Javadoc
 
@@ -198,6 +198,235 @@ The parent's `<reporting>` configuration of maven-javadoc-plugin, which both the
 **Shown by** the child project `publish-javadoc-exclusions`: a root and two modules. `core` has its own package, `com.soliscode.it.core`, and a generated one, `com.soliscode.it.core.artiogen`, with a subpackage, `decoder`, kept under `src/generated/` and added as a source root by build-helper, as market adds Artio's; a method in `decoder` has no comment. `test-support` has main code in a package of its own. The root sets `soliscode.javadoc.site.excludePackageNames` to `com.soliscode.it.*.artiogen:com.soliscode.it.*.artiogen.*` and `soliscode.javadoc.site.skippedModules` to `publish-javadoc-exclusions-test-support`. Its first build is the publish's (`-DskipTests -Dmaven.test.skip.exec=true package site`, which `scripts/tests/test-publish-javadoc.sh` checks against the script's `site_build`, as for `publish-javadoc-build`): `verify.groovy` checks that the aggregate has `com.soliscode.it.core` and neither the generated package, nor its subpackage, nor `test-support`'s, that `test-support`'s own report still has its package, and, as `publish-javadoc-build` checks, the build-tools stylesheet, MathJax's script, the parent's tags and the copyright line. Its second build is `verify`, which must fail on the Javadoc gate naming the method with no comment in `decoder`: the gate still checks the package the site leaves out. Against the parent before #37, the first build's checks fail on the generated package (tried).
 
 **For #37, elsewhere:** `pom.xml` (the two properties and the `<reporting>` configuration, with comments); `build-and-test.md` (the approval list's Javadoc entry and the invoker's builds; the Javadoc row of "What a child cannot change" stays as it is, since it lists what the guard refuses, which is unchanged); `CLAUDE.md`'s Built line and its approval-list entry for Javadoc (it names the plugin's parameters, not the parent's properties); `architecture.md`'s list of child projects and its counts, and the constitution's; the user guide's "Publishing your Javadoc" (chapter 4) and its ground rules (chapter 7); `RELEASES.md`; the developer guide's publishing page and `soliscode:docs`.
+
+### 3.8 How many versions the site keeps, its size, and `latest/`
+
+Built (#41, filed from soliscode/soliscode-market#468; the user's decisions of 2026-11-26 on #41). Sections 3.2 and 3.3 point here for what #41 changed.
+
+Each deployment holds every version it lists (section 3.1). GitLab.com refuses a Pages site over 1 GB, or with more than 200,000 file entries.
+
+Before #41, the job deployed every stored version and copied the newest a second time under `latest/`. So the site grew by one version at each release. soliscode-market's aggregate is about 86 MB a version, even with #37's exclusions, so its publish would start to fail after about ten releases. Every rerun deployed the same list and failed again, and nothing warned before the cap.
+
+#41 changes three things:
+- the site keeps the newest K stored versions;
+- the job measures the site and refuses it before GitLab does;
+- `latest/` is a rewrite, not a copy.
+
+**The decisions** (the user's, on #41):
+1. K is 3 by default.
+2. Versions older than the newest K stay in the package registry. Nothing is deleted, so raising K brings them back at the next publish.
+3. A child sets K in a property of its root POM, `soliscode.javadoc.site.versions`, beside #37's two site properties.
+4. `latest/` is a 200 rewrite in `public/_redirects`, not a copy.
+
+**The facts it rests on**, from GitLab's documentation, read for #41:
+- **"Create redirects for GitLab Pages":**
+  - `public/_redirects` supports 301 and 302 redirects, 200 rewrites and splats, on every tier, GitLab.com's Free tier included. A rewrite serves the target's content without changing the address.
+  - "Files take priority over redirects."
+  - On the default domain, every rule is prefixed with the site's path.
+  - The limits are 1,000 rules and 64 KB.
+  - Nothing is said about access control. Nothing says whether `/p/latest/*` matches `/p/latest`, with no slash.
+- **"GitLab.com settings":** "Maximum site size: 1 GB". It "depends on the maximum artifact size", given as "1 GB (compressed)". Neither page defines the unit, or says whether the archive or the extracted files are measured.
+- **"Instance limits":** "The total number of file entries (including directories and symlinks) is limited to 200,000 per GitLab Pages website". The page says this is the default for GitLab.com too.
+
+#### The setting
+
+The parent's `<properties>` declares `<soliscode.javadoc.site.versions>3</soliscode.javadoc.site.versions>`. No Maven plugin reads it, and the parent's comment says so: only `publish-javadoc.sh` does. It sits where a child's maintainer looks for the other site properties, and a child sets it in its root POM's `<properties>`.
+
+**How the script reads it.** The script reads it from the root `pom.xml` of the working copy it runs in, with Python's ElementTree.
+- **Names.** It matches local names in any namespace or none (`{*}`), since Maven also accepts a root POM with no `xmlns`.
+- **Which copy.** It reads the working copy, not the tag, so a change to K takes effect at the next publish without a release.
+- **No Maven.** It does not start Maven: the property is read on every publish, including one whose version is stored already and builds nothing.
+
+**When.** The script reads and checks K right after step 2 reads the project, before the build, the upload or any pipeline:
+- `--check` prints it, on a line of its own: `site versions: K (soliscode.javadoc.site.versions in pom.xml)`, or `site versions: 3 (the default)`.
+- `--store-only` reads and checks it too, so that a bad value is found before the publish that needs it.
+- A refusal names the value, and where it was found.
+
+**What it accepts.**
+- **Absent** from the whole root POM: the script uses its own default, `site_versions_default=3`. That is the parent's value, since a child's copy of the script comes from its parent's tag once `soliscode:docs` has updated it (section 2.4). The test checks that the two agree.
+- **In `/project/properties`:** the value, with surrounding whitespace removed (as Maven reads it), must be a whole number from 1 to 10,000, written as digits. Anything else refuses: `0`, `-1`, `two`, a `${...}` expression the script cannot resolve, or a number above 10,000, a bound far above any site GitLab would take, which keeps `tail`'s offset in range (macOS's `tail` refuses `100000000000000000000`; found by Codex's code review of #41).
+- **An element named `soliscode.javadoc.site.versions` anywhere else in the root POM**, such as a profile's `<properties>` (a mention in a comment or in text does not count): it refuses, rather than read a value Maven would apply only sometimes, or fall back to 3 without a word.
+- **Not seen** (a stated limit): a value in an intermediate parent POM of a child's own. Every SolisCode library inherits the parent directly.
+
+#### The list
+
+Steps 6 to 8 of section 3.2 change:
+- **Step 6.** After sorting the stored versions, the script takes the newest K as the list to deploy. Every list the script prints, and the pipeline's input, are that list.
+- **A version outside the list.** The version just published may not be among the newest K: a patch to an older line, published after a newer release. The script says so (`javadoc 0.1.9 is stored, but is not among the newest 3 (0.1.12 0.1.13 0.1.14); the site keeps those`) and deploys the list anyway. Deploying it is harmless, and keeps the site in step with the registry.
+- **Step 8.** The script compares `versions.txt` with the newest K of the registry's list read again, not the whole list. So another publisher storing an older patch meanwhile no longer gives a false "run again". It reads `<url>/<version>/index.html` for each version in the list. A version left off the site is not read: it answers 404, as any page that is not there does.
+- **The site's index page.** `index.html` lists the deployed versions alone.
+- **Links to an older version.** A link to `/<version>/` of a version that has fallen off the list breaks. Links from a library's docs go through `latest/` (the templates' `ci-cd.md`, "The site"), so none of them breaks.
+
+#### `latest/`
+
+The job no longer copies the newest version. It writes `public/_redirects` with one rule:
+
+```
+<prefix>/latest/* <prefix>/<newest>/:splat 200
+```
+
+and two small real files under `public/latest/`: `VERSION`, and an `index.html` that sends the reader on to `../<newest>/` (a `<meta http-equiv="refresh">` and a link, for a reader whose browser does not follow it).
+
+- **The prefix.** `<prefix>` is the path of `CI_PAGES_URL`: `/soliscode-parent` on the default domain, and empty with the unique domain on (section 3.4). A subgroup's path works the same way.
+- **The rewrite.** A deep link such as `latest/allclasses-index.html`, or `latest/<package>/package-summary.html`, is rewritten to the newest version, at its `latest/` address.
+- **`latest/` itself** is the real `index.html`, which a file on disk serves before any rule ("Files take priority over redirects"). It sends the reader to `/<newest>/`, so the address there is the versioned one.
+- **`latest` without the slash.** Pages redirects a directory that has an `index.html` to its address with the slash, as it did for the copy before #41.
+- **Why no rule for `latest/` or `latest`.** GitLab's documentation does not say whether a splat rule matches the bare path, nor whether a rule without one treats a trailing slash as optional. A rule for the bare path could then match `latest/` too and send it to itself. With the two real files, nothing depends on either behaviour: the rule is reached only by a path under `latest/` that is not a file, and the splat there is never empty.
+- **`latest/VERSION`.** It is a real file too, which the rule does not reach, so step 8's read of it stands.
+
+**What step 8 proves.** `latest/VERSION` shows only what the job believes is the newest version, not where the rule points. So where the audience is everyone, step 8 reads:
+- `<url>/latest/`, which must answer 200 with either the job's page, naming `../<newest>/`, or a body equal to `<url>/<newest>/index.html`'s, which is what a child's old job, with its copy, serves (below);
+- `<url>/latest`, which must answer a redirect whose `Location` ends in `/latest/`;
+- `<url>/latest/allclasses-index.html` and `<url>/<newest>/allclasses-index.html`, whose bodies must be the same. A rule written with the wrong version fails here.
+- `<url>/latest/soliscode-version.txt`, which must hold the newest version. The job writes `soliscode-version.txt`, a name Javadoc never uses, into each version's directory, never under `latest/`, so it is read only through the rewrite. It catches a rule pointing at an older version whose deep link happens to be the same (found by Codex's code review of #41). A 404 passes only where `latest/` is the newest's own index page, a child's old job's copy, which has no marker.
+
+This project's site is readable by everyone, so its next publish shows that the rewrite works on GitLab.com.
+
+**Not checked by the script** (a stated limit): whether Pages applies the rewrite for a signed-in member on a members-only site. Every SolisCode library's site is members-only. GitLab's documentation does not say, and an anonymous read there only gets the sign-in redirect. So at a child's first publish after #41, `soliscode:docs` has the maintainer open `<url>/latest/` and a deep link under it in a browser, signed in.
+
+**If the rewrite fails** (a stated failure mode):
+- **What breaks.** Pages may ignore the rule, on this project's site or on a member's. The deployment that showed it is live by then. `latest/` itself still works, since its `index.html` is a real file, but every deep link under it breaks: the templates' API page's package links, and `latest/allclasses-index.html`, on which step 8 fails, naming the read.
+- **What stays.** The versioned pages, `/<version>/`, still work.
+- **Recovery.** The pipeline reads `.gitlab-ci.yml` and `pages-site.sh` from the default branch. So recovery is a commit to it that brings the copy back in `pages-site.sh`, then `publish-javadoc.sh` again, which redeploys the stored versions with nothing built.
+- **Who decides.** The failure is reported on #41, or on the child's task, and the fallback, the copy as before #41 with its size counted by the check below, is the user's decision then (decision 4).
+
+#### The size check
+
+The job's work moves from inline YAML into a file of its own, `scripts/pages-site.sh`:
+- **Why a file.** Moving it lets the test run it on the developer's machine (below).
+- **Its shell.** It is POSIX `sh`, since the `alpine` image has busybox's `ash` and no Bash.
+- **How the job runs it.** From its checkout of the default branch: `script: - sh scripts/pages-site.sh`.
+- **What it does.** What the inline script did (section 3.3), but the copy, and it adds `_redirects`.
+
+Then, before the job ends and GitLab's `pages:deploy` reads `public/`, it measures the site two ways:
+- **Bytes:** every file under `public/`, `_redirects` and `latest/VERSION` included (`find public -type f -exec cat {} + | wc -c`). The cap is 1,000,000,000.
+- **Entries:** every file, directory and symlink under `public/`, `public/` itself included (`find public | wc -l`). The cap is 200,000, GitLab's figure; the `public/` directory counts too, though GitLab may not count it. Javadoc's file names hold no newline, so a line is an entry.
+- **A measure that fails refuses.** POSIX `sh` has no `pipefail`, so `wc` can exit 0 after `find` or `cat` has failed on a file it could not read or a directory it could not enter, and give a total that is too low. So each measure records the success of `find` apart from the pipe, and of the `cat` it runs: busybox's `find -exec ... +` exits 0 when a `cat` it ran for an earlier batch of files failed, as was seen in `alpine:3.22.2` for #41, with 6,000 files and one unreadable, so `cat` runs in a small `sh -c` that removes a file made beside the marker before the walk when it fails, and that file's absence refuses too. A removal needs no new file, so a full disk or no free inode cannot hide a failure (found by Codex's code review of #41). For the rest: each measure has a status file of its own, made with `mktemp` outside `public/` (so it is neither measured nor deployed), emptied first and checked empty, and the pipe's left side writes `ok` to it only when `find` exits 0. The measure counts only if the file then holds `ok`, so a marker that could not be written (a full disk, say) refuses as a failure does. It also checks that `wc` exits 0, and that `wc`'s answer, with the whitespace around it removed (macOS's `wc` pads it, busybox's does not), is digits. Either failing refuses before any comparison: `pages-site.sh: refused: the site could not be measured (<which measure>)`, exit 1.
+
+**What it prints.**
+- **Always:** `pages-site.sh: the site is N bytes, at most A as an archive (P% of the cap of 1000000000), and E entries (Q% of the cap of 200000)`. A is the archive's bound, below, which the byte cap and the 80% warning are compared with.
+- **Above 80% of either cap:** `pages-site.sh: warning: the site is near GitLab's cap; lower soliscode.javadoc.site.versions, or leave more out of the Javadoc`. So a maintainer hears before the cap is reached.
+- **Above either cap:** `pages-site.sh: refused: the site of versions <list> is N bytes, at most A as an archive, and E entries, over GitLab.com's Pages cap of <the cap or caps it passes: 1000000000 bytes, 200000 entries>; a site of the newest, <v>, alone would be N' bytes, at most A' as an archive, and E' entries`. The newest's figures are of the site as K=1 would deploy it, measured the same way, only when the site is over a cap: `public/` with every other version's directory left out (`find public -path public/<other> -prune -o ...`), so `latest/`, `_redirects` and the deployment files are counted, with `index.html` and `versions.txt` left out and their one-version forms, written to a scratch directory outside `public/` from the one-version list as the job writes them, measured in their place. It is compared with the caps by the job's own rule (over a cap, not at it). If that site is within both caps and more than one version was deployed, a smaller K helps (one below the number deployed, since a K above the number stored deploys the same list); otherwise none does. It then exits 1. The job fails, so its artifact is not uploaded (`artifacts` defaults to `when: on_success`) and GitLab deploys nothing. The previous site stays as it was.
+
+**Why 1,000,000,000 bytes.** It is a literal in the file:
+- **The unit.** GitLab.com's "1 GB" has no unit defined. 10^9 bytes is the smaller of the two readings.
+- **What GitLab measures.** The Pages documentation does not say whether it is the archive or the extracted files; the artifacts documentation caps the compressed archive the job uploads. So the byte cap is compared with a bound on the archive that is never below the extracted bytes: the bytes, each path twice (a zip names it in its local header and in the central directory) and 256 bytes for each entry's headers, extra fields and descriptor (GitLab Runner's zip writer adds timestamp and owner fields in both the local header and the central directory, about 160 bytes in all; the code review of #41), as a zip of files that do not compress at all would be (`archive_bound`, with the paths measured by `find public -print | wc -c`). For Javadoc's HTML the real archive is far smaller (found by Codex's code review of #41: a site of many small files with long paths could pass a check of the bytes alone and be refused at the upload).
+- **So** a site under the check's caps is under GitLab's on every reading.
+
+**For the test.** The environment variables `PAGES_SITE_CAP` and `PAGES_SITE_ENTRY_CAP` replace the caps, so that the test can refuse a small site.
+- Each must be digits, or the file refuses, naming it. Leading zeros are removed first, since `sh`'s arithmetic would read `08` or `010` as octal (found by Codex's code review of #41); a cap that is then 0 refuses.
+- A project CI/CD variable of either name would reach the job too. Raising one only moves the refusal back to GitLab: it cannot get a site past GitLab's caps, so it opens no way around anything.
+
+**What the script shows.** After the pipeline ends, whether the job passed or failed, the script reads the `pages` job's trace through the API and prints its `pages-site.sh:` lines. A raw trace is not plain text: it holds ANSI escapes and section markers, may end lines with `\r`, and may put a timestamp before each line. So a line counts where it holds `pages-site.sh: ` anywhere, and what is printed is the text from that marker on, with escapes and `\r` removed. The trace's echo of the command, `$ sh scripts/pages-site.sh`, has no marker with its colon and space, so it is not printed. The trace is `glab api projects/<id>/jobs/<job id>/trace`, with the job's id from the `pipelines/<pid>/jobs` answer `job_status` reads.
+- It reads the trace, not the runner's local log, because `gitlab-runner run-single` writes its own lines there and streams the job's output to GitLab (found by the design review of #41).
+- A trace GitLab does not give is said, and the publish goes on to its verdict without the lines.
+- So a publish that passes shows the size and any warning.
+
+**When the pipeline fails on the refusal**, the script ends with what to do:
+- lower `soliscode.javadoc.site.versions`, naming the current K and where it came from. If the refusal line says the site of the newest alone is over a cap, or K is 1 already, no K helps, and the advice says so;
+- or leave more out of the Javadoc, naming #37's two properties. That takes effect only for versions built from a release that sets them: a stored version is never rebuilt (section 3.2, step 5), and one deleted from the registry to rebuild it is built from its own tag, whose POM has the old values. So the advice says the change shrinks the site from the next release on, as older versions leave the newest K.
+
+**No measure before the pipeline.** The script does not measure the site itself before the pipeline starts. It holds only the version it built, and measuring every stored version would download each one, repeating what the job does. The job's check comes before GitLab's, which is what the task asks.
+
+**The shell and the tools the check is proved on.** The test runs `pages-site.sh` with the developer's `sh`, `find`, `unzip` and `wc`: on macOS, Bash in POSIX mode and the BSD tools.
+- Where Docker is running and the job's image, `alpine:3.22.2`, is on this machine already (`docker image inspect`, so that the test never pulls one), the test runs the same case again in it, with `--network none`, so that busybox's `ash` and tools are proved too.
+  - **Its inputs** are not mounted: Docker on a Mac may share only the home directory (colima does), so a mount of the test's scratch directory comes up empty. They go in as a tar on standard input (`tar -cf - ... | docker run -i --rm --network none alpine:3.22.2 sh -c '...'`): `pages-site.sh`, the zips, and a `wget` stub written in POSIX `sh`, since the image has neither Bash nor Python.
+  - **Its result.** `pages-site.sh`'s own output goes to a file inside the container, which is put in the tar beside `public/`; the tar comes back on standard output, and `pages-site.sh`'s exit status is `docker run`'s. The test checks them as it checks the local run.
+  - **Otherwise** it says it skipped that case, so `verify.sh` needs neither Docker nor the network.
+- The first live publish proves it in the job.
+- A change of the image (section 3.6) keeps `pages-site.sh` working under its busybox.
+
+#### A child's copy
+
+`scripts/pages-site.sh` joins the template set: `publish-javadoc.sh`, `pages-site.sh` and `.gitlab-ci.yml` (section 2.4). `soliscode:docs` installs it and replaces it at each parent update, as it does the script.
+
+**The CI file and `pages-site.sh` go together.** The new `.gitlab-ci.yml` runs `sh scripts/pages-site.sh` from the job's checkout. So both files must be on the child's default branch, committed together, before its next publish. A CI file without the script fails every job.
+
+**A child that keeps its own `.gitlab-ci.yml`** (section 2.4, steps 2 and 4) keeps the copy and gets no size check. The new `publish-javadoc.sh` still works with that old job:
+- The copy answers step 8's reads of `latest/`, and its deep link is the newest's.
+- `latest` without the slash is redirected by Pages to the directory.
+- A trace with no `pages-site.sh:` line just shows nothing.
+- Retention holds, since the script sets the list.
+
+#### What a child sees
+
+A child must act on nothing in its build. With the property unset, its site keeps three versions from the next publish after it updates its copies, and older versions leave the site but stay in the registry. What it does meet:
+- **The template set.** The CI file and `pages-site.sh` are updated together (above).
+- **Its first publish after #41.** The maintainer checks `latest/` in a browser, as `soliscode:docs` asks.
+- **Older versions.** A link to an older version stops working. `latest/` sends a reader on to `/<newest>/`, so a bookmark taken from the address bar there is versioned and leaves the site after K releases: bookmark `latest/` itself.
+
+The `RELEASES.md` entry and the guide say each.
+
+#### Tests
+
+In `scripts/tests/test-publish-javadoc.sh` (the setting, retention, what the script shows and step 8) and `scripts/tests/test-pages-site.sh` (the site, the refusals and the warning, and the run in the job's image), which `verify.sh` runs.
+
+**The setting.** `site_versions` on a table of root POMs:
+- the property absent, giving 3;
+- set to 5;
+- set to ` 5 `, with whitespace, giving 5;
+- set to 5 in a POM with no namespace;
+- set to 0, to `two` and to `${x}`, each refused;
+- set only in a profile, refused.
+
+The test also checks that the parent's `pom.xml` and `site_versions_default` agree.
+
+**Retention.** The stubbed publish, with the registry stub listing `0.1.11` to `0.1.15` and K at 3:
+- it POSTs `0.1.13 0.1.14 0.1.15`;
+- with the scratch repository's root POM setting K to 2, it POSTs `0.1.14 0.1.15`, and step 8's comparison of `versions.txt` takes that list: a site stub serving `0.1.14` and `0.1.15` passes, and one serving the three of K=3 fails;
+- with `0.1.12` published after `0.1.15`, it says `0.1.12` is not among the newest 3, and POSTs the same list;
+- a bad K is refused before any POST, `--store-only` included.
+
+**The site.** `pages-site.sh` run under `sh`, with a `wget` stub that serves a small zip for each version. It checks:
+- each version unpacked under `public/<version>/`;
+- `latest/` holding exactly two files: `VERSION`, with the newest version in it, and `index.html`, naming `../<newest>/`;
+- `_redirects` holding the one rule, with the prefix from a `CI_PAGES_URL` with a path, and none from one without;
+- `index.html`, `versions.txt` and the two deployment files;
+- the size line.
+
+**The refusals and the warning.**
+- With `PAGES_SITE_CAP` below the site's size, it refuses and exits non-zero; with `PAGES_SITE_ENTRY_CAP` below the site's entries, the same.
+- With the caps just above the site, it warns and exits 0.
+- A cap that is not digits, or 0, refuses, and so do an empty `VERSIONS`, as the inline job did, and an unset `CI_PAGES_URL`.
+- A measure that fails refuses: a `find` stub on the `PATH` that exits 1 after printing a partial count, a file under `public/` the test makes unreadable, and a marker file made unwritable after `mktemp` has created it, each give the refusal and a non-zero exit, never a size line. The last two are cases of the local run, which is not root.
+- In `alpine:3.22.2`, besides the layout and a refusal: the site of the newest alone exactly at the byte cap, measured as a run of the newest alone measures (so busybox's `-prune` is proved), and, as user 1000, one unreadable file among 6,000, so that `find` runs `cat` in several batches.
+- The site case runs again in `alpine:3.22.2`, streamed, where Docker is running and the image is present.
+
+**What the script shows.**
+- **The refusal.** The `glab` stub answers the `pages` job with an id, its trace with the refusal line (with a timestamp, ANSI escapes and a `\r` around it, and the command's echo before it), and the pipeline as `failed`. The stubbed publish then ends with the refusal and the advice naming K.
+  The refusal is run four times: a site of the newest alone within the caps, with five versions stored and K at 3, advises a K below the 3 deployed; the newest alone over a cap, K at 1 already, and one version stored with K at 3 each say no smaller K helps, and each ends with leaving more out from the next release. `test-pages-site.sh` covers the job's side: a one-version site exactly at a cap (within it), the newest's directory under the entry cap but its site over it, and both caps passed, each refusal line with the newest's figures.
+- **A pass.** With a trace holding the size line and a pipeline that succeeds, it prints the size line.
+- **An old job's `latest/`.** A site stub whose `latest/index.html` is the newest's own `index.html`, as a copy serves it, passes step 8.
+- **Step 8.** Site stubs whose `latest/allclasses-index.html` differs from the newest's, whose `latest/` sends the reader to another version, and whose `latest` without the slash answers 200 each fail it, naming the read.
+
+#### For #41, elsewhere
+
+**The build and the scripts:**
+- `pom.xml`: the property, with its comment.
+- `.gitlab-ci.yml`: the job runs `scripts/pages-site.sh`.
+- `scripts/lib/scope.sh` and its test: `scripts/pages-site.sh` is on the scoped list, beside `publish-javadoc.sh`.
+
+**This document:**
+- Section 2.4: three publishing files, not two, and `scripts/pages-site.sh` in the diff's path list.
+- Section 3.2, steps 2 and 6 to 8: when K is read, the list, the trace, and step 8's new reads.
+- Section 3.3: the job's file, `_redirects`, the measure, and no copy ("That costs one version's size again" goes).
+- Section 3.6: the image's busybox runs `pages-site.sh`.
+
+**The other design and reference documents:**
+- `constitution.md`, section 4.2: the `pages` job "only unpacks the stored versions" gains "and refuses a site over GitLab's caps". A check of the deployment's size checks nothing built, so it is no gate run in CI.
+- `build-and-test.md`, "Site and reports": the newest K versions at `/<version>/`.
+
+**This project's own pages:**
+- `README.md`: "each release at `/<version>/`" becomes the newest three.
+- `CLAUDE.md`: its Built line, and the "Where things are" row of the publish files.
+
+**The skill and the templates:**
+- `soliscode:docs`: the third file, its diff (step 4), the two files committed together, and the check of `latest/` at a members-only child's first publish.
+- The templates: `ci-cd.md` (the job, and "The site", where `latest/` is a rewrite and the site keeps K versions), and `docs/README.md`, whose "The Javadoc of each release is at `/<version>/`" becomes the newest releases.
+
+**The guide and the release notes:**
+- The user guide's "Publishing your Javadoc" (chapter 4), and chapter 8.
+- `RELEASES.md`, under `## Unreleased`.
 
 ## 4. What changes elsewhere
 

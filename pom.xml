@@ -92,6 +92,11 @@
          package. Empty here: set in this POM, a value would become every child's default. -->
     <soliscode.javadoc.site.excludePackageNames></soliscode.javadoc.site.excludePackageNames>
     <soliscode.javadoc.site.skippedModules></soliscode.javadoc.site.skippedModules>
+    <!-- Added in #41: how many of the newest stored versions of the Javadoc the published site keeps; older ones stay
+         in the package registry. No Maven plugin reads it: scripts/publish-javadoc.sh reads it from the root POM of
+         the working copy it runs in, and uses this value where the POM sets none, so a child sets it in its root POM's
+         own <properties>, not a profile (docs/design/reference/documentation.md, section 3.8). -->
+    <soliscode.javadoc.site.versions>3</soliscode.javadoc.site.versions>
 
     <math.mathjax.url>https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js</math.mathjax.url>
     <allowscript.javadoc.qualifier>--allow-script-in-comments</allowscript.javadoc.qualifier>

@@ -116,6 +116,11 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 3. Move JVM options you give Failsafe into the `soliscode.failsafe.argLine` property. `@{argLine}`, `${argLine}` or JaCoCo's agent in Failsafe's configuration fails the gate guard.
 4. Check that they pass: untagged and `release` ones start to run in `mvn -B verify`, where nothing ran them before.
 
+**From the next release:** if you publish your Javadoc, your site keeps your newest three releases, and its job measures it before GitLab deploys it ([How many versions your site keeps](04-everyday-work.md#how-many-versions-your-site-keeps-and-its-size)).
+1. Ask Claude to update your documentation ([below](#your-documentation-templates)). It brings a new file the pipeline runs, `scripts/pages-site.sh`, with the new `.gitlab-ci.yml` and `scripts/publish-javadoc.sh`.
+2. Commit and push `.gitlab-ci.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the pipeline runs the script from there, and fails without it.
+3. After your first publish, on a members-only site, where the script cannot check it, open `latest/` and a page under it, such as `latest/allclasses-index.html`, in your browser, signed in. If the page does not open, see [what still works](04-everyday-work.md#how-many-versions-your-site-keeps-and-its-size).
+
 ## A release, not 0.1-SNAPSHOT
 
 Use a release, such as `0.1.18`, in your `<parent>`.

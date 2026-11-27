@@ -33,7 +33,7 @@ scope_cases=(
     "scripts/test-plugin.sh scripts/lib/check_plugin_validation.py|scoped"
     "docs/guide/README.md doc-templates/README.md|scoped"
     "README.md CLAUDE.md AGENTS.md RELEASES.md CONTRIBUTING.md CLA.md CLA-SIGNATURES.md|scoped"
-    "scripts/publish-javadoc.sh scripts/tests/test-x.sh .gitlab-ci.yml .gitlab/merge_request_templates/a.md|scoped"
+    "scripts/publish-javadoc.sh scripts/pages-site.sh scripts/tests/test-x.sh .gitlab-ci.yml .gitlab/merge_request_templates/a.md|scoped"
     "pom.xml|full pom.xml needs the build"
     ".mvn/jvm.config|full .mvn/jvm.config"
     "soliscode-build-tools/pom.xml|full soliscode-build-tools/pom.xml"

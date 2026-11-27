@@ -26,7 +26,7 @@
 These pages describe `main`, the next release.
 
 <!-- OPTIONAL: this sentence only, for a library that publishes its Javadoc (USAGE.md); otherwise say it is built with `mvn -B site`, into `target/site/en/apidocs/`. -->
-The Javadoc of each release is at `{{PAGES_URL}}/<version>/`, and the newest at [{{PAGES_URL}}/latest/]({{PAGES_URL}}/latest/).
+The Javadoc of each of the newest releases is at `{{PAGES_URL}}/<version>/`, and the newest at [{{PAGES_URL}}/latest/]({{PAGES_URL}}/latest/).
 
 The pages as they were at a release are in the repository at its tag, `v<version>`. What changed in each release is in [RELEASES.md](../RELEASES.md).
 

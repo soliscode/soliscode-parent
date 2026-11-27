@@ -609,7 +609,7 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
 
 `scripts/publish-javadoc.sh <version>` builds the release's site on your machine, from its tag, and stores its Javadoc in your project's package registry. Then it starts your project's one pipeline, which only copies the stored versions into the Pages site: nothing is built in CI, and no gate runs there.
 
-1. Ask Claude to set up publishing. The `soliscode:docs` skill copies the script and its pipeline file, `.gitlab-ci.yml`, from the parent ([Claude Code](10-claude-code.md)).
+1. Ask Claude to set up publishing. The `soliscode:docs` skill copies the script and its pipeline file, `.gitlab-ci.yml`, from the parent, and **from the next release** the file its job runs, `scripts/pages-site.sh` ([Claude Code](10-claude-code.md)).
 2. Once, with the owner's approval, in your project's GitLab settings: set Pages to members only (a private library), turn Pages' unique domain off, so that the URL above holds, and check that CI is on ([the settings](../design/reference/documentation.md#34-what-a-project-sets-up-once)).
 3. On each Mac you publish from, once, with Docker Desktop (or another Docker engine) running: `brew install gitlab-runner`, then `scripts/publish-javadoc.sh --register-runner`. It needs your project's Maintainer role and Python 3.11 or later. The pipeline's one job runs on this runner, started by the script, not on GitLab's runners, whose free compute minutes run out.
 4. Check what your project's settings allow, and that your runner is ready. This changes nothing:
@@ -646,6 +646,33 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
 Only your site's Javadoc reads them. The [Javadoc gate](03-gates/javadoc.md) still checks every package it checked before, the ones you leave out of the site included. To see what the script would publish, run its build from clean, as the script does in a fresh worktree, `mvn -B -DskipTests -Dmaven.test.skip.exec=true clean package site`, and look in `target/site/en/apidocs/`: without `clean`, pages from an earlier build stay there. [The design](../design/reference/documentation.md#37-what-a-child-leaves-out-of-the-published-javadoc) has the exact rules for the names.
 
 The script refuses to publish your Javadoc more widely than your code: neither the Pages site nor the package registry may reach further than your repository, so a private library's Pages and registry must be members only. A members-only site is readable by every member, Guests too, who cannot read a private project's code: on a private library that publishes, give no one the Guest role. The parent's [design](../design/reference/documentation.md#3-the-published-javadoc) has the detail.
+
+#### How many versions your site keeps, and its size
+
+**From the next release:** your site keeps your newest three releases, not every one. GitLab.com refuses a Pages site over 1 GB or 200,000 files and directories, and each publish redeploys the whole site, with every version on it, so a site that kept them all would stop publishing after enough releases. Older versions stay in your package registry: nothing is deleted, and raising the number brings them back at your next publish. A link to an older version's address, `…/<version>/`, stops working once it leaves the site; links through `latest/` keep working. Bookmark `latest/` itself, not the address it sends you on to.
+
+To keep another number (a whole number from 1 to 10,000), set it in your root `pom.xml`'s own `<properties>` (not a profile's, which the script refuses):
+
+```xml
+<properties>
+  <!-- How many of the newest releases the published Javadoc site keeps; 3 if unset -->
+  <soliscode.javadoc.site.versions>5</soliscode.javadoc.site.versions>
+</properties>
+```
+
+The script reads it from your working copy each time it runs, so a change takes effect at your next publish, without a release: run `scripts/publish-javadoc.sh <your newest version>` again, which builds nothing for a version stored already and redeploys. `--check` prints it: `site versions: 5 (soliscode.javadoc.site.versions in pom.xml)`, or `site versions: 3 (the default)`.
+
+`latest/` is no longer a second copy of the newest version, which made your site one version larger. `latest/` itself sends you on to `…/<version>/`, and every page under it, such as `latest/allclasses-index.html`, is the newest release's page at its `latest/` address.
+
+`pages-site.sh`, the file the pipeline's job runs, measures your site before GitLab deploys it, and `publish-javadoc.sh` prints the job's lines, in this form: `pages-site.sh: the site is <bytes> bytes, at most <bound> as an archive (<percent>% of the cap of 1000000000), and <entries> entries (<percent>% of the cap of 200000)`. The bound is what the site's upload could be at most, which is what GitLab caps; Javadoc compresses to far less. Above 80% of either it warns: `pages-site.sh: warning: the site is near GitLab's cap; lower soliscode.javadoc.site.versions, or leave more out of the Javadoc`. Over either, the job refuses the site, GitLab deploys nothing, your previous site stays, and `publish-javadoc.sh` ends with `publish-javadoc.sh: the pages job refused the site, and GitLab deployed nothing: …` and what to change:
+- a smaller `soliscode.javadoc.site.versions`, where a site of your newest release alone would fit, and more than one version was deployed;
+- or more left out of your Javadoc, with the two properties above. That shrinks your site from your next release on, as older versions leave it.
+
+A stored version is never rebuilt, and deleting one from the registry does not help: it is rebuilt from its own tag, with that tag's `pom.xml`.
+
+You get these with the new script, its pipeline file and a new file the job runs, `scripts/pages-site.sh`, when you move `<parent>` to the next release and ask Claude to update your documentation ([Moving to a new release](05-new-release.md#your-documentation-templates)). Commit and push `.gitlab-ci.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the pipeline file runs the script from there, and fails without it. If you keep a `pages` job of your own instead, the new script still works with it, and your site still keeps the newest three, but `latest/` stays a copy and you get no size check.
+
+After your first publish on the new release, open `latest/` and a page under it, such as `latest/allclasses-index.html`, in your browser, signed in. On a members-only site the script cannot read past the sign-in page, and GitLab does not say whether it rewrites `latest/` there. If the page under `latest/` does not open, the versioned pages, `…/<version>/`, still work: link to them meanwhile, and tell the parent's maintainers ([Asking for a change](07-ground-rules.md#asking-for-a-change)).
 
 ## Your library's documentation
 

@@ -14,7 +14,7 @@ scoped_path() {
         claude-plugin/* | .claude-plugin/* | .claude/* | scripts/test-plugin.sh | scripts/lib/check_plugin_validation.py) ;;
         docs/* | doc-templates/*) ;;
         README.md | CLAUDE.md | AGENTS.md | RELEASES.md | CONTRIBUTING.md | CLA.md | CLA-SIGNATURES.md) ;;
-        scripts/publish-javadoc.sh | scripts/tests/* | .gitlab-ci.yml | .gitlab/*) ;;
+        scripts/publish-javadoc.sh | scripts/pages-site.sh | scripts/tests/* | .gitlab-ci.yml | .gitlab/*) ;;
         *) return 1 ;;
     esac
 }

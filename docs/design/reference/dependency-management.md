@@ -40,7 +40,7 @@ Plugins, at the versions soliscode-quant used: clean 3.5.0, resources 3.5.0, com
 
 ## The one version outside Maven
 
-Built (#34). The Pages job in `.gitlab-ci.yml` runs on `alpine:3.22.2`, the image's tag pinned in that file and recorded here, and the default image of the project runner `scripts/publish-javadoc.sh --register-runner` registers (#34); it is changed in all three together. The runner itself, `gitlab-runner`, is a tool on the publisher's machine, like `glab`, not pinned here. It is not part of the build, so the rule that plugins and dependencies come from Maven Central does not apply to it. The job installs nothing (busybox has `wget` and `unzip`), so no package version goes unpinned ([documentation.md](documentation.md), section 3.6).
+Built (#34). The Pages job in `.gitlab-ci.yml` runs on `alpine:3.22.2`, the image's tag pinned in that file and recorded here, and the default image of the project runner `scripts/publish-javadoc.sh --register-runner` registers (#34), and, since #41, the image `scripts/tests/test-pages-site.sh` runs `scripts/pages-site.sh` in (its `image=`); it is changed in all four together. The runner itself, `gitlab-runner`, is a tool on the publisher's machine, like `glab`, not pinned here. It is not part of the build, so the rule that plugins and dependencies come from Maven Central does not apply to it. The job installs nothing (busybox has `wget`, `unzip`, `find`, `cat`, `wc` and `mktemp`, which `pages-site.sh` uses under busybox's `ash`), so no package version goes unpinned ([documentation.md](documentation.md), section 3.6).
 
 ## Licences
 
