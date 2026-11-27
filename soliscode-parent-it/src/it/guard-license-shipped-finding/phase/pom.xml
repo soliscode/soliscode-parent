@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A module of guard-license-shipped-finding: it adds jacoco.minimum.coverage here and the .errorprone file
+     beside this POM, and moves soliscode-license-shipped to none, which would turn it off. The guard refuses it. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode.it</groupId>
+    <artifactId>guard-license-shipped-finding</artifactId>
+    <version>1</version>
+  </parent>
+
+  <artifactId>guard-license-shipped-finding-phase</artifactId>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+  </properties>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>license-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-license-shipped</id>
+            <phase>none</phase>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

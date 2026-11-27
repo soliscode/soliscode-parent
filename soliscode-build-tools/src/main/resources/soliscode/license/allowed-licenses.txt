@@ -6,6 +6,10 @@
 # 8791eda, released 2026-10-28: every licence with isOsiApproved true and isDeprecatedLicenseId false
 # (141 identifiers). The deprecated identifiers are mapped to these in license-merges.txt.
 #
+# Added in #19: one SPDX expression beside them, GPL-2.0-only WITH Classpath-exception-2.0, the last line. The
+# exception only adds permissions, and the shipped list (shipped-licenses.txt) must tell it from plain GPL-2.0-only,
+# which it refuses (the user's decision 2 on #19). license-merges.txt maps the exception's spellings to it.
+#
 # Changing this list changes what every child may depend on: it is the user's decision (CLAUDE.md, "Tasks").
 0BSD
 AAL
@@ -148,3 +152,4 @@ Xnet
 Zlib
 ZPL-2.0
 ZPL-2.1
+GPL-2.0-only WITH Classpath-exception-2.0

@@ -29,7 +29,7 @@ It binds to `none` the executions of the gates that move to pre-merge, by their 
 |---|---|
 | Javadoc | `soliscode-javadoc` |
 | Coverage | `soliscode-coverage-report`, `soliscode-coverage-check`, `soliscode-coverage-minimum` (`prepare-agent` stays: it only sets `argLine`) |
-| Licences | `soliscode-license` |
+| Licences | `soliscode-license`, and since #19 `soliscode-license-shipped` |
 | Architecture | `soliscode-architecture` |
 | Enforcer | `soliscode-enforcer`, replaced by `soliscode-enforcer-iterate`, with two rules, `requireJavaVersion` and `requireMavenVersion`, and the switches and rule lists the parent fixes in `soliscode-enforcer` |
 | Integration tests | `soliscode-integration-test` (section 3) |

@@ -1214,19 +1214,36 @@
                     </requireProperty>
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license).configuration</property>
-                      <regex><![CDATA[(?s)(?=.*\Q<skipAddThirdParty>false</skipAddThirdParty>\E)(?=.*\Q<failOnBlacklist>true</failOnBlacklist>\E)(?=.*\Q<failOnMissing>true</failOnMissing>\E)(?=.*\Q<force>true</force>\E)(?=.*\Q<includedLicenses>classpath:soliscode/license/allowed-licenses.txt</includedLicenses>\E)(?=.*\Q<licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>\E)(?=.*\Q<overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>\E)(?=.*\Q<useMissingFile>false</useMissingFile>\E)(?=.*\Q<includedScopes>compile,provided,runtime,test,system</includedScopes>\E)(?=.*\Q<excludedScopes>none</excludedScopes>\E)(?=.*\Q<includedGroups>.*</includedGroups>\E)(?=.*\Q<includedArtifacts>.*</includedArtifacts>\E)(?=.*\Q<excludedGroups>(?!)</excludedGroups>\E)(?=.*\Q<excludedArtifacts>(?!)</excludedArtifacts>\E)(?=.*\Q<excludedTypes>none</excludedTypes>\E)(?=.*\Q<artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>\E)(?=.*\Q<includeOptional>true</includeOptional>\E)(?=.*\Q<includeTransitiveDependencies>true</includeTransitiveDependencies>\E)(?=.*\Q<excludeTransitiveDependencies>false</excludeTransitiveDependencies>\E)(?=.*\Q<addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>\E)(?=.*<missingFile>\Q${project.build.directory}/license/THIRD-PARTY.properties\E</missingFile>)(?!.*<(?:includedTypes|missingLicensesFileArtifact)[ >/]).*]]></regex>
-                      <regexMessage><![CDATA[The licence gate's execution soliscode-license was changed by this project's configuration of license-maven-plugin: soliscode-parent fixes the switches, the three lists, the missing file and the filters there, and refuses includedTypes and missingLicensesFileArtifact. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?=.*\Q<skipAddThirdParty>false</skipAddThirdParty>\E)(?=.*\Q<failOnBlacklist>true</failOnBlacklist>\E)(?=.*\Q<failOnMissing>true</failOnMissing>\E)(?=.*\Q<force>true</force>\E)(?=.*\Q<includedLicenses>classpath:soliscode/license/allowed-licenses.txt</includedLicenses>\E)(?=.*\Q<licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>\E)(?=.*\Q<overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>\E)(?=.*\Q<useMissingFile>false</useMissingFile>\E)(?=.*\Q<includedScopes>compile,provided,runtime,test,system</includedScopes>\E)(?=.*\Q<excludedScopes>none</excludedScopes>\E)(?=.*\Q<includedGroups>.*</includedGroups>\E)(?=.*\Q<includedArtifacts>.*</includedArtifacts>\E)(?=.*\Q<excludedGroups>(?!)</excludedGroups>\E)(?=.*\Q<excludedArtifacts>(?!)</excludedArtifacts>\E)(?=.*\Q<excludedTypes>none</excludedTypes>\E)(?=.*\Q<artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>\E)(?=.*\Q<includeOptional>true</includeOptional>\E)(?=.*\Q<includeTransitiveDependencies>true</includeTransitiveDependencies>\E)(?=.*\Q<excludeTransitiveDependencies>false</excludeTransitiveDependencies>\E)(?=.*\Q<addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>\E)(?=.*\Q<thirdPartyFilename>THIRD-PARTY.txt</thirdPartyFilename>\E)(?=.*<missingFile>\Q${project.build.directory}/license/THIRD-PARTY.properties\E</missingFile>)(?!.*<(?:includedTypes|missingLicensesFileArtifact)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license was changed by this project's configuration of license-maven-plugin: soliscode-parent fixes the switches, the three lists, the missing file, the filters and the report's name there, and refuses includedTypes and missingLicensesFileArtifact. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <!-- Added in #10: Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license).configuration</property>
-                      <regex><![CDATA[(?s)(?!.*<(skipAddThirdParty|failOnBlacklist|failOnMissing|force|includedLicenses|licenseMergesUrl|overrideUrl|useMissingFile|missingFile|includedScopes|excludedScopes|includedGroups|includedArtifacts|excludedGroups|excludedArtifacts|excludedTypes|artifactFiltersUrl|includeOptional|includeTransitiveDependencies|excludeTransitiveDependencies|addOutputDirectoryAsResourceDir)[ >/].*<\1[ >/]).*]]></regex>
-                      <regexMessage><![CDATA[The licence gate's execution soliscode-license repeats a setting soliscode-parent fixes there: one of skipAddThirdParty, failOnBlacklist, failOnMissing, force, includedLicenses, licenseMergesUrl, overrideUrl, useMissingFile, missingFile, includedScopes, excludedScopes, includedGroups, includedArtifacts, excludedGroups, excludedArtifacts, excludedTypes, artifactFiltersUrl, includeOptional, includeTransitiveDependencies, excludeTransitiveDependencies, addOutputDirectoryAsResourceDir appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?!.*<(skipAddThirdParty|failOnBlacklist|failOnMissing|force|includedLicenses|licenseMergesUrl|overrideUrl|useMissingFile|missingFile|includedScopes|excludedScopes|includedGroups|includedArtifacts|excludedGroups|excludedArtifacts|excludedTypes|artifactFiltersUrl|includeOptional|includeTransitiveDependencies|excludeTransitiveDependencies|addOutputDirectoryAsResourceDir|thirdPartyFilename)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license repeats a setting soliscode-parent fixes there: one of skipAddThirdParty, failOnBlacklist, failOnMissing, force, includedLicenses, licenseMergesUrl, overrideUrl, useMissingFile, missingFile, includedScopes, excludedScopes, includedGroups, includedArtifacts, excludedGroups, excludedArtifacts, excludedTypes, artifactFiltersUrl, includeOptional, includeTransitiveDependencies, excludeTransitiveDependencies, addOutputDirectoryAsResourceDir, thirdPartyFilename appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license).phase</property>
                       <regex><![CDATA[validate]]></regex>
                       <regexMessage><![CDATA[The licence gate's execution soliscode-license was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <!-- Added in #19: the same three rules for soliscode-license-shipped, with its list, scopes and file name -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license-shipped).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*\Q<skipAddThirdParty>false</skipAddThirdParty>\E)(?=.*\Q<failOnBlacklist>true</failOnBlacklist>\E)(?=.*\Q<failOnMissing>true</failOnMissing>\E)(?=.*\Q<force>true</force>\E)(?=.*\Q<includedLicenses>classpath:soliscode/license/shipped-licenses.txt</includedLicenses>\E)(?=.*\Q<licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>\E)(?=.*\Q<overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>\E)(?=.*\Q<useMissingFile>false</useMissingFile>\E)(?=.*\Q<includedScopes>compile,runtime,system</includedScopes>\E)(?=.*\Q<excludedScopes>none</excludedScopes>\E)(?=.*\Q<includedGroups>.*</includedGroups>\E)(?=.*\Q<includedArtifacts>.*</includedArtifacts>\E)(?=.*\Q<excludedGroups>(?!)</excludedGroups>\E)(?=.*\Q<excludedArtifacts>(?!)</excludedArtifacts>\E)(?=.*\Q<excludedTypes>none</excludedTypes>\E)(?=.*\Q<artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>\E)(?=.*\Q<includeOptional>true</includeOptional>\E)(?=.*\Q<includeTransitiveDependencies>true</includeTransitiveDependencies>\E)(?=.*\Q<excludeTransitiveDependencies>false</excludeTransitiveDependencies>\E)(?=.*\Q<addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>\E)(?=.*\Q<thirdPartyFilename>THIRD-PARTY-shipped.txt</thirdPartyFilename>\E)(?=.*\Q<generateBundle>false</generateBundle>\E)(?=.*<missingFile>\Q${project.build.directory}/license/THIRD-PARTY.properties\E</missingFile>)(?!.*<(?:includedTypes|missingLicensesFileArtifact)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license-shipped was changed by this project's configuration of license-maven-plugin: soliscode-parent fixes the switches, the three lists (the shipped list, #19), the missing file, the shipped scopes, the filters, the file name and the bundle switch (generateBundle) there, and refuses includedTypes and missingLicensesFileArtifact. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <!-- As for soliscode-license (#10): Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license-shipped).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(skipAddThirdParty|failOnBlacklist|failOnMissing|force|includedLicenses|licenseMergesUrl|overrideUrl|useMissingFile|missingFile|includedScopes|excludedScopes|includedGroups|includedArtifacts|excludedGroups|excludedArtifacts|excludedTypes|artifactFiltersUrl|includeOptional|includeTransitiveDependencies|excludeTransitiveDependencies|addOutputDirectoryAsResourceDir|thirdPartyFilename|generateBundle)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license-shipped repeats a setting soliscode-parent fixes there: one of skipAddThirdParty, failOnBlacklist, failOnMissing, force, includedLicenses, licenseMergesUrl, overrideUrl, useMissingFile, missingFile, includedScopes, excludedScopes, includedGroups, includedArtifacts, excludedGroups, excludedArtifacts, excludedTypes, artifactFiltersUrl, includeOptional, includeTransitiveDependencies, excludeTransitiveDependencies, addOutputDirectoryAsResourceDir, thirdPartyFilename, generateBundle appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license-shipped).phase</property>
+                      <regex><![CDATA[validate]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license-shipped was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <requireProperty>
                       <property>project.properties</property>
@@ -1290,7 +1307,61 @@
                   <includeOptional>true</includeOptional>
                   <includeTransitiveDependencies>true</includeTransitiveDependencies>
                   <excludeTransitiveDependencies>false</excludeTransitiveDependencies>
-                  <!-- THIRD-PARTY.txt stays in target/generated-sources/license, out of the child's jar -->
+                  <!-- Added in #19: the report's name, a literal, so that a child's license.thirdPartyFilename cannot
+                       point it at soliscode-license-shipped's THIRD-PARTY-shipped.txt, which would replace it (the
+                       user's decision 9 on #19). It stays in target/generated-sources/license, out of the child's jar. -->
+                  <thirdPartyFilename>THIRD-PARTY.txt</thirdPartyFilename>
+                  <addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>
+                </configuration>
+              </execution>
+              <!-- Added in #19: the shipped scopes against the shipped list, which leaves out strong copyleft (build-and-test.md,
+                   "Licences in the shipped scopes"). Declared after soliscode-license, so it runs second at validate.
+                   soliscode-license's literals, but for the list, the scopes and its own file name. -->
+              <execution>
+                <id>soliscode-license-shipped</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>add-third-party</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, so that license.skipAddThirdParty, failOnBlacklist or failOnMissing, or a child's
+                       property of the same name, cannot turn the gate off or let a finding pass. force too:
+                       without it the plugin skips the check once THIRD-PARTY.txt is newer than pom.xml. -->
+                  <skipAddThirdParty>false</skipAddThirdParty>
+                  <failOnBlacklist>true</failOnBlacklist>
+                  <failOnMissing>true</failOnMissing>
+                  <force>true</force>
+                  <!-- The allowed licences, the spellings mapped to them, and the exceptions. A child that sets
+                       licenseMergesFile or overrideFile as well fails: the plugin refuses each beside its URL. -->
+                  <includedLicenses>classpath:soliscode/license/shipped-licenses.txt</includedLicenses>
+                  <licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>
+                  <overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>
+                  <!-- No licences from a file of the child's: the plugin reads missingFile whenever a dependency names
+                       no licence, and its default is src/license/THIRD-PARTY.properties. Nothing writes this one. -->
+                  <useMissingFile>false</useMissingFile>
+                  <missingFile>${project.build.directory}/license/THIRD-PARTY.properties</missingFile>
+                  <!-- The shipped scopes alone (the user's decision 3 on #19), transitive and optional dependencies too; no
+                       spaces, since the plugin splits the list on commas without trimming. system is never reached (the
+                       plugin skips it, the enforcer bans it), but it is shipped. The other filters keep nothing out, as
+                       in soliscode-license. -->
+                  <includedScopes>compile,runtime,system</includedScopes>
+                  <excludedScopes>none</excludedScopes>
+                  <includedGroups>.*</includedGroups>
+                  <includedArtifacts>.*</includedArtifacts>
+                  <excludedGroups>(?!)</excludedGroups>
+                  <excludedArtifacts>(?!)</excludedArtifacts>
+                  <excludedTypes>none</excludedTypes>
+                  <artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>
+                  <includeOptional>true</includeOptional>
+                  <includeTransitiveDependencies>true</includeTransitiveDependencies>
+                  <excludeTransitiveDependencies>false</excludeTransitiveDependencies>
+                  <!-- A file of its own, so that the two executions' lists do not overwrite each other; both stay in
+                       target/generated-sources/license, out of the child's jar -->
+                  <thirdPartyFilename>THIRD-PARTY-shipped.txt</thirdPartyFilename>
+                  <!-- No bundle copy, so that a child's license.generateBundle leaves soliscode-license's copy, the
+                       list of every scope, at bundleThirdPartyPath, where this execution's would replace it (the user's
+                       decision 9 on #19) -->
+                  <generateBundle>false</generateBundle>
                   <addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>
                 </configuration>
               </execution>
@@ -1343,19 +1414,36 @@
                     </requireProperty>
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license).configuration</property>
-                      <regex><![CDATA[(?s)(?=.*\Q<skipAddThirdParty>false</skipAddThirdParty>\E)(?=.*\Q<failOnBlacklist>true</failOnBlacklist>\E)(?=.*\Q<failOnMissing>true</failOnMissing>\E)(?=.*\Q<force>true</force>\E)(?=.*\Q<includedLicenses>classpath:soliscode/license/allowed-licenses.txt</includedLicenses>\E)(?=.*\Q<licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>\E)(?=.*\Q<overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>\E)(?=.*\Q<useMissingFile>false</useMissingFile>\E)(?=.*\Q<includedScopes>compile,provided,runtime,test,system</includedScopes>\E)(?=.*\Q<excludedScopes>none</excludedScopes>\E)(?=.*\Q<includedGroups>.*</includedGroups>\E)(?=.*\Q<includedArtifacts>.*</includedArtifacts>\E)(?=.*\Q<excludedGroups>(?!)</excludedGroups>\E)(?=.*\Q<excludedArtifacts>(?!)</excludedArtifacts>\E)(?=.*\Q<excludedTypes>none</excludedTypes>\E)(?=.*\Q<artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>\E)(?=.*\Q<includeOptional>true</includeOptional>\E)(?=.*\Q<includeTransitiveDependencies>true</includeTransitiveDependencies>\E)(?=.*\Q<excludeTransitiveDependencies>false</excludeTransitiveDependencies>\E)(?=.*\Q<addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>\E)(?=.*<missingFile>\Q${project.build.directory}/license/THIRD-PARTY.properties\E</missingFile>)(?!.*<(?:includedTypes|missingLicensesFileArtifact)[ >/]).*]]></regex>
-                      <regexMessage><![CDATA[The licence gate's execution soliscode-license was changed by this project's configuration of license-maven-plugin: soliscode-parent fixes the switches, the three lists, the missing file and the filters there, and refuses includedTypes and missingLicensesFileArtifact. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?=.*\Q<skipAddThirdParty>false</skipAddThirdParty>\E)(?=.*\Q<failOnBlacklist>true</failOnBlacklist>\E)(?=.*\Q<failOnMissing>true</failOnMissing>\E)(?=.*\Q<force>true</force>\E)(?=.*\Q<includedLicenses>classpath:soliscode/license/allowed-licenses.txt</includedLicenses>\E)(?=.*\Q<licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>\E)(?=.*\Q<overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>\E)(?=.*\Q<useMissingFile>false</useMissingFile>\E)(?=.*\Q<includedScopes>compile,provided,runtime,test,system</includedScopes>\E)(?=.*\Q<excludedScopes>none</excludedScopes>\E)(?=.*\Q<includedGroups>.*</includedGroups>\E)(?=.*\Q<includedArtifacts>.*</includedArtifacts>\E)(?=.*\Q<excludedGroups>(?!)</excludedGroups>\E)(?=.*\Q<excludedArtifacts>(?!)</excludedArtifacts>\E)(?=.*\Q<excludedTypes>none</excludedTypes>\E)(?=.*\Q<artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>\E)(?=.*\Q<includeOptional>true</includeOptional>\E)(?=.*\Q<includeTransitiveDependencies>true</includeTransitiveDependencies>\E)(?=.*\Q<excludeTransitiveDependencies>false</excludeTransitiveDependencies>\E)(?=.*\Q<addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>\E)(?=.*\Q<thirdPartyFilename>THIRD-PARTY.txt</thirdPartyFilename>\E)(?=.*<missingFile>\Q${project.build.directory}/license/THIRD-PARTY.properties\E</missingFile>)(?!.*<(?:includedTypes|missingLicensesFileArtifact)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license was changed by this project's configuration of license-maven-plugin: soliscode-parent fixes the switches, the three lists, the missing file, the filters and the report's name there, and refuses includedTypes and missingLicensesFileArtifact. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <!-- Added in #10: Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license).configuration</property>
-                      <regex><![CDATA[(?s)(?!.*<(skipAddThirdParty|failOnBlacklist|failOnMissing|force|includedLicenses|licenseMergesUrl|overrideUrl|useMissingFile|missingFile|includedScopes|excludedScopes|includedGroups|includedArtifacts|excludedGroups|excludedArtifacts|excludedTypes|artifactFiltersUrl|includeOptional|includeTransitiveDependencies|excludeTransitiveDependencies|addOutputDirectoryAsResourceDir)[ >/].*<\1[ >/]).*]]></regex>
-                      <regexMessage><![CDATA[The licence gate's execution soliscode-license repeats a setting soliscode-parent fixes there: one of skipAddThirdParty, failOnBlacklist, failOnMissing, force, includedLicenses, licenseMergesUrl, overrideUrl, useMissingFile, missingFile, includedScopes, excludedScopes, includedGroups, includedArtifacts, excludedGroups, excludedArtifacts, excludedTypes, artifactFiltersUrl, includeOptional, includeTransitiveDependencies, excludeTransitiveDependencies, addOutputDirectoryAsResourceDir appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?!.*<(skipAddThirdParty|failOnBlacklist|failOnMissing|force|includedLicenses|licenseMergesUrl|overrideUrl|useMissingFile|missingFile|includedScopes|excludedScopes|includedGroups|includedArtifacts|excludedGroups|excludedArtifacts|excludedTypes|artifactFiltersUrl|includeOptional|includeTransitiveDependencies|excludeTransitiveDependencies|addOutputDirectoryAsResourceDir|thirdPartyFilename)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license repeats a setting soliscode-parent fixes there: one of skipAddThirdParty, failOnBlacklist, failOnMissing, force, includedLicenses, licenseMergesUrl, overrideUrl, useMissingFile, missingFile, includedScopes, excludedScopes, includedGroups, includedArtifacts, excludedGroups, excludedArtifacts, excludedTypes, artifactFiltersUrl, includeOptional, includeTransitiveDependencies, excludeTransitiveDependencies, addOutputDirectoryAsResourceDir, thirdPartyFilename appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <requireProperty>
                       <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license).phase</property>
                       <regex><![CDATA[validate]]></regex>
                       <regexMessage><![CDATA[The licence gate's execution soliscode-license was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <!-- Added in #19: the same three rules for soliscode-license-shipped, with its list, scopes and file name -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license-shipped).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*\Q<skipAddThirdParty>false</skipAddThirdParty>\E)(?=.*\Q<failOnBlacklist>true</failOnBlacklist>\E)(?=.*\Q<failOnMissing>true</failOnMissing>\E)(?=.*\Q<force>true</force>\E)(?=.*\Q<includedLicenses>classpath:soliscode/license/shipped-licenses.txt</includedLicenses>\E)(?=.*\Q<licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>\E)(?=.*\Q<overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>\E)(?=.*\Q<useMissingFile>false</useMissingFile>\E)(?=.*\Q<includedScopes>compile,runtime,system</includedScopes>\E)(?=.*\Q<excludedScopes>none</excludedScopes>\E)(?=.*\Q<includedGroups>.*</includedGroups>\E)(?=.*\Q<includedArtifacts>.*</includedArtifacts>\E)(?=.*\Q<excludedGroups>(?!)</excludedGroups>\E)(?=.*\Q<excludedArtifacts>(?!)</excludedArtifacts>\E)(?=.*\Q<excludedTypes>none</excludedTypes>\E)(?=.*\Q<artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>\E)(?=.*\Q<includeOptional>true</includeOptional>\E)(?=.*\Q<includeTransitiveDependencies>true</includeTransitiveDependencies>\E)(?=.*\Q<excludeTransitiveDependencies>false</excludeTransitiveDependencies>\E)(?=.*\Q<addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>\E)(?=.*\Q<thirdPartyFilename>THIRD-PARTY-shipped.txt</thirdPartyFilename>\E)(?=.*\Q<generateBundle>false</generateBundle>\E)(?=.*<missingFile>\Q${project.build.directory}/license/THIRD-PARTY.properties\E</missingFile>)(?!.*<(?:includedTypes|missingLicensesFileArtifact)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license-shipped was changed by this project's configuration of license-maven-plugin: soliscode-parent fixes the switches, the three lists (the shipped list, #19), the missing file, the shipped scopes, the filters, the file name and the bundle switch (generateBundle) there, and refuses includedTypes and missingLicensesFileArtifact. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <!-- As for soliscode-license (#10): Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license-shipped).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(skipAddThirdParty|failOnBlacklist|failOnMissing|force|includedLicenses|licenseMergesUrl|overrideUrl|useMissingFile|missingFile|includedScopes|excludedScopes|includedGroups|includedArtifacts|excludedGroups|excludedArtifacts|excludedTypes|artifactFiltersUrl|includeOptional|includeTransitiveDependencies|excludeTransitiveDependencies|addOutputDirectoryAsResourceDir|thirdPartyFilename|generateBundle)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license-shipped repeats a setting soliscode-parent fixes there: one of skipAddThirdParty, failOnBlacklist, failOnMissing, force, includedLicenses, licenseMergesUrl, overrideUrl, useMissingFile, missingFile, includedScopes, excludedScopes, includedGroups, includedArtifacts, excludedGroups, excludedArtifacts, excludedTypes, artifactFiltersUrl, includeOptional, includeTransitiveDependencies, excludeTransitiveDependencies, addOutputDirectoryAsResourceDir, thirdPartyFilename, generateBundle appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:license-maven-plugin).executionsAsMap(soliscode-license-shipped).phase</property>
+                      <regex><![CDATA[validate]]></regex>
+                      <regexMessage><![CDATA[The licence gate's execution soliscode-license-shipped was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <requireProperty>
                       <property>project.properties</property>
@@ -1419,7 +1507,61 @@
                   <includeOptional>true</includeOptional>
                   <includeTransitiveDependencies>true</includeTransitiveDependencies>
                   <excludeTransitiveDependencies>false</excludeTransitiveDependencies>
-                  <!-- THIRD-PARTY.txt stays in target/generated-sources/license, out of the child's jar -->
+                  <!-- Added in #19: the report's name, a literal, so that a child's license.thirdPartyFilename cannot
+                       point it at soliscode-license-shipped's THIRD-PARTY-shipped.txt, which would replace it (the
+                       user's decision 9 on #19). It stays in target/generated-sources/license, out of the child's jar. -->
+                  <thirdPartyFilename>THIRD-PARTY.txt</thirdPartyFilename>
+                  <addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>
+                </configuration>
+              </execution>
+              <!-- Added in #19: the shipped scopes against the shipped list, which leaves out strong copyleft (build-and-test.md,
+                   "Licences in the shipped scopes"). Declared after soliscode-license, so it runs second at validate.
+                   soliscode-license's literals, but for the list, the scopes and its own file name. -->
+              <execution>
+                <id>soliscode-license-shipped</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>add-third-party</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, so that license.skipAddThirdParty, failOnBlacklist or failOnMissing, or a child's
+                       property of the same name, cannot turn the gate off or let a finding pass. force too:
+                       without it the plugin skips the check once THIRD-PARTY.txt is newer than pom.xml. -->
+                  <skipAddThirdParty>false</skipAddThirdParty>
+                  <failOnBlacklist>true</failOnBlacklist>
+                  <failOnMissing>true</failOnMissing>
+                  <force>true</force>
+                  <!-- The allowed licences, the spellings mapped to them, and the exceptions. A child that sets
+                       licenseMergesFile or overrideFile as well fails: the plugin refuses each beside its URL. -->
+                  <includedLicenses>classpath:soliscode/license/shipped-licenses.txt</includedLicenses>
+                  <licenseMergesUrl>classpath:soliscode/license/license-merges.txt</licenseMergesUrl>
+                  <overrideUrl>classpath:soliscode/license/license-overrides.properties</overrideUrl>
+                  <!-- No licences from a file of the child's: the plugin reads missingFile whenever a dependency names
+                       no licence, and its default is src/license/THIRD-PARTY.properties. Nothing writes this one. -->
+                  <useMissingFile>false</useMissingFile>
+                  <missingFile>${project.build.directory}/license/THIRD-PARTY.properties</missingFile>
+                  <!-- The shipped scopes alone (the user's decision 3 on #19), transitive and optional dependencies too; no
+                       spaces, since the plugin splits the list on commas without trimming. system is never reached (the
+                       plugin skips it, the enforcer bans it), but it is shipped. The other filters keep nothing out, as
+                       in soliscode-license. -->
+                  <includedScopes>compile,runtime,system</includedScopes>
+                  <excludedScopes>none</excludedScopes>
+                  <includedGroups>.*</includedGroups>
+                  <includedArtifacts>.*</includedArtifacts>
+                  <excludedGroups>(?!)</excludedGroups>
+                  <excludedArtifacts>(?!)</excludedArtifacts>
+                  <excludedTypes>none</excludedTypes>
+                  <artifactFiltersUrl>classpath:soliscode/license/artifact-filters.txt</artifactFiltersUrl>
+                  <includeOptional>true</includeOptional>
+                  <includeTransitiveDependencies>true</includeTransitiveDependencies>
+                  <excludeTransitiveDependencies>false</excludeTransitiveDependencies>
+                  <!-- A file of its own, so that the two executions' lists do not overwrite each other; both stay in
+                       target/generated-sources/license, out of the child's jar -->
+                  <thirdPartyFilename>THIRD-PARTY-shipped.txt</thirdPartyFilename>
+                  <!-- No bundle copy, so that a child's license.generateBundle leaves soliscode-license's copy, the
+                       list of every scope, at bundleThirdPartyPath, where this execution's would replace it (the user's
+                       decision 9 on #19) -->
+                  <generateBundle>false</generateBundle>
                   <addOutputDirectoryAsResourceDir>false</addOutputDirectoryAsResourceDir>
                 </configuration>
               </execution>
@@ -2501,6 +2643,10 @@
             <executions>
               <execution>
                 <id>soliscode-license</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-license-shipped</id>
                 <phase>none</phase>
               </execution>
             </executions>

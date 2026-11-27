@@ -12,7 +12,7 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 | `maven-enforcer-plugin … (soliscode-coverage-minimum)` (`enforce-coverage-minimum` on 0.1.3 and earlier) | `validate` | [No coverage minimum](#jacocominimumcoverage-is-not-set) |
 | `maven-enforcer-plugin … (soliscode-guard…)` | `validate` | [A gate was changed by your POM](#a-gate-was-changed-by-your-pom) |
 | `maven-checkstyle-plugin` | `validate` | [Checkstyle](#a-checkstyle-finding), [test method names](#a-test-method-name-is-refused), [a method too complex or too long](#a-method-is-too-complex-or-too-long), `no viable alternative at input 'module'` ([module-info.java](03-gates/checkstyle.md#module-infojava)) |
-| `license-maven-plugin` | `validate` | [Licence refused](#a-licence-is-refused), [no licence](#a-dependency-names-no-licence) |
+| `license-maven-plugin` | `validate` | [Licence refused](#a-licence-is-refused), [no licence](#a-dependency-names-no-licence); **from the next release**, [strong copyleft in what you ship](#a-shipped-dependency-is-under-strong-copyleft), when the line names `(soliscode-license-shipped)` |
 | `Could not resolve dependencies` | `validate` | [`mvn validate` in several modules](#mvn-validate-cannot-resolve-a-sibling-module) |
 | `maven-compiler-plugin … (default-compile)` | `compile` | [IllegalAccessError](#illegalaccesserror-while-compiling), [ErrorProne](#warnings-found-and-werror-specified), [NullAway](#a-nullaway-error) |
 | `maven-surefire-plugin … (default-test)` | `test` | [A test fails](#there-are-test-failures) |
@@ -234,6 +234,22 @@ See [Checkstyle](03-gates/checkstyle.md).
 **Cause.** A dependency's POM names a licence that is not on the allowed list: one that is not OSI-approved, or a spelling of an open-source licence that the gate does not recognise. The `License:` line names the licence, and the line under it the dependency.
 
 **Fix.** Use another dependency under an open-source licence, or ask for an exception in the parent. Never add a licence list or file of your own. [Licences](03-gates/licences.md) has the steps.
+
+## A shipped dependency is under strong copyleft
+
+**From the next release:** the licence gate's second check, which a library on the current release does not have.
+
+```
+[WARNING] There are 3 forbidden licenses used:
+[WARNING] License: 'AGPL-3.0-only' used by 1 dependencies:
+ -License AGPL (com.soliscode.it:license-agpl:1 - https://soliscode.com/license-agpl)
+…
+[ERROR] Failed to execute goal org.codehaus.mojo:license-maven-plugin:2.6.0:add-third-party (soliscode-license-shipped) on project license-shipped-finding: There are some forbidden licenses used, please check your dependencies. -> [Help 1]
+```
+
+**Cause.** A dependency at `compile` or `runtime` scope is under a strong-copyleft licence, such as the GPL or the AGPL. The licence is OSI-approved, so `test` scope allows it, but your library would ship it. The execution's name, `soliscode-license-shipped`, tells this failure from the one above.
+
+**Fix.** Move the dependency to `test` scope if only your tests use it, or replace it. A dependency listed in the warning that also offers an allowed licence passes, and needs no change. [Licences](03-gates/licences.md#strong-copyleft-in-what-you-ship) has the steps.
 
 ## A dependency names no licence
 

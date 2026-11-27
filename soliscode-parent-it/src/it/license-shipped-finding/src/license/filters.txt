@@ -1,0 +1,3 @@
+# Filters of the child's own, which the parent's artifactFiltersUrl replaces: they have no effect
+exclude gaPattern com\.soliscode\.it:.*
+exclude scope test

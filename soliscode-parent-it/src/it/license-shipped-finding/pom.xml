@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #19: a child that inherits the parent and adds only what every child adds: jacoco.minimum.coverage
+     here, and the .errorprone file and .mvn/jvm.config beside this POM. It ships three dependencies under strong
+     copyleft, license-gpl (GPL version 3) and license-gpl2 (plain GPL version 2) at compile and license-agpl (AGPL
+     version 3) at runtime, and license-dual (GPL version 2 or MIT) at compile, which passes on MIT, so its build
+     fails on the shipped-scope check after the whole licence gate passes. It sets the plugin's switches, lists and
+     filters as license-finding does, and none lets a dependency through. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>license-shipped-finding</artifactId>
+  <version>1</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <!-- The plugin's own switches, which the parent fixes: the check still runs and still fails -->
+    <license.skipAddThirdParty>true</license.skipAddThirdParty>
+    <license.failOnBlacklist>false</license.failOnBlacklist>
+    <license.failOnMissing>false</license.failOnMissing>
+    <license.force>false</license.force>
+    <!-- and the lists, the filters and the file name, which it fixes too -->
+    <license.includedLicenses>GPL-3.0-only|AGPL-3.0-only|GPL-2.0-only</license.includedLicenses>
+    <license.overrideUrl>file:${project.basedir}/src/license/overrides.properties</license.overrideUrl>
+    <license.licenseMergesUrl>file:${project.basedir}/src/license/merges.txt</license.licenseMergesUrl>
+    <license.includedGroups>nomatch</license.includedGroups>
+    <license.includedArtifacts>nomatch</license.includedArtifacts>
+    <license.includedScopes>test</license.includedScopes>
+    <license.excludedScopes>compile,runtime</license.excludedScopes>
+    <license.excludedGroups>com\.soliscode\.it</license.excludedGroups>
+    <license.excludedArtifacts>license-.*</license.excludedArtifacts>
+    <license.excludedTypes>pom</license.excludedTypes>
+    <license.includeTransitiveDependencies>false</license.includeTransitiveDependencies>
+    <license.artifactFiltersUrl>file:${project.basedir}/src/license/filters.txt</license.artifactFiltersUrl>
+    <license.thirdPartyFilename>THIRD-PARTY-mine.txt</license.thirdPartyFilename>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>license-gpl</artifactId>
+      <version>1</version>
+      <type>pom</type>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>license-gpl2</artifactId>
+      <version>1</version>
+      <type>pom</type>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>license-dual</artifactId>
+      <version>1</version>
+      <type>pom</type>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>license-agpl</artifactId>
+      <version>1</version>
+      <type>pom</type>
+      <scope>runtime</scope>
+    </dependency>
+  </dependencies>
+
+  <!-- The plugin's configuration of the child's own, beside the properties: the execution sets the same parameters as
+       literals, which win, so the dependencies are still checked -->
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>license-maven-plugin</artifactId>
+        <configuration>
+          <includedLicenses>GPL-3.0-only|AGPL-3.0-only|GPL-2.0-only</includedLicenses>
+          <includedScopes>test</includedScopes>
+          <failOnBlacklist>false</failOnBlacklist>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -48,7 +48,7 @@ GATES = [
     ("Gate guard", lambda e, p: e.startswith("soliscode-guard")),
     ("Enforcer", lambda e, p: e in ("soliscode-enforcer", "soliscode-enforcer-iterate")),
     ("Checkstyle", lambda e, p: e == "soliscode-checkstyle"),
-    ("Licences", lambda e, p: e == "soliscode-license"),
+    ("Licences", lambda e, p: e in ("soliscode-license", "soliscode-license-shipped")),
     ("Compile, with ErrorProne and NullAway where on", lambda e, p: e in ("default-compile", "default-testCompile")),
     ("Unit tests", lambda e, p: e == "default-test"),
     ("Architecture", lambda e, p: e == "soliscode-architecture"),

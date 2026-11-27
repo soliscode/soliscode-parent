@@ -72,9 +72,9 @@ The `revision` property, which holds a project's version when its POM gives `<ve
 
 ## Setup project
 
-A child project that the parent's build installs before the others, so that they can depend on it. The parent has ten setup projects:
+A child project that the parent's build installs before the others, so that they can depend on it. The parent has sixteen setup projects:
 
-- for the licence gate: dependencies with a licence that isn't allowed, with no licence at all, and with four spellings of allowed licences;
+- for the licence gate: dependencies with a licence that isn't allowed, with no licence at all, and with four spellings of allowed licences; and six for its shipped-scope check, under GPL-3.0, plain GPL-2.0, AGPL-3.0, the SSPL, the GPL with the Classpath exception, and GPL-2.0 or MIT;
 - for the architecture gate: a test jar, a jar of ArchUnit configuration and another version of the rules jar;
 - for the performance gate's [guard](#gate-guard): other versions of its two jars.
 

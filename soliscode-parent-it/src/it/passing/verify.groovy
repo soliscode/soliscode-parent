@@ -29,6 +29,10 @@ assert thirdParty.exists() : 'the licence gate wrote no THIRD-PARTY.txt'
 def hdrHistogram = thirdParty.readLines().find { it.contains('(org.hdrhistogram:HdrHistogram:') }
 assert hdrHistogram?.contains('(BSD-2-Clause)') : "HdrHistogram was not listed under BSD-2-Clause: $hdrHistogram"
 assert !new File(basedir, 'target/classes/THIRD-PARTY.txt').exists() : 'THIRD-PARTY.txt went into the jar'
+// Added in #19: the shipped-scope check ran too, and its list stayed out of the jar
+assert log.contains('--- license:2.6.0:add-third-party (soliscode-license-shipped) @ passing ---') : 'the shipped-scope check did not run'
+assert new File(basedir, 'target/generated-sources/license/THIRD-PARTY-shipped.txt').exists() : 'the shipped-scope check wrote no THIRD-PARTY-shipped.txt'
+assert !new File(basedir, 'target/classes/THIRD-PARTY-shipped.txt').exists() : 'THIRD-PARTY-shipped.txt went into the jar'
 
 // The site's Javadoc uses the stylesheet unpacked from soliscode-build-tools, not javadoc's own.
 def unpacked = new File(basedir, 'target/soliscode-build-tools/soliscode/javadoc/stylesheet.css')

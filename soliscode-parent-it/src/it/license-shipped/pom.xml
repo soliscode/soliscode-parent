@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #19: a child that inherits the parent and adds only what every child adds: jacoco.minimum.coverage
+     here, and the .errorprone file and .mvn/jvm.config beside this POM. It ships two dependencies the shipped list
+     allows, license-cpe (GPL version 2 with the Classpath exception) and license-dual (plain GPL version 2 or MIT,
+     allowed on MIT), and has two under strong copyleft outside the shipped scopes, license-gpl at test and
+     license-agpl at provided. Its build passes both licence executions. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>license-shipped</artifactId>
+  <version>1</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <!-- A bundle copy of the report: soliscode-license writes the list of every scope there, and the shipped check,
+         which runs second, must leave it (#19, decision 9) -->
+    <license.generateBundle>true</license.generateBundle>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>license-cpe</artifactId>
+      <version>1</version>
+      <type>pom</type>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>license-dual</artifactId>
+      <version>1</version>
+      <type>pom</type>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>license-gpl</artifactId>
+      <version>1</version>
+      <type>pom</type>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>license-agpl</artifactId>
+      <version>1</version>
+      <type>pom</type>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+</project>

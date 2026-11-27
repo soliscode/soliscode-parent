@@ -151,6 +151,7 @@ class Boundaries(unittest.TestCase):
                  "soliscode-checkstyle": "Checkstyle", "default-compile": "Compile, with ErrorProne and NullAway where on",
                  "default-test": "Unit tests", "soliscode-integration-test": "Integration tests",
                  "soliscode-coverage-check": "Coverage", "soliscode-javadoc": "Javadoc", "soliscode-license": "Licences",
+                 "soliscode-license-shipped": "Licences",
                  "soliscode-architecture": "Architecture", "default-jar": "Other"}
         for execution, name in cases.items():
             self.assertEqual(maven_timings.gate(execution, "x"), name, execution)

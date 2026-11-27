@@ -121,6 +121,10 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 2. Commit and push `.gitlab-ci.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the pipeline runs the script from there, and fails without it.
 3. After your first publish, on a members-only site, where the script cannot check it, open `latest/` and a page under it, such as `latest/allclasses-index.html`, in your browser, signed in. If the page does not open, see [what still works](04-everyday-work.md#how-many-versions-your-site-keeps-and-its-size).
 
+**From the next release:** the licence gate refuses a strong-copyleft licence (the GPL, the AGPL and 14 others, 20 in all) at `compile` or `runtime` scope ([Strong copyleft in what you ship](03-gates/licences.md#strong-copyleft-in-what-you-ship)). The SolisCode libraries ship none today.
+1. Run `mvn -B verify` on the new release. A failure on `(soliscode-license-shipped)` names the licence and the dependency.
+2. Move a dependency only your tests use to `test` scope, and replace the others.
+
 ## A release, not 0.1-SNAPSHOT
 
 Use a release, such as `0.1.18`, in your `<parent>`.

@@ -193,6 +193,10 @@ The [licence gate](03-gates/licences.md) reads one allowed list, one set of lice
 
 The reason is that whether a dependency is acceptable is decided once, for every SolisCode library, with the reason written down beside it. An exception kept in one library would let in a dependency that nobody else checked.
 
+## Don't move a shipped dependency out of its scope
+
+**From the next release:** the [licence gate](03-gates/licences.md#strong-copyleft-in-what-you-ship) refuses a strong-copyleft licence in what your library ships, its `compile` and `runtime` dependencies. Don't give a dependency that another one brings a `provided` or `test` scope in your own `<dependencyManagement>` to get past it. Your build would pass, but your published POM still brings the dependency at `compile` to every application that uses your library, since Maven reads only the application's own dependency management. Replace the library that brings it, or ask for the rule to change (below).
+
 ## Asking for a change
 
 When a rule is in your way, ask for the parent to change. Each request is an issue in soliscode-parent: [gitlab.com/soliscode/soliscode-parent/-/issues](https://gitlab.com/soliscode/soliscode-parent/-/issues). Give it a title that says what you want, such as "Licence exception for com.example:widgets:2.1.0".
@@ -208,7 +212,7 @@ Once a change is made, it reaches your library in the parent's next [release](09
 
 ### A licence exception
 
-For a dependency the licence gate refuses although its licence is open source: its POM names no licence, or names it in a way the parent doesn't recognise. Put in the issue:
+For a dependency the licence gate refuses although its licence is open source: its POM names no licence, or names it in a way the parent doesn't recognise, or leaves out an allowed licence its project also offers it under. Put in the issue:
 
 - the dependency's coordinates, with the exact version (`groupId:artifactId:version`): an exception covers that one version, so a new version is checked again;
 - the gate's output, copied from your build (the `License: '…' used by …` or `There is 1 dependency with no license` lines);
