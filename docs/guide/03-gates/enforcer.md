@@ -20,7 +20,7 @@ The enforcer runs first, at `validate`, in every module. It checks that the buil
 
 A failure names the rule that failed, as `Rule <n>: <rule> failed with message:`, and then the message. Rules 2 to 11 check every dependency, including the ones your dependencies bring in.
 
-**From the next release:** Rules 5 to 11 are new. A library on 0.1.18 or earlier has Rules 0 to 4 alone.
+**Since 0.1.19:** Rules 5 to 11 are new. A library on 0.1.18 or earlier has Rules 0 to 4 alone.
 
 **Since 0.1.4:** the executions are called `soliscode-enforcer` (was `enforce`) and `soliscode-coverage-minimum` (was `enforce-coverage-minimum`), and the enforcer also runs the [gate guard](../09-glossary.md#gate-guard) (`soliscode-guard` and, beside each gate, `soliscode-guard-<gate>`), which fails the build when your library changes a gate ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). `-Denforcer.skipRules` and `-Denforcer.rules` no longer change which rules run, and the build refuses them.
 
@@ -83,7 +83,7 @@ Depend on the artifact from Maven Central instead, by its coordinates, with no `
 
 ## A dependency older than another one needs
 
-**From the next release:** a new rule, Rule 5. A library on the current release does not have it.
+**Since 0.1.19:** a new rule, Rule 5. A library on the current release does not have it.
 
 From a library that depends on commons-text 1.15.0, which asks for commons-lang3 3.20.0, with commons-lang3 pinned at 3.18.0 in its own `<dependencyManagement>` (the `enforcer-upper-bound-finding` [child project](../09-glossary.md#child-project)). commons-lang3 resolves to one version, 3.18.0, so convergence (Rule 2) passes, but Rule 5 fails:
 
@@ -117,7 +117,7 @@ The same happens if you try your library on a parent built from a working copy (
 
 ## A version range
 
-**From the next release:** a new rule, Rule 6. A library on the current release does not have it.
+**Since 0.1.19:** a new rule, Rule 6. A library on the current release does not have it.
 
 From a library with a test dependency on `org.apiguardian:apiguardian-api:[1.1,2)` (`enforcer-dynamic-version-finding`):
 
@@ -132,7 +132,7 @@ Give the dependency one version, such as `<version>1.1.2</version>`, or none if 
 
 ## A banned artifact
 
-**From the next release:** new rules, Rules 7 to 11. A library on the current release does not have them.
+**Since 0.1.19:** new rules, Rules 7 to 11. A library on the current release does not have them.
 
 No module may depend on these, in any scope, directly or through another dependency:
 

@@ -11,7 +11,7 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    <parent>
      <groupId>com.soliscode</groupId>
      <artifactId>soliscode-parent</artifactId>
-     <version>0.1.18</version>
+     <version>0.1.19</version>
      <relativePath/>
    </parent>
    ```
@@ -108,35 +108,35 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 
 **Since 0.1.14:** if your library's documentation comes from the parent's templates ([Everyday work](04-everyday-work.md#your-librarys-documentation)), ask Claude to update it after you move `<parent>`. The `soliscode:docs` skill carries over what changed in the templates between your old release and the new one, updates the links that name the old release, and, if you publish your Javadoc, the publishing script and pipeline file. A pipeline file you have changed is never replaced without asking you.
 
-## Moving from 0.1.18 to the next release
+## Moving from 0.1.18 to 0.1.19
 
-**From the next release:** the parent runs your integration tests, the classes named `*IT`, by their tag ([Integration tests](04-everyday-work.md#integration-tests)).
+The parent runs your integration tests, the classes named `*IT`, by their tag ([Integration tests](04-everyday-work.md#integration-tests)).
 1. Tag a soak test `@Tag("on-demand")` and a slow one `@Tag("release")`, before your first verify on the new release, which would run them otherwise.
 2. If a module runs Failsafe itself, remove its executions, or bind the parent's `soliscode-integration-test` to `none` there while you move; otherwise each test runs twice.
 3. Move JVM options you give Failsafe into the `soliscode.failsafe.argLine` property. `@{argLine}`, `${argLine}` or JaCoCo's agent in Failsafe's configuration fails the gate guard.
 4. Check that they pass: untagged and `release` ones start to run in `mvn -B verify`, where nothing ran them before.
 
-**From the next release:** if you publish your Javadoc, your site keeps your newest three releases, and its job measures it before GitLab deploys it ([How many versions your site keeps](04-everyday-work.md#how-many-versions-your-site-keeps-and-its-size)).
+If you publish your Javadoc, your site keeps your newest three releases, and its job measures it before GitLab deploys it ([How many versions your site keeps](04-everyday-work.md#how-many-versions-your-site-keeps-and-its-size)).
 1. Ask Claude to update your documentation ([below](#your-documentation-templates)). It brings a new file the pipeline runs, `scripts/pages-site.sh`, with the new `.gitlab-ci.yml` and `scripts/publish-javadoc.sh`.
 2. Commit and push `.gitlab-ci.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the pipeline runs the script from there, and fails without it.
 3. After your first publish, on a members-only site, where the script cannot check it, open `latest/` and a page under it, such as `latest/allclasses-index.html`, in your browser, signed in. If the page does not open, see [what still works](04-everyday-work.md#how-many-versions-your-site-keeps-and-its-size).
 
-**From the next release:** the licence gate refuses a strong-copyleft licence (the GPL, the AGPL and 14 others, 20 in all) at `compile` or `runtime` scope ([Strong copyleft in what you ship](03-gates/licences.md#strong-copyleft-in-what-you-ship)). The SolisCode libraries ship none today.
+The licence gate refuses a strong-copyleft licence (the GPL, the AGPL and 14 others, 20 in all) at `compile` or `runtime` scope ([Strong copyleft in what you ship](03-gates/licences.md#strong-copyleft-in-what-you-ship)). The SolisCode libraries ship none today.
 1. Run `mvn -B verify` on the new release. A failure on `(soliscode-license-shipped)` names the licence and the dependency.
 2. Move a dependency only your tests use to `test` scope, and replace the others.
 
-**From the next release:** NullAway also checks generic type arguments and array contents ([ErrorProne and NullAway](03-gates/errorprone-nullaway.md#what-a-nullaway-failure-on-a-type-argument-looks-like)). Main code that built before may fail: soliscode-test had 3 such findings, soliscode-common 16.
+NullAway also checks generic type arguments and array contents ([ErrorProne and NullAway](03-gates/errorprone-nullaway.md#what-a-nullaway-failure-on-a-type-argument-looks-like)). Main code that built before may fail: soliscode-test had 3 such findings, soliscode-common 16.
 1. Run `mvn -B verify` on the new release. Each finding is a `[NullAway]` line at `compile`.
 2. Fix each: return a value, or annotate the type argument or the array's element type (`Function<String, @Nullable String>`, `@Nullable Object[]`), then check the value where it is used. [How to fix the usual cases](03-gates/errorprone-nullaway.md#how-to-fix-the-usual-cases) has each message.
 
-**From the next release:** the enforcer refuses a version older than a dependency needs, a version range, and a list of banned artifacts ([The enforcer](03-gates/enforcer.md#a-banned-artifact)). The SolisCode libraries pass as they are.
+The enforcer refuses a version older than a dependency needs, a version range, and a list of banned artifacts ([The enforcer](03-gates/enforcer.md#a-banned-artifact)). The SolisCode libraries pass as they are.
 1. Move `<parent>` before, or together with, the version of any SolisCode library you depend on, never after it. A library built on a newer parent than yours fails Rule 5 ([A dependency older than another one needs](03-gates/enforcer.md#a-dependency-older-than-another-one-needs)).
 2. Run `mvn -B verify` on the new release. A failure is `Rule 5` to `Rule 11` under `(soliscode-enforcer)`.
 3. Fix each as its section on [The enforcer](03-gates/enforcer.md) says.
 
 ## A release, not 0.1-SNAPSHOT
 
-Use a release, such as `0.1.18`, in your `<parent>`.
+Use a release, such as `0.1.19`, in your `<parent>`.
 
 `0.1-SNAPSHOT` is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
 

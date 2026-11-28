@@ -6,7 +6,7 @@ This page helps you fix a build that failed because a dependency's licence is no
 
 Every dependency of your library must be under an OSI-approved licence, and its POM must name that licence in `<licenses>`. That covers every dependency the module resolves: direct and transitive, optional ones, and every scope, `test` included.
 
-**From the next release:** what your library ships must also not be under strong copyleft ([below](#strong-copyleft-in-what-you-ship)).
+**Since 0.1.19:** what your library ships must also not be under strong copyleft ([below](#strong-copyleft-in-what-you-ship)).
 
 The SolisCode libraries are Apache 2.0. What they ship with, and what they are tested with, should be open source too. A licence that is not, in a dependency three levels down, is easy to miss by hand.
 
@@ -16,7 +16,7 @@ The gate is the MojoHaus License Maven Plugin 2.6.0 (`license-maven-plugin`), go
 
 The Open Source Initiative approves the licences that meet its Open Source Definition. The gate's list was taken from the SPDX License List, version 8791eda of 2026-10-28: every licence there marked OSI-approved and not deprecated, by its SPDX identifier, such as `Apache-2.0`, `MIT` or `EPL-2.0`. There are 141. It is a copy kept in the parent, not fetched when you build, and changes only in a release of the parent.
 
-**From the next release:** there is one more entry, `GPL-2.0-only WITH Classpath-exception-2.0`: the GPL with the Classpath exception, which the [shipped-scope check](#strong-copyleft-in-what-you-ship) must tell from the plain GPL.
+**Since 0.1.19:** there is one more entry, `GPL-2.0-only WITH Classpath-exception-2.0`: the GPL with the Classpath exception, which the [shipped-scope check](#strong-copyleft-in-what-you-ship) must tell from the plain GPL.
 
 A dependency's POM seldom writes the SPDX identifier. It writes `The Apache License, Version 2.0` or `Apache License, Version 2.0`, so the gate maps each common spelling to its identifier first. A dependency whose POM lists several licences passes if one of them is allowed.
 
@@ -24,13 +24,13 @@ A dependency's POM seldom writes the SPDX identifier. It writes `The Apache Lice
 
 **Since 0.1.4:** JMH, the OpenJDK benchmark harness, names its licence `GNU General Public License (GPL), version 2, with the Classpath exception`. The gate recognises that name as `GPL-2.0-only`. The Classpath exception only adds permissions to the GPL, so a dependency under it may be used at least as the GPL allows. The gate's report, `THIRD-PARTY.txt`, then lists JMH under `GPL-2.0-only`, without the exception, though the exception still applies to it. A library on 0.1.3 that depends on JMH fails the gate on this name: move it to 0.1.4 or later, rather than asking for a [licence exception](#asking-for-an-exception).
 
-**From the next release:** JMH's licence is recognised as `GPL-2.0-only WITH Classpath-exception-2.0`, and `THIRD-PARTY.txt` lists it with its exception. `GPL2 w/ CPE`, the spelling of `jakarta.annotation-api`'s second licence, is recognised the same way.
+**Since 0.1.19:** JMH's licence is recognised as `GPL-2.0-only WITH Classpath-exception-2.0`, and `THIRD-PARTY.txt` lists it with its exception. `GPL2 w/ CPE`, the spelling of `jakarta.annotation-api`'s second licence, is recognised the same way.
 
 **Since 0.1.7:** OSHI, the operating-system and hardware information library, names its licence `SPDX-License-Identifier: MIT`, in the POM of its parent, `oshi-parent`. That is an SPDX tag line, which names one licence, MIT, by its identifier. The gate recognises it as `MIT`. A library on 0.1.6 or earlier that depends on OSHI (`com.github.oshi:oshi-core`) fails the gate on this name: move it to 0.1.7 or later, rather than asking for a [licence exception](#asking-for-an-exception), which would reach your library no sooner.
 
 ## Strong copyleft in what you ship
 
-**From the next release:** a second check refuses a strong-copyleft licence in what your library ships. A library on the current release does not have it yet.
+**Since 0.1.19:** a second check refuses a strong-copyleft licence in what your library ships. A library on the current release does not have it yet.
 
 What your library ships is its dependencies at `compile` and `runtime` scope: they end up beside your jar in every application that uses it. A strong-copyleft licence, such as the GPL, asks that a program built on the library be released under the same licence. So no SolisCode library ships one. The check refuses these 20 licences there, though they are OSI-approved:
 
@@ -44,7 +44,7 @@ What your library ships is its dependencies at `compile` and `runtime` scope: th
 
 Your tests may still use them: `test` and `provided` dependencies are checked against the OSI list alone, as before. Weak copyleft (EPL, LGPL, MPL, CDDL, EUPL) is allowed everywhere. So is the GPL with the Classpath exception, which the gate now names `GPL-2.0-only WITH Classpath-exception-2.0`. A dependency offered under several licences passes if one of them is allowed.
 
-The check is a second execution of the same plugin, `soliscode-license-shipped`. It runs right after the first, and only once the first passes, so a build that failed on the first check can fail on this one next. The sample comes from the `license-shipped-finding` [child project](../09-glossary.md#child-project), built on `main` before the next release. That project ships dependencies under GPL-3.0, AGPL-3.0 and plain GPL-2.0, and one under GPL-2.0 or MIT:
+The check is a second execution of the same plugin, `soliscode-license-shipped`. It runs right after the first, and only once the first passes, so a build that failed on the first check can fail on this one next. The sample comes from the `license-shipped-finding` [child project](../09-glossary.md#child-project), built on `main` before 0.1.19. That project ships dependencies under GPL-3.0, AGPL-3.0 and plain GPL-2.0, and one under GPL-2.0 or MIT:
 
 ```
 [INFO] --- license:2.6.0:add-third-party (soliscode-license-shipped) @ license-shipped-finding ---
@@ -81,7 +81,7 @@ The lists are in [soliscode-build-tools](../09-glossary.md#build-tools), under [
 | File | What it holds |
 |------|---------------|
 | `allowed-licenses.txt` | The allowed licences: one SPDX identifier per line, with the SPDX list version in its header |
-| `shipped-licenses.txt` | **From the next release:** the licences allowed in what you ship: `allowed-licenses.txt` without the 20 above |
+| `shipped-licenses.txt` | **Since 0.1.19:** the licences allowed in what you ship: `allowed-licenses.txt` without the 20 above |
 | `license-merges.txt` | The spellings POMs use for each licence, mapped to its identifier. Only names that mean one licence are mapped: `BSD License` (which BSD licence?) is not |
 | `license-overrides.properties` | The exceptions: a licence given to one version of one dependency whose POM names none, or names it in a way no spelling maps. Each has a comment with the reason. There are none today |
 | `artifact-filters.txt` | Empty on purpose, so that no dependency is left out of the check |
@@ -161,7 +161,7 @@ Lists of 14 third-party dependencies.
 
 Read it to see what your library depends on, and under which licences.
 
-**From the next release:** the second check writes `THIRD-PARTY-shipped.txt` beside it, with only the shipped dependencies. Neither file goes into your jar.
+**Since 0.1.19:** the second check writes `THIRD-PARTY-shipped.txt` beside it, with only the shipped dependencies. Neither file goes into your jar.
 
 ## No system-scope dependency
 
@@ -177,7 +177,7 @@ The parent fixes the plugin's switches, lists and filters in its own configurati
 
 **Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard) fails the build on `includedTypes` and `missingLicensesFileArtifact`, and on a version or dependency of the plugin's that your library sets itself, or a setting of the gate's in an execution with its id ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). At plugin level, as `license-finding` shows, the parent's settings win and yours are ignored. The gate's execution is now called `soliscode-license` (`license` on 0.1.3 and earlier).
 
-**From the next release:** the guard fixes the second execution, `soliscode-license-shipped`, in the same way: its list, its scopes, its file name and its phase. Both reports' names are fixed, `THIRD-PARTY.txt` and `THIRD-PARTY-shipped.txt`, so that one cannot replace the other.
+**Since 0.1.19:** the guard fixes the second execution, `soliscode-license-shipped`, in the same way: its list, its scopes, its file name and its phase. Both reports' names are fixed, `THIRD-PARTY.txt` and `THIRD-PARTY-shipped.txt`, so that one cannot replace the other.
 
 ## See also
 

@@ -37,7 +37,7 @@ ls ~/.m2/repository/com/soliscode/soliscode-parent/
 maven-metadata-local.xml
 ```
 
-This listing is from before 0.1.3 was made. If `0.1.18` is missing: a release is installed only on the machine where it was made. You, or the parent's maintainer, can install it on yours ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
+This listing is from before 0.1.3 was made. If `0.1.19` is missing: a release is installed only on the machine where it was made. You, or the parent's maintainer, can install it on yours ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
 
 ## What your library adds
 
@@ -57,7 +57,7 @@ In `pom.xml`:
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.18</version>
+    <version>0.1.19</version>
     <relativePath/>
   </parent>
 
@@ -80,7 +80,7 @@ In `pom.xml`:
 </project>
 ```
 
-- **`<version>0.1.18</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it.
+- **`<version>0.1.19</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it.
 - **The empty `<relativePath/>`** tells Maven to take the parent from your local repository. Without it, Maven looks in `../pom.xml` first, and warns when the POM there is not the parent.
 - **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), `0.1-SNAPSHOT`, and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
 
@@ -318,7 +318,7 @@ What each part tells you:
 
 | Line | Gate | It means |
 |------|------|----------|
-| `Rule 0` to `Rule 4 … passed` (**From the next release:** to `Rule 11`) | [The enforcer](03-gates/enforcer.md) | Your JDK, Maven and dependencies are as the parent requires |
+| `Rule 0` to `Rule 4 … passed` (**Since 0.1.19:** to `Rule 11`) | [The enforcer](03-gates/enforcer.md) | Your JDK, Maven and dependencies are as the parent requires |
 | `RequireProperty passed` | [Coverage](03-gates/coverage.md), and, since 0.1.4, the gate guard | Under `soliscode-coverage-minimum` (`enforce-coverage-minimum` here): `jacoco.minimum.coverage` is set. Under `soliscode-guard…`: your POM leaves the gates as the parent set them |
 | `You have 0 Checkstyle violations.` | [Checkstyle](03-gates/checkstyle.md) | Main and test code follow the style |
 | `Writing third-party file` | [Licences](03-gates/licences.md) | Every dependency's licence is allowed. The file lists each one and its licence |
@@ -357,7 +357,7 @@ The root `pom.xml`, with the parent, the library's own `revision`, and its own m
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.18</version>
+    <version>0.1.19</version>
     <relativePath/>
   </parent>
 

@@ -8,11 +8,11 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 
 | The `[ERROR]` line names | When it runs | Entries |
 |--------------------------|--------------|---------|
-| `maven-enforcer-plugin … (soliscode-enforcer)` (`enforce` on 0.1.3 and earlier) | `validate` | [Wrong JDK or Maven](#the-jdk-or-maven-is-too-old), [convergence](#dependency-convergence-error), [system scope](#a-system-scope-dependency-is-not-allowed); a class in two jars (Rule 4, `BanDuplicateClasses`) is on [The enforcer](03-gates/enforcer.md). **From the next release:** so are [a version older than a dependency needs](03-gates/enforcer.md#a-dependency-older-than-another-one-needs) (Rule 5), [a version range](03-gates/enforcer.md#a-version-range) (Rule 6) and [a banned artifact](03-gates/enforcer.md#a-banned-artifact) (Rules 7 to 11) |
+| `maven-enforcer-plugin … (soliscode-enforcer)` (`enforce` on 0.1.3 and earlier) | `validate` | [Wrong JDK or Maven](#the-jdk-or-maven-is-too-old), [convergence](#dependency-convergence-error), [system scope](#a-system-scope-dependency-is-not-allowed); a class in two jars (Rule 4, `BanDuplicateClasses`) is on [The enforcer](03-gates/enforcer.md). **Since 0.1.19:** so are [a version older than a dependency needs](03-gates/enforcer.md#a-dependency-older-than-another-one-needs) (Rule 5), [a version range](03-gates/enforcer.md#a-version-range) (Rule 6) and [a banned artifact](03-gates/enforcer.md#a-banned-artifact) (Rules 7 to 11) |
 | `maven-enforcer-plugin … (soliscode-coverage-minimum)` (`enforce-coverage-minimum` on 0.1.3 and earlier) | `validate` | [No coverage minimum](#jacocominimumcoverage-is-not-set) |
 | `maven-enforcer-plugin … (soliscode-guard…)` | `validate` | [A gate was changed by your POM](#a-gate-was-changed-by-your-pom) |
 | `maven-checkstyle-plugin` | `validate` | [Checkstyle](#a-checkstyle-finding), [test method names](#a-test-method-name-is-refused), [a method too complex or too long](#a-method-is-too-complex-or-too-long), `no viable alternative at input 'module'` ([module-info.java](03-gates/checkstyle.md#module-infojava)) |
-| `license-maven-plugin` | `validate` | [Licence refused](#a-licence-is-refused), [no licence](#a-dependency-names-no-licence); **from the next release**, [strong copyleft in what you ship](#a-shipped-dependency-is-under-strong-copyleft), when the line names `(soliscode-license-shipped)` |
+| `license-maven-plugin` | `validate` | [Licence refused](#a-licence-is-refused), [no licence](#a-dependency-names-no-licence); **since 0.1.19**, [strong copyleft in what you ship](#a-shipped-dependency-is-under-strong-copyleft), when the line names `(soliscode-license-shipped)` |
 | `Could not resolve dependencies` | `validate` | [`mvn validate` in several modules](#mvn-validate-cannot-resolve-a-sibling-module) |
 | `maven-compiler-plugin … (default-compile)` | `compile` | [IllegalAccessError](#illegalaccesserror-while-compiling), [ErrorProne](#warnings-found-and-werror-specified), [NullAway](#a-nullaway-error) |
 | `maven-surefire-plugin … (default-test)` | `test` | [A test fails](#there-are-test-failures) |
@@ -159,7 +159,7 @@ See [The enforcer](03-gates/enforcer.md).
 
 ## Failsafe's argLine counts integration tests for coverage
 
-**From the next release:** the [gate guard](09-glossary.md#gate-guard) fails the build at `validate`. From the `guard-coverage-failsafe-argline-finding` [child project](09-glossary.md#child-project), built on `main` before the next release:
+**Since 0.1.19:** the [gate guard](09-glossary.md#gate-guard) fails the build at `validate`. From the `guard-coverage-failsafe-argline-finding` [child project](09-glossary.md#child-project), built on `main` before 0.1.19:
 
 ```
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-guard-coverage) on project guard-coverage-failsafe-argline-finding: 
@@ -172,7 +172,7 @@ See [The enforcer](03-gates/enforcer.md).
 
 ## This build ran the iteration category (or the pre-merge category)
 
-**From the next release:** `mvn -B -P soliscode-iterate install` (or `-P soliscode-merge`, or `deploy`) fails at `install`, and installs nothing: a lighter build can't stand in for the full one ([Lighter builds](04-everyday-work.md#lighter-builds)). **Fix.** Install without the profile, `mvn -B install`.
+**Since 0.1.19:** `mvn -B -P soliscode-iterate install` (or `-P soliscode-merge`, or `deploy`) fails at `install`, and installs nothing: a lighter build can't stand in for the full one ([Lighter builds](04-everyday-work.md#lighter-builds)). **Fix.** Install without the profile, `mvn -B install`.
 
 ## A Checkstyle finding
 
@@ -237,7 +237,7 @@ See [Checkstyle](03-gates/checkstyle.md).
 
 ## A shipped dependency is under strong copyleft
 
-**From the next release:** the licence gate's second check, which a library on the current release does not have.
+**Since 0.1.19:** the licence gate's second check, which a library on the current release does not have.
 
 ```
 [WARNING] There are 3 forbidden licenses used:
@@ -342,7 +342,7 @@ The error shows only when a module is compiled. A build with nothing to recompil
 
 **Cause.** Code in a `com.soliscode` or `org.soliscode` package may pass `null` where nothing says it can be `null`: here a method returns a value that can be `null`, and its return type is not marked `@Nullable`.
 
-**From the next release:** the same message for a lambda that returns `null` into a `Function<String, String>`, and a new one, `Writing @Nullable expression into array with @NonNull contents.`, for `null` written into an array whose elements are not `@Nullable`, and `incompatible types: … cannot be converted to …` for a generic value whose type argument's nullability differs from the one expected.
+**Since 0.1.19:** the same message for a lambda that returns `null` into a `Function<String, String>`, and a new one, `Writing @Nullable expression into array with @NonNull contents.`, for `null` written into an array whose elements are not `@Nullable`, and `incompatible types: … cannot be converted to …` for a generic value whose type argument's nullability differs from the one expected.
 
 **Fix.** Return a value that is never `null`, or mark the return type with JSpecify's `@Nullable` so that callers must check. [ErrorProne and NullAway](03-gates/errorprone-nullaway.md) has the fix for each common message.
 

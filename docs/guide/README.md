@@ -2,7 +2,7 @@
 
 This guide helps you build a SolisCode library on the shared parent POM: set it up, understand what each check does, and fix a build that fails.
 
-It describes release **0.1.18** of `com.soliscode:soliscode-parent`. A change made since, not yet in a release, is marked **From the next release:** where the guide describes it. A change that came with a release is marked **Since 0.1.N:**, for a library still on an older one.
+It describes release **0.1.19** of `com.soliscode:soliscode-parent`. A change made since, not yet in a release, is marked **From the next release:** where the guide describes it. A change that came with a release is marked **Since 0.1.N:**, for a library still on an older one.
 
 ## Who it is for
 
@@ -21,7 +21,7 @@ You need to know Java and Maven. You don't need to know how the parent is built.
    - [ErrorProne and NullAway](03-gates/errorprone-nullaway.md): bug patterns and nulls.
    - [Coverage](03-gates/coverage.md): how much of the code the tests run; **Since 0.1.9:** each method's missed complexity too.
    - [The enforcer](03-gates/enforcer.md): Java and Maven versions, and the shape of the dependencies.
-   - [Licences](03-gates/licences.md): every dependency under an open-source licence. **From the next release:** no strong copyleft at `compile` or `runtime` scope.
+   - [Licences](03-gates/licences.md): every dependency under an open-source licence. **Since 0.1.19:** no strong copyleft at `compile` or `runtime` scope.
    - [Architecture](03-gates/architecture.md): **Since 0.1.9:** rules on how the main code is put together, such as no package cycles.
    - [Performance](03-gates/performance.md): **Since 0.1.11:** your benchmarks against their limits and a baseline for your machine, on a command of their own and at a release.
    - [Dependency check](03-gates/dependency-check.md): known vulnerabilities, on request.

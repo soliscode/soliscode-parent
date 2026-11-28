@@ -4,7 +4,7 @@ This page helps you fix a build that failed because the tests do not run enough 
 
 ## What it checks
 
-**From the next release:** the parent also runs your [integration tests](../04-everyday-work.md#integration-tests) (`*IT`); they do not count for coverage.
+**Since 0.1.19:** the parent also runs your [integration tests](../04-everyday-work.md#integration-tests) (`*IT`); they do not count for coverage.
 
 JaCoCo records which lines of the main code the tests run. After the tests, the gate compares the module's line coverage, as a ratio from 0 to 1, with the minimum the module sets in its POM:
 

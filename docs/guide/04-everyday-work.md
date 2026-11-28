@@ -10,9 +10,9 @@ Run each from your library's root.
 
 | Command | What it does |
 |---------|--------------|
-| `mvn -B verify` | The whole build, with every [gate](09-glossary.md#gate) (the performance gate has its own command). Run it before you commit. **From the next release:** the full suite, the [category](09-glossary.md#category) a release runs; before a merge, the merge build below is enough |
-| `mvn -B -P soliscode-iterate verify` | **From the next release:** a quick build while you code: Checkstyle, ErrorProne and NullAway, and your unit tests ([Lighter builds](#lighter-builds)) |
-| `mvn -B -P soliscode-merge verify` | **From the next release:** what a branch must pass before you merge it: every gate, and the untagged integration tests |
+| `mvn -B verify` | The whole build, with every [gate](09-glossary.md#gate) (the performance gate has its own command). Run it before you commit. **Since 0.1.19:** the full suite, the [category](09-glossary.md#category) a release runs; before a merge, the merge build below is enough |
+| `mvn -B -P soliscode-iterate verify` | **Since 0.1.19:** a quick build while you code: Checkstyle, ErrorProne and NullAway, and your unit tests ([Lighter builds](#lighter-builds)) |
+| `mvn -B -P soliscode-merge verify` | **Since 0.1.19:** what a branch must pass before you merge it: every gate, and the untagged integration tests |
 | `mvn -B -Dtest='GreeterTest#greetReturnsGreeting' test` | One test class, or one test method, and nothing after the tests |
 | `mvn -B site` | The site: Javadoc and the reports |
 | `mvn -B -P dependency-check -DskipTests verify` | The vulnerability check, on request |
@@ -43,7 +43,7 @@ This is the [verify](09-glossary.md#verify) that counts. A build that stops earl
 
 ### Lighter builds
 
-**From the next release:** the parent has two lighter builds, each a [category](09-glossary.md#category) of checks. Use them in place of a skip switch or a profile turned off.
+**Since 0.1.19:** the parent has two lighter builds, each a [category](09-glossary.md#category) of checks. Use them in place of a skip switch or a profile turned off.
 
 | Build | When | What runs |
 |-------|------|-----------|
@@ -53,7 +53,7 @@ This is the [verify](09-glossary.md#verify) that counts. A build that stops earl
 
 A green quick build is not a green build for a merge: only the merge build, or the full one, is.
 
-Here is the quick build of a module whose code would fail the Javadoc, coverage, licence, architecture and enforcer gates, with an integration test that fails (the `category-iterate` [child project](09-glossary.md#child-project), built on `main` before the next release). Only the checks the quick build keeps run, and it passes:
+Here is the quick build of a module whose code would fail the Javadoc, coverage, licence, architecture and enforcer gates, with an integration test that fails (the `category-iterate` [child project](09-glossary.md#child-project), built on `main` before 0.1.19). Only the checks the quick build keeps run, and it passes:
 
 ```
 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard-checkstyle) @ category-iterate ---
@@ -255,7 +255,7 @@ You can't use a third-party library until a release of the parent manages it. Do
 
 ## Tests
 
-- **Unit test classes end in `Test`.** Surefire runs only the classes named `*Test`, and no others (from the next release, integration tests end in `IT`: [below](#integration-tests)). A class named `GreeterTests` or `GreeterSpec` never runs.
+- **Unit test classes end in `Test`.** Surefire runs only the classes named `*Test`, and no others (since 0.1.19, integration tests end in `IT`: [below](#integration-tests)). A class named `GreeterTests` or `GreeterSpec` never runs.
 - **A helper class does not end in `Test`.** Surefire would try to run it.
 - **An abstract base class of tests starts with `Abstract`**, as in `AbstractGreeterTest`. JUnit runs no abstract class; the prefix tells a reader it is a base.
 - **Test method names are plain camelCase**, with no underscores. Put the readable sentence in `@DisplayName`. [Checkstyle](03-gates/checkstyle.md) fails a name such as `greet_name_returnsGreeting`.
@@ -270,7 +270,7 @@ void greetReturnsGreeting() {
 
 ### Integration tests
 
-**From the next release:** the parent runs your integration tests too. Name the class `*IT`, in `src/test/java`; Failsafe runs it after the unit tests. A JUnit tag on the class or the method says when it runs:
+**Since 0.1.19:** the parent runs your integration tests too. Name the class `*IT`, in `src/test/java`; Failsafe runs it after the unit tests. A JUnit tag on the class or the method says when it runs:
 
 | Tag | Quick build (`-P soliscode-iterate`) | Before a merge (`-P soliscode-merge`) | Before a release (`mvn -B verify`) | With `-P soliscode-on-demand` |
 |-----|:---:|:---:|:---:|:---:|
@@ -327,7 +327,7 @@ That is the merge build of the `integration-test-categories` child project, whic
 
 ### Timing your build
 
-**From the next release:** the shared Claude Code plugin's `maven_timings.py` reports how long each gate took. Run your build through it:
+**Since 0.1.19:** the shared Claude Code plugin's `maven_timings.py` reports how long each gate took. Run your build through it:
 
 ```bash
 python3 -I ~/.claude/plugins/cache/soliscode-0-1-N/soliscode/0.1.N/scripts/maven_timings.py run -- mvn -B -P soliscode-merge verify
@@ -609,7 +609,7 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
 
 `scripts/publish-javadoc.sh <version>` builds the release's site on your machine, from its tag, and stores its Javadoc in your project's package registry. Then it starts your project's one pipeline, which only copies the stored versions into the Pages site: nothing is built in CI, and no gate runs there.
 
-1. Ask Claude to set up publishing. The `soliscode:docs` skill copies the script and its pipeline file, `.gitlab-ci.yml`, from the parent, and **from the next release** the file its job runs, `scripts/pages-site.sh` ([Claude Code](10-claude-code.md)).
+1. Ask Claude to set up publishing. The `soliscode:docs` skill copies the script and its pipeline file, `.gitlab-ci.yml`, from the parent, and **since 0.1.19** the file its job runs, `scripts/pages-site.sh` ([Claude Code](10-claude-code.md)).
 2. Once, with the owner's approval, in your project's GitLab settings: set Pages to members only (a private library), turn Pages' unique domain off, so that the URL above holds, and check that CI is on ([the settings](../design/reference/documentation.md#34-what-a-project-sets-up-once)).
 3. On each Mac you publish from, once, with Docker Desktop (or another Docker engine) running: `brew install gitlab-runner`, then `scripts/publish-javadoc.sh --register-runner`. It needs your project's Maintainer role and Python 3.11 or later. The pipeline's one job runs on this runner, started by the script, not on GitLab's runners, whose free compute minutes run out.
 4. Check what your project's settings allow, and that your runner is ready. This changes nothing:
@@ -649,7 +649,7 @@ The script refuses to publish your Javadoc more widely than your code: neither t
 
 #### How many versions your site keeps, and its size
 
-**From the next release:** your site keeps your newest three releases, not every one. GitLab.com refuses a Pages site over 1 GB or 200,000 files and directories, and each publish redeploys the whole site, with every version on it, so a site that kept them all would stop publishing after enough releases. Older versions stay in your package registry: nothing is deleted, and raising the number brings them back at your next publish. A link to an older version's address, `…/<version>/`, stops working once it leaves the site; links through `latest/` keep working. Bookmark `latest/` itself, not the address it sends you on to.
+**Since 0.1.19:** your site keeps your newest three releases, not every one. GitLab.com refuses a Pages site over 1 GB or 200,000 files and directories, and each publish redeploys the whole site, with every version on it, so a site that kept them all would stop publishing after enough releases. Older versions stay in your package registry: nothing is deleted, and raising the number brings them back at your next publish. A link to an older version's address, `…/<version>/`, stops working once it leaves the site; links through `latest/` keep working. Bookmark `latest/` itself, not the address it sends you on to.
 
 To keep another number (a whole number from 1 to 10,000), set it in your root `pom.xml`'s own `<properties>` (not a profile's, which the script refuses):
 

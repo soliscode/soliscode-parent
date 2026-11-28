@@ -15,7 +15,7 @@ Eight rules that every SolisCode library keeps, written with [ArchUnit](https://
 | `noJavaUtilLogging` | Any use of `java.util.logging` | Use `System.Logger`, or the logging API your library already uses |
 | `noGenericExceptions` | `new Throwable(…)`, `new Exception(…)` or `new RuntimeException(…)`: creating one, thrown or not. A `throws Exception` clause, and rethrowing a caught exception, are fine | Create a specific exception, such as `IllegalArgumentException`, or one of your own |
 | `noFieldInjection` | A field annotated `@Inject`, `@Autowired`, `@Value` or `@Resource` | Take the value in the constructor |
-| `noJodaTime` | Any use of Joda-Time (`org.joda.time`). **From the next release:** the [enforcer](enforcer.md#a-banned-artifact) refuses the `joda-time` artifact first; this rule still catches the classes arriving another way | Use `java.time` |
+| `noJodaTime` | Any use of Joda-Time (`org.joda.time`). **Since 0.1.19:** the [enforcer](enforcer.md#a-banned-artifact) refuses the `joda-time` artifact first; this rule still catches the classes arriving another way | Use `java.time` |
 | `noInternalUseFromOutside` | A class that uses a package named `internal` from outside the package that holds it: `com.soliscode.a.internal` may be used from `com.soliscode.a` and its subpackages only. A dependency's or the JDK's internal package counts too (`jdk.internal`) | Use the public API of `com.soliscode.a`, or move your class into that package tree; for a dependency, use its public API |
 | `noTestCodeInMain` | Main code that uses JUnit, AssertJ, Mockito or a class compiled from test sources (another module's test jar) | Move the code to `src/test/java`, or, for a test library, into a test package (below) |
 
