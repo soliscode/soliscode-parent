@@ -33,6 +33,13 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 0.1.19 — 2026-11-27
+
+Commit `0ffe646`. Full verify: 135 child projects, all as expected, the performance-* ones included.
+
+Install coordinates: `com.soliscode:soliscode-parent:0.1.19` (pom), `com.soliscode:soliscode-build-tools:0.1.19`, `com.soliscode:soliscode-architecture:0.1.19`, `com.soliscode:soliscode-performance-api:0.1.19` and `com.soliscode:soliscode-performance-maven-plugin:0.1.19` (maven-plugin).
+
+### Changes
 - **The enforcer gate checks dependency versions more strictly, and bans a list of artifacts (T-0039).** `soliscode-enforcer` has seven new rules after the existing five, so Rules 0 to 4 keep their numbers. Each checks every dependency, transitive ones included, in every scope:
   - **Rule 5, `requireUpperBoundDeps`.** No dependency resolves to a version older than one that something depending on it asks for, such as a pin that makes convergence pass with commons-lang3 3.18.0 where commons-text 1.15.0 asks for 3.20.0. It runs in `test` and `provided` too.
   - **Rule 6, `banDynamicVersions`.** No `LATEST`, `RELEASE` or version range (`[1.1,2)`). A snapshot and `[1.0]` are allowed.
