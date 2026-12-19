@@ -10,8 +10,8 @@ The SolisCode libraries are developed with [Claude Code](https://claude.com/clau
 
 | The plugin gives you | What it does |
 |----------------------|--------------|
-| `soliscode:proceed`, `soliscode:commit-and-merge`, `soliscode:github-task`, `soliscode:codex-review` | The task workflow: you say "proceed with #12" or "commit and merge", and Claude works the GitHub issue to a merge. **From the next release:** `soliscode:github-task` and GitHub issues, worked with `gh`, in place of `soliscode:gitlab-task`, GitLab issues and `glab` |
-| `soliscode:docs` | **Since 0.1.14:** your library's documentation from the parent's templates, its Javadoc published to Pages (**from the next release:** GitHub Pages), and both updated when you move to a new release ([Everyday work](04-everyday-work.md#your-librarys-documentation)) |
+| `soliscode:proceed`, `soliscode:commit-and-merge`, `soliscode:github-task`, `soliscode:codex-review` | The task workflow: you say "proceed with #12" or "commit and merge", and Claude works the GitHub issue to a merge. **Since 1.1.0:** `soliscode:github-task` and GitHub issues, worked with `gh`, in place of `soliscode:gitlab-task`, GitLab issues and `glab` |
+| `soliscode:docs` | **Since 0.1.14:** your library's documentation from the parent's templates, its Javadoc published to Pages (**since 1.1.0:** GitHub Pages), and both updated when you move to a new release ([Everyday work](04-everyday-work.md#your-librarys-documentation)) |
 | `soliscode:code-reviewer`, `soliscode:design-reviewer` | The reviewer agents that check a design or a branch first, before the review by OpenAI's Codex |
 | Two hooks that refuse | An edit to build output (`target/`, generated sources, `.flattened-pom.xml`), and a command that could show or change your Maven settings file |
 | A hook that asks you | Before a command with a flag on the shared approval list ([Ground rules](07-ground-rules.md)), such as `-DskipTests` in a verify or `-Dcheckstyle.skip`. **Since 0.1.11:** also before the performance gate's `baseline` command, `-P '!performance'`, and an edit of a file under `src/performance/baselines/` or a shell command that writes to that directory by name ([Performance](03-gates/performance.md#recording-a-baseline)). Claude Code shows you the command and the rule, and you approve or refuse it. A flag that only your `CLAUDE.md` lists is not asked about: that rule still holds, but nothing checks it |
@@ -36,7 +36,7 @@ You do this once, in the change that moves your library onto the plugin. Use you
    }
    ```
 
-   **From the next release:** the `url` is GitHub's, as above. A release before it is fetched from GitLab, `https://gitlab.com/soliscode/soliscode-parent.git`, where its tag is.
+   **Since 1.1.0:** the `url` is GitHub's, as above. A release before it is fetched from GitLab, `https://gitlab.com/soliscode/soliscode-parent.git`, where its tag is.
 
    Keep your `deny` rules on the Maven settings file: a plugin cannot carry them. Remove the `hooks` block: those hooks are the plugin's now. A `hooks` block left behind names scripts you are about to delete, and Claude Code then refuses every edit and command, because each hook fails.
 2. **Remove your copies** of what the plugin now holds:
@@ -52,7 +52,7 @@ You do this once, in the change that moves your library onto the plugin. Use you
 
    | Section | What goes in it |
    |---------|-----------------|
-   | front matter | `github-repo: soliscode/<your-library>` (**from the next release**; before it, `gitlab-project` and `gitlab-project-id`) |
+   | front matter | `github-repo: soliscode/<your-library>` (**since 1.1.0**; before it, `gitlab-project` and `gitlab-project-id`) |
    | Project | What your library is, in a sentence |
    | Labels | Your issue labels besides `workflow::`, and when each is used |
    | Other projects | The other SolisCode projects' GitHub repositories, such as `soliscode/soliscode-test` |
@@ -100,7 +100,7 @@ The desktop app cannot start Claude Code with extra options such as `--plugin-di
 
 ## Move the pin with your parent
 
-Your parent's release appears in four places now: the `<parent>` version in your POM, and the marketplace's name, its `ref` and the enabled plugin in `.claude/settings.json`. Change all four in one commit, with the path in `AGENTS.md`, when you [move to a new release](05-new-release.md). **From the next release:** with the move to 1.1.0, change the marketplace's `url` to `https://github.com/soliscode/soliscode-parent.git` in the same commit ([Moving to 1.1.0](05-new-release.md#moving-to-110-maven-central-and-github)), and your project file's front matter to `github-repo: soliscode/<your-library>`, in place of `gitlab-project` and `gitlab-project-id`; its "Other projects" names each repository, with no ID. Then run the two commands of step 6 again with the new release, and restart Claude Code.
+Your parent's release appears in four places now: the `<parent>` version in your POM, and the marketplace's name, its `ref` and the enabled plugin in `.claude/settings.json`. Change all four in one commit, with the path in `AGENTS.md`, when you [move to a new release](05-new-release.md). **Since 1.1.0:** with the move to 1.1.0, change the marketplace's `url` to `https://github.com/soliscode/soliscode-parent.git` in the same commit ([Moving from 0.1.19 to 1.1.0](05-new-release.md#moving-from-0119-to-110)), and your project file's front matter to `github-repo: soliscode/<your-library>`, in place of `gitlab-project` and `gitlab-project-id`; its "Other projects" names each repository, with no ID. Then run the two commands of step 6 again with the new release, and restart Claude Code.
 
 Each release has a marketplace of its own name, `soliscode-1.1.N`, so two libraries on different releases on one machine each keep their own copy, and moving one does not move the other. In each library you moved, `claude plugin uninstall soliscode@soliscode-<old release> --scope project`, from its root, removes the old install; once no library on the machine names that release, `claude plugin marketplace remove soliscode-<old release>` removes its copy. These two have not been run against the plugin yet.
 

@@ -48,7 +48,7 @@ A version of a library or plugin that the parent sets, so your library names the
 
 ## Maven Central
 
-The public Maven repository, at `https://repo1.maven.org/maven2/`, from which Maven downloads dependencies and plugins by default. **From the next release:** from 1.1.0, each release of the parent is deployed there, with build-tools, the architecture rules and the performance gate's two jars, so a library gets them with no install. The parent's maintainer deploys each release by hand. See [Moving to a new release](05-new-release.md).
+The public Maven repository, at `https://repo1.maven.org/maven2/`, from which Maven downloads dependencies and plugins by default. **Since 1.1.0:** each release of the parent is deployed there, with build-tools, the architecture rules and the performance gate's two jars, so a library gets them with no install. The parent's maintainer deploys each release by hand. See [Moving to a new release](05-new-release.md).
 
 ## Missed complexity
 
@@ -68,7 +68,7 @@ The Claude Code plugin `soliscode`: the skills, reviewers, hooks and shared rule
 
 ## Release
 
-A numbered version of the parent and build-tools, `0.1.N`, installed into your local Maven repository, recorded in `RELEASES.md` and tagged. **From the next release:** releases are `1.1.N`, from 1.1.0, and each is also on [Maven Central](#maven-central). A release never changes once made, so a library that names one always builds the same way. See [Moving to a new release](05-new-release.md).
+A numbered version of the parent and build-tools, `1.1.N` from 1.1.0, deployed to [Maven Central](#maven-central), recorded in `RELEASES.md` and tagged. The releases before it, `0.1.1` to `0.1.19`, were installed into a local Maven repository only. A release never changes once made, so a library that names one always builds the same way. See [Moving to a new release](05-new-release.md).
 
 ## Revision
 

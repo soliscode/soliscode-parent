@@ -2,7 +2,7 @@
 
 The shared build of the SolisCode Java libraries: a parent POM, `com.soliscode:soliscode-parent`, the jar of files its gates read, `com.soliscode:soliscode-build-tools`, and the architecture gate's ArchUnit rules, `com.soliscode:soliscode-architecture`. A library that inherits the parent builds with Java 25, the same plugin and library versions as the others, and every gate: Checkstyle, Javadoc, ErrorProne and NullAway, a coverage check, the Maven enforcer, a licence check, and shared architecture rules.
 
-Releases are `1.1.N`, from 1.1.0 on, deployed to Maven Central by hand: the parent, build-tools, the architecture rules and the performance gate's API jar and Maven plugin, always together at one version, so a library needs no local install of them ([RELEASES.md](RELEASES.md)). 1.1.0 is the next release; the releases before it, `0.1.1` to `0.1.19`, were installed into `~/.m2` alone and are not on Central. Since 0.1.8, each release's tag also holds the Claude Code plugin the SolisCode libraries share, `soliscode`, and is pushed to GitHub so a library can pin the plugin to it ([Claude Code: the shared plugin](docs/guide/10-claude-code.md)).
+Releases are `1.1.N`, from 1.1.0 on, deployed to Maven Central by hand: the parent, build-tools, the architecture rules and the performance gate's API jar and Maven plugin, always together at one version, so a library needs no local install of them ([RELEASES.md](RELEASES.md)). The current release is 1.1.0; the releases before it, `0.1.1` to `0.1.19`, were installed into `~/.m2` alone and are not on Central. Since 0.1.8, each release's tag also holds the Claude Code plugin the SolisCode libraries share, `soliscode`, and is pushed to GitHub so a library can pin the plugin to it ([Claude Code: the shared plugin](docs/guide/10-claude-code.md)).
 
 The Javadoc of the architecture rules and the performance gate's API and plugin is published at <https://soliscode.github.io/soliscode-parent/latest/>, and the newest three releases each at `https://soliscode.github.io/soliscode-parent/<version>/` (since 0.1.19; older ones leave the site, #41).
 
@@ -10,13 +10,13 @@ The Javadoc of the architecture rules and the performance gate's API and plugin 
 
 ## Using it
 
-In the library's root POM (from 1.1.0, `<version>1.1.N</version>`, which Maven downloads from Central):
+In the library's root POM (the release, `1.1.N`, which Maven downloads from Central):
 
 ```xml
 <parent>
   <groupId>com.soliscode</groupId>
   <artifactId>soliscode-parent</artifactId>
-  <version>0.1.19</version>
+  <version>1.1.0</version>
   <relativePath/>
 </parent>
 ```

@@ -1,6 +1,6 @@
 # Everyday work
 
-This page helps you with the commands you run every day, your dependencies, your tests, benchmarks and your library's site, and, since 0.1.14, your documentation and its published Javadoc; **from the next release**, deploying your library to Maven Central.
+This page helps you with the commands you run every day, your dependencies, your tests, benchmarks and your library's site, and, since 0.1.14, your documentation and its published Javadoc; since 1.1.0, deploying your library to Maven Central.
 
 The samples come from a small trial library, `com.soliscode:soliscode-greeter`, built on release 0.1.2 of the [parent](09-glossary.md#parent). It sets a plain `<version>1.0-SNAPSHOT</version>`, where [Getting started](02-getting-started.md) uses `${revision}`; the commands work the same with either. Where a sample needs several modules, it comes from a second trial library with two modules, `greetings-core` and `greetings-app`, which depends on it; [Getting started](02-getting-started.md#a-library-with-several-modules) builds one like it.
 
@@ -607,7 +607,7 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
 
 **Since 0.1.14:** you can publish each release's Javadoc to your project's Pages site, at `<your site>/<version>/` and `<your site>/latest/`, so that your README and your user guide can link to it. Nothing requires it.
 
-**From the next release:** the site is on GitHub Pages, at `https://soliscode.github.io/<your project>/`, published by a GitHub Actions workflow, `.github/workflows/pages.yml`, in place of GitLab Pages, `.gitlab-ci.yml` and the runner on your Mac. A library on 0.1.19 or earlier has the GitLab files, and gets these when it moves its `<parent>` and asks Claude to update its documentation ([Moving to a new release](05-new-release.md#your-documentation-templates)).
+**Since 1.1.0:** the site is on GitHub Pages, at `https://soliscode.github.io/<your project>/`, published by a GitHub Actions workflow, `.github/workflows/pages.yml`, in place of GitLab Pages, `.gitlab-ci.yml` and the runner on your Mac. A library on 0.1.19 or earlier has the GitLab files, and gets these when it moves its `<parent>` and asks Claude to update its documentation ([Moving to a new release](05-new-release.md#your-documentation-templates)).
 
 On 0.1.19 and earlier, the script publishes to GitLab Pages, as [that release's guide](https://github.com/soliscode/soliscode-parent/blob/v0.1.19/docs/guide/04-everyday-work.md#publishing-your-javadoc) says. The rest of this section describes the GitHub one. After your move to 1.1.0 and its GitHub files, publish once, to fill your new site.
 
@@ -633,7 +633,7 @@ The script needs `gh`, installed and logged in (`gh auth login`), and `zip`, `cu
 
 **Since 0.1.15:** the script's build runs none of your tests, since your release ran them all: `mvn -B -Drevision=<version> -DskipTests -Dmaven.test.skip.exec=true package site`. That includes a suite whose POM sets `skipTests` from a property of its own, and the tests the site's Surefire report would otherwise run again. A flaky test cannot fail a publish. The one exception: in a module with main code whose own Surefire configuration sets `skipTests` (to something false), the [architecture gate](03-gates/architecture.md)'s rules still run; they are quick, and passed at your release. A test runner of your own that is not Surefire and runs at or before `package` still runs: bind it after `package` ([the design](../design/reference/documentation.md#32-scriptspublish-javadocsh)).
 
-**Since 0.1.17** (the workflow, **from the next release**): the script reads your Pages site before it starts the workflow, to note which deployment it is replacing, and again after, to check that the new Javadoc is served. Each read gives up after 30 seconds, naming the address, instead of leaving the script waiting on a server that stalls, and the wait for the new deployment gives up after two minutes in all. A site that answers the first read with an error, such as a 503, fails the publish too, before any workflow starts. In each case the release stands; run the script again later.
+**Since 0.1.17** (the workflow, **since 1.1.0**): the script reads your Pages site before it starts the workflow, to note which deployment it is replacing, and again after, to check that the new Javadoc is served. Each read gives up after 30 seconds, naming the address, instead of leaving the script waiting on a server that stalls, and the wait for the new deployment gives up after two minutes in all. A site that answers the first read with an error, such as a 503, fails the publish too, before any workflow starts. In each case the release stands; run the script again later.
 
 **Since 0.1.17:** you choose what your published Javadoc leaves out, such as generated code and your test-support or benchmark modules, which a reader of your API has no use for and which can make the site too large for Pages (1 GB a deployment, every version included). Set two properties in your root `pom.xml`:
 
@@ -652,7 +652,7 @@ The script refuses to publish your Javadoc more widely than your code: on GitHub
 
 #### How many versions your site keeps, and its size
 
-**Since 0.1.19:** your site keeps your newest three releases, not every one. Pages refuses a site over 1 GB, and each publish redeploys the whole site, with every version on it, so a site that kept them all would stop publishing after enough releases. Older versions stay stored (**from the next release**, on their GitHub releases): nothing is deleted, and raising the number brings them back at your next publish. A link to an older version's address, `…/<version>/`, stops working once it leaves the site; links through `latest/` keep working. Bookmark `latest/` itself, not the address it sends you on to.
+**Since 0.1.19:** your site keeps your newest three releases, not every one. Pages refuses a site over 1 GB, and each publish redeploys the whole site, with every version on it, so a site that kept them all would stop publishing after enough releases. Older versions stay stored (**since 1.1.0**, on their GitHub releases): nothing is deleted, and raising the number brings them back at your next publish. A link to an older version's address, `…/<version>/`, stops working once it leaves the site; links through `latest/` keep working. Bookmark `latest/` itself, not the address it sends you on to.
 
 To keep another number (a whole number from 1 to 10,000), set it in your root `pom.xml`'s own `<properties>` (not a profile's, which the script refuses):
 
@@ -665,7 +665,7 @@ To keep another number (a whole number from 1 to 10,000), set it in your root `p
 
 The script reads it from your working copy each time it runs, so a change takes effect at your next publish, without a release: run `scripts/publish-javadoc.sh <your newest version>` again, which builds nothing for a version stored already and redeploys. `--check` prints it: `site versions: 5 (soliscode.javadoc.site.versions in pom.xml)`, or `site versions: 3 (the default)`.
 
-`latest/` is not a second copy of the newest version, which would make your site one version larger. **From the next release:** every page under `latest/`, such as `latest/allclasses-index.html`, is a small page that sends you on to the newest release's same page, and keeps the part of a link after `#`, such as a method's anchor.
+`latest/` is not a second copy of the newest version, which would make your site one version larger. **Since 1.1.0:** every page under `latest/`, such as `latest/allclasses-index.html`, is a small page that sends you on to the newest release's same page, and keeps the part of a link after `#`, such as a method's anchor.
 
 `pages-site.sh`, the file the workflow's job runs, measures your site before it is deployed, and `publish-javadoc.sh` prints the job's lines, the site's size among them. Above 80% of the cap it warns. Over it, the job refuses the site, nothing is deployed, your previous site stays, and `publish-javadoc.sh` says what to change:
 - a smaller `soliscode.javadoc.site.versions`, where a site of your newest release alone would fit, and more than one version was deployed;
@@ -677,7 +677,7 @@ Commit and push `.github/workflows/pages.yml` and `scripts/pages-site.sh` togeth
 
 ## Deploying to Maven Central
 
-**From the next release:** your library can deploy its releases to [Maven Central](09-glossary.md#maven-central) itself, by hand, with the parent's profile `soliscode-publish`. Nothing requires it: until you deploy, your releases stay in the local repositories where they are installed, as before.
+**Since 1.1.0:** your library can deploy its releases to [Maven Central](09-glossary.md#maven-central) itself, by hand, with the parent's profile `soliscode-publish`. Nothing requires it: until you deploy, your releases stay in the local repositories where they are installed, as before.
 
 What you need, once:
 1. Your own `<url>` and `<scm>` in the root POM ([Getting started](02-getting-started.md#7-your-own-url-and-scm)). Central refuses a POM without them, and a POM on Central can never be changed.

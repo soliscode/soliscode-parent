@@ -34,9 +34,9 @@ The usual skip switches, such as `-Dcheckstyle.skip=true`, do nothing: the paren
 
 ## Releases
 
-The parent is released as `0.1.N` (0.1.1, 0.1.2, …), together with [build-tools](09-glossary.md#build-tools), the jar of files the gates read. A [release](09-glossary.md#release) is installed into your local Maven repository, `~/.m2/repository/com/soliscode/`. It is not deployed anywhere else.
+The parent is released as `1.1.N` (1.1.0, 1.1.1, …), together with [build-tools](09-glossary.md#build-tools), the jar of files the gates read, the architecture rules and the performance gate's two jars, all at the same version. Each [release](09-glossary.md#release) is deployed to [Maven Central](09-glossary.md#maven-central), so Maven downloads it as it does any other dependency, and you install nothing.
 
-**From the next release:** the release after 0.1.19 is `1.1.0`, and releases are `1.1.N` (1.1.0, 1.1.1, …). Each is deployed to [Maven Central](09-glossary.md#maven-central), with build-tools, the architecture rules and the performance gate's two jars at the same version, so Maven downloads it as it does any other dependency, and you install nothing. The 0.1.N releases are not on Central.
+The releases before 1.1.0, `0.1.1` to `0.1.19`, are not on Central: each was installed into a local Maven repository, `~/.m2/repository/com/soliscode/`, and deployed nowhere else.
 
 Your library names a release in its `<parent>` and builds the same way until you change it. Each release's changes, and what a library must do to move to it, are in [`RELEASES.md`](../../RELEASES.md). Don't use `1.1-SNAPSHOT` (`0.1-SNAPSHOT` before 1.1.0), the [snapshot](09-glossary.md#snapshot): it is whatever was last installed from a working copy of the parent, and can change under you.
 

@@ -127,7 +127,7 @@ A dependency with no licence gets the name `Unknown license`, which is not on th
 
 1. Find the dependency in the `License:` lines, and check where it comes from: `mvn -B dependency:tree` shows which of your dependencies brings it.
 2. If you can do without it, or there is an alternative under an open-source licence, change your dependencies.
-3. If the licence is open source and the gate does not recognise its name (a spelling the merges do not map, such as `BSD License`), or the POM names none, ask for an exception (below), unless the parent already recognises the name in a newer release, or will from its next one (the **Since** and **From the next release** notes above): then move to that release.
+3. If the licence is open source and the gate does not recognise its name (a spelling the merges do not map, such as `BSD License`), or the POM names none, ask for an exception (below), unless the parent already recognises the name in a newer release, or will from its next one (the **Since** notes above): then move to that release.
 4. If the licence is not OSI-approved, no exception can let the dependency through. Only OSI-approved licences are allowed. Changing that is the owner's decision, asked for as a rule change ([A rule added, removed or changed](../07-ground-rules.md#a-rule-added-removed-or-changed)).
 
 ## Asking for an exception

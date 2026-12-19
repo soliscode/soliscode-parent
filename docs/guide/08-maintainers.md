@@ -206,7 +206,7 @@ A failed deploy does not undo the release: the tag stands, and you run the deplo
 
 ## Publishing the Javadoc
 
-Each release's Javadoc of the rules jar and the performance gate's modules is published, from 0.1.12, readable by everyone. **From the next release:** it is on GitHub Pages, at <https://soliscode.github.io/soliscode-parent/latest/> and `https://soliscode.github.io/soliscode-parent/<version>/`; the GitLab Pages site, `https://soliscode.gitlab.io/soliscode-parent/`, is left as it was and no longer updated.
+Each release's Javadoc of the rules jar and the performance gate's modules is published, from 0.1.12, readable by everyone. **Since 1.1.0:** it is on GitHub Pages, at <https://soliscode.github.io/soliscode-parent/latest/> and `https://soliscode.github.io/soliscode-parent/<version>/`; the GitLab Pages site, `https://soliscode.gitlab.io/soliscode-parent/`, is left as it was and no longer updated.
 
 `scripts/publish-javadoc.sh <version>` builds it on your machine, in a temporary worktree of the release's tag (`mvn -B -Drevision=<version> -DskipTests -Dmaven.test.skip.exec=true package site`). It stores the Javadoc as the asset `javadoc-<version>.zip` of the tag's GitHub release, making the release if the tag has none, and skipping a version stored already. Then it starts the project's one workflow, `.github/workflows/pages.yml`, on GitHub's own runners, whose one job, `pages`, copies the newest stored versions into the site. The script then checks the site as a stranger would. It needs `gh`, logged in. [github.md](../design/reference/github.md#2-the-published-javadoc-on-github-pages) has the design.
 

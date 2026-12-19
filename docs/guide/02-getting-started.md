@@ -24,26 +24,13 @@ Maven home: …/maven/3.9.14/libexec
 Java version: 25.0.1, vendor: Oracle Corporation, runtime: …/openjdk-25.0.1/Contents/Home
 ```
 
-You also need the release of the parent in your local Maven repository. Check that it is there:
+You don't install the parent. Each release from 1.1.0 is on [Maven Central](09-glossary.md#maven-central): your first build downloads the parent, and the jars its gates read, into your local repository, as it downloads any other dependency. It needs the network once, and, if your Maven settings send every download to a mirror, a mirror that has Central's artifacts.
 
-```bash
-ls ~/.m2/repository/com/soliscode/soliscode-parent/
-```
-
-```
-0.1-SNAPSHOT
-0.1.1
-0.1.2
-maven-metadata-local.xml
-```
-
-This listing is from before 0.1.3 was made. If `0.1.19` is missing: a release is installed only on the machine where it was made. You, or the parent's maintainer, can install it on yours ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
-
-**From the next release:** the release after 0.1.19 is `1.1.0`, and from it every release is on [Maven Central](09-glossary.md#maven-central). You install nothing: your first build downloads the parent, and the jars its gates read, into your local repository, as it downloads any other dependency. It needs the network once, and, if your Maven settings send every download to a mirror, a mirror that has Central's artifacts.
+The older releases, 0.1.19 and earlier, are not on Central: each is only in the local repository of a machine where it was installed. A library still on one needs it installed on your machine ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
 
 ## What your library adds
 
-Your library adds six things and nothing else (**from the next release**, seven: its own `<url>` and `<scm>` too). In the order you set them up:
+Your library adds seven things and nothing else (**Since 1.1.0:** the seventh, its own `<url>` and `<scm>`; six before it). In the order you set them up:
 
 ### 1. The parent, and your own version
 
@@ -59,7 +46,7 @@ In `pom.xml`:
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.19</version>
+    <version>1.1.0</version>
     <relativePath/>
   </parent>
 
@@ -82,11 +69,9 @@ In `pom.xml`:
 </project>
 ```
 
-- **`<version>0.1.19</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it.
-
-  **From the next release:** the version is `1.1.0`, or a later `1.1.N`, which Maven downloads from Maven Central.
+- **`<version>1.1.0</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it. Use `1.1.0` or a later `1.1.N`, which Maven downloads from Maven Central.
 - **The empty `<relativePath/>`** tells Maven to take the parent from your local repository, which gets it from Maven Central if it is not there yet (from 1.1.0). Without it, Maven looks in `../pom.xml` first, and warns when the POM there is not the parent.
-- **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), `0.1-SNAPSHOT` (`1.1-SNAPSHOT` from 1.1.0), and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
+- **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), `1.1-SNAPSHOT` (`0.1-SNAPSHOT` on 0.1.19 and earlier), and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
 
 ### 2. The coverage minimum
 
@@ -150,7 +135,7 @@ Every build that reaches `process-resources` writes a `.flattened-pom.xml` besid
 
 ### 7. Your own `<url>` and `<scm>`
 
-**From the next release:** your root POM names its own repository. The parent's `<url>` and `<scm>` are now soliscode-parent's own GitHub repository's, and a library inherits them exactly as they are, so a library that sets none says in its POM that it lives in soliscode-parent's repository. Once a POM is on Maven Central it can never be changed, so set them before your first deploy, and set them even if you never deploy. For a library at `https://github.com/soliscode/greeting`:
+**Since 1.1.0:** your root POM names its own repository. The parent's `<url>` and `<scm>` are soliscode-parent's own GitHub repository's, and a library inherits them exactly as they are, so a library that sets none says in its POM that it lives in soliscode-parent's repository. Once a POM is on Maven Central it can never be changed, so set them before your first deploy, and set them even if you never deploy. For a library at `https://github.com/soliscode/greeting`:
 
 ```xml
 <url>https://github.com/soliscode/greeting</url>
@@ -377,7 +362,7 @@ The root `pom.xml`, with the parent, the library's own `revision`, and its own m
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.19</version>
+    <version>1.1.0</version>
     <relativePath/>
   </parent>
 

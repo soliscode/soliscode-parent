@@ -163,7 +163,7 @@ The parent fixes the gate's skip switch and the level of members it reads (`publ
 
 **Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard) fails the build on excluded packages, and on a Javadoc version or setting of your library's own that changes what the gate checks, such as `-Xdoclint:none` ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The gate's execution is now called `soliscode-javadoc` (`javadoc` on 0.1.3 and earlier).
 
-**From the next release:** the gate writes to `target/reports/apidocs`, fixed in its execution, and the guard fails an `outputDirectory` of your own there: a deploy to Maven Central packages that directory as your Javadoc jar ([Deploying to Maven Central](../04-everyday-work.md#deploying-to-maven-central)).
+**Since 1.1.0:** the gate writes to `target/reports/apidocs`, fixed in its execution, and the guard fails an `outputDirectory` of your own there: a deploy to Maven Central packages that directory as your Javadoc jar ([Deploying to Maven Central](../04-everyday-work.md#deploying-to-maven-central)).
 
 ## See also
 
