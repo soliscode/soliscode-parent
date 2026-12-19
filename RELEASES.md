@@ -36,6 +36,13 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 1.1.0 — 2026-12-19
+
+Commit `9c23da2`. Full verify: 138 child projects, all as expected, the performance-* ones included.
+
+Install coordinates: `com.soliscode:soliscode-parent:1.1.0` (pom), `com.soliscode:soliscode-build-tools:1.1.0`, `com.soliscode:soliscode-architecture:1.1.0`, `com.soliscode:soliscode-performance-api:1.1.0` and `com.soliscode:soliscode-performance-maven-plugin:1.1.0` (maven-plugin).
+
+### Changes
 - #45: **the 1.1.N series, on Maven Central.** The release after 0.1.19 is `1.1.0`. A child moves by setting its `<parent>` version to `1.1.N`, which Maven resolves from Central with no local install, and its plugin pin to the marketplace `soliscode-1.1.N` at the tag `v1.1.N` from GitHub, `https://github.com/soliscode/soliscode-parent.git` (it was GitLab's). soliscode-performance-api and soliscode-performance-maven-plugin are on Central at the same version.
 - #45: **the profile `soliscode-publish`**, off by default, deploys a child to Maven Central by hand: `mvn -B -Drevision=<version> -P soliscode-publish clean deploy` builds the sources and Javadoc jars (the Javadoc gate's own output), signs them with the key the maintainer's Maven settings name as `env.GPG_KEY_ID`, and uploads them to the Central Portal with the server id `central`, stopping at the Portal's validation; a `-SNAPSHOT` version does not stop there (the plugin sends it straight to Central's snapshot repository), so name the release version. Its guard refuses a child's own `autoPublish`, `waitForPublishCompletion` or `waitUntil` for central-publishing-maven-plugin, and any execution of that plugin of the child's own. The lighter categories refuse a deploy, as before.
 - #45: **every child sets its own `<url>` and `<scm>`.** The parent's are now its GitHub repository's, and are inherited with nothing appended, so a child that sets none would name soliscode-parent's repository.
