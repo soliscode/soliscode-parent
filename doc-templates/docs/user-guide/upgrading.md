@@ -8,7 +8,7 @@ For the full list of changes in each release, see [RELEASES.md](../../RELEASES.m
 
 ## Moving to a new release
 
-1. Install the new release, and the SolisCode parent it builds on, as [Installation](getting-started/installation.md) says.
+1. Install the new release, and the SolisCode libraries it depends on, as [Installation](getting-started/installation.md) says. Maven downloads the SolisCode parent it builds on from Maven Central.
 2. Change the `<version>` of `com.soliscode:{{ARTIFACT_ID}}` in your POM.
 3. Read the section below for each release between yours and the new one, and make the changes it lists.
 4. Build, and fix each use of a deprecated class or member that the compiler reports.

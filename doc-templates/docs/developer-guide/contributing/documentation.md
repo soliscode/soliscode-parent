@@ -19,7 +19,7 @@ The API reference is the Javadoc, built from the comments in the source. **Never
 
 ### What the Javadoc gate checks
 
-The [Javadoc gate](https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/guide/03-gates/javadoc.md) runs the `javadoc` tool on the main code with every `doclint` check on, and fails the build on any warning. So every public and protected class, constructor, method and field has a comment, with an `@param` for each parameter, an `@return` and an `@throws` where they apply, valid HTML and links that resolve. Test code is not checked.
+The [Javadoc gate](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/03-gates/javadoc.md) runs the `javadoc` tool on the main code with every `doclint` check on, and fails the build on any warning. So every public and protected class, constructor, method and field has a comment, with an `@param` for each parameter, an `@return` and an `@throws` where they apply, valid HTML and links that resolve. Test code is not checked.
 
 ### What a good comment has
 
@@ -77,7 +77,7 @@ Don't mix the kinds. If a how-to starts explaining background, move that to a co
 
 - One H1 for each file, matching the page's title.
 - Relative links between pages. Link to the Javadoc for the detail of a class or method, through `{{PAGES_URL}}/latest/`.
-- Link to the SolisCode parent's guide at the parent's tag, `https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/guide/...`, rather than describing a gate again. When `<parent>` moves to a new release, move these links with it.
+- Link to the SolisCode parent's guide at the parent's tag, `https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/...`, rather than describing a gate again. When `<parent>` moves to a new release, move these links with it.
 - A language on every fenced code block. Commands use `sh`, output uses `text`.
 - Diagrams in Mermaid, in fenced `mermaid` blocks, kept small. No semicolons in a diagram: Mermaid reads one as the end of a statement.
 - Images in `docs/assets/`, with alt text that describes them.
@@ -92,7 +92,7 @@ Don't mix the kinds. If a how-to starts explaining background, move that to a co
 
 ## These pages' templates
 
-These pages were written from the SolisCode documentation templates, `doc-templates/` in [soliscode-parent](https://gitlab.com/soliscode/soliscode-parent), at the revision in `docs/.doc-templates-version`. In Claude Code, the `soliscode:docs` skill applies a newer release's templates when `<parent>` moves.
+These pages were written from the SolisCode documentation templates, `doc-templates/` in [soliscode-parent](https://github.com/soliscode/soliscode-parent), at the revision in `docs/.doc-templates-version`. In Claude Code, the `soliscode:docs` skill applies a newer release's templates when `<parent>` moves.
 
 ## See also
 

@@ -16,7 +16,7 @@ These guides assume you have finished [First steps](../getting-started/first-ste
 
 ## Can't find your task?
 
-Check [Troubleshooting and FAQ](../troubleshooting.md), or ask in an [issue](https://gitlab.com/{{GITLAB_PROJECT}}/-/issues).
+Check [Troubleshooting and FAQ](../troubleshooting.md), or ask in an [issue](https://github.com/{{GITHUB_REPO}}/issues).
 
 ## See also
 

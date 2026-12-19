@@ -4,7 +4,7 @@
   "description": "The Claude Code plugin the SolisCode libraries share, released with com.soliscode:soliscode-parent. The name is soliscode-main on main and soliscode-0.1.N on the tag v0.1.N (docs/design/reference/claude-plugin.md).",
   "owner": {
     "name": "SolisCode",
-    "url": "https://gitlab.com/soliscode/soliscode-parent"
+    "url": "https://github.com/soliscode/soliscode-parent"
   },
   "plugins": [
     {

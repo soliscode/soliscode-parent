@@ -1,6 +1,6 @@
 # Everyday work
 
-This page helps you with the commands you run every day, your dependencies, your tests, benchmarks and your library's site, and, since 0.1.14, your documentation and its published Javadoc.
+This page helps you with the commands you run every day, your dependencies, your tests, benchmarks and your library's site, and, since 0.1.14, your documentation and its published Javadoc; **from the next release**, deploying your library to Maven Central.
 
 The samples come from a small trial library, `com.soliscode:soliscode-greeter`, built on release 0.1.2 of the [parent](09-glossary.md#parent). It sets a plain `<version>1.0-SNAPSHOT</version>`, where [Getting started](02-getting-started.md) uses `${revision}`; the commands work the same with either. Where a sample needs several modules, it comes from a second trial library with two modules, `greetings-core` and `greetings-app`, which depends on it; [Getting started](02-getting-started.md#a-library-with-several-modules) builds one like it.
 
@@ -251,7 +251,7 @@ In a library with several modules, the root POM manages its own modules at `${pr
 
 ### A library the parent does not manage
 
-You can't use a third-party library until a release of the parent manages it. Don't add one with a version of your own. Ask for it to be managed instead: open an issue in [soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues) with the coordinates, the version, its licence, what you need it for and the alternatives. [Ground rules](07-ground-rules.md) lists what to put in it. The library reaches you in the parent's next [release](09-glossary.md#release).
+You can't use a third-party library until a release of the parent manages it. Don't add one with a version of your own. Ask for it to be managed instead: open an issue in [soliscode-parent](https://github.com/soliscode/soliscode-parent/issues) with the coordinates, the version, its licence, what you need it for and the alternatives. [Ground rules](07-ground-rules.md) lists what to put in it. The library reaches you in the parent's next [release](09-glossary.md#release).
 
 ## Tests
 
@@ -330,10 +330,10 @@ That is the merge build of the `integration-test-categories` child project, whic
 **Since 0.1.19:** the shared Claude Code plugin's `maven_timings.py` reports how long each gate took. Run your build through it:
 
 ```bash
-python3 -I ~/.claude/plugins/cache/soliscode-0-1-N/soliscode/0.1.N/scripts/maven_timings.py run -- mvn -B -P soliscode-merge verify
+python3 -I ~/.claude/plugins/cache/soliscode-1-1-N/soliscode/1.1.N/scripts/maven_timings.py run -- mvn -B -P soliscode-merge verify
 ```
 
-`0.1.N` is your parent's release, the plugin's pin; on `0.1-SNAPSHOT` the plugin is under `soliscode-main/soliscode/<commit>/` instead. The tool adds two properties to the build that put a timestamp on each line of its log, prints the build's output as it runs, and at the end prints a table of each gate's time and each module's, and writes it to a temporary file it names. Or ask Claude to time your verify.
+`1.1.N` is your parent's release, the plugin's pin, with its dots as dashes in the first directory (`soliscode-1-1-0/soliscode/1.1.0/` for 1.1.0, and likewise for a `0.1.N` release); on the [snapshot](09-glossary.md#snapshot) the plugin is under `soliscode-main/soliscode/<commit>/` instead. The tool adds two properties to the build that put a timestamp on each line of its log, prints the build's output as it runs, and at the end prints a table of each gate's time and each module's, and writes it to a temporary file it names. Or ask Claude to time your verify.
 
 If your library's own script runs the build (a `scripts/verify.sh`, say), put the two properties in `.mvn/maven.config` instead, one per line, and run the tool's `report` on the log the script writes, with the category, `pre-merge` or `pre-release`:
 
@@ -343,7 +343,7 @@ If your library's own script runs the build (a `scripts/verify.sh`, say), put th
 ```
 
 ```bash
-python3 -I ~/.claude/plugins/cache/soliscode-0-1-N/soliscode/0.1.N/scripts/maven_timings.py report <log file> --category pre-merge
+python3 -I ~/.claude/plugins/cache/soliscode-1-1-N/soliscode/1.1.N/scripts/maven_timings.py report <log file> --category pre-merge
 ```
 
 [categories.md](../design/reference/categories.md#5-the-timing-report) has the detail.
@@ -605,34 +605,37 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
 
 ### Publishing your Javadoc
 
-**Since 0.1.14:** you can publish each release's Javadoc to your project's GitLab Pages site, at `https://soliscode.gitlab.io/<your project>/<version>/` and `/latest/`, so that your README and your user guide can link to it. Nothing requires it.
+**Since 0.1.14:** you can publish each release's Javadoc to your project's Pages site, at `<your site>/<version>/` and `<your site>/latest/`, so that your README and your user guide can link to it. Nothing requires it.
 
-`scripts/publish-javadoc.sh <version>` builds the release's site on your machine, from its tag, and stores its Javadoc in your project's package registry. Then it starts your project's one pipeline, which only copies the stored versions into the Pages site: nothing is built in CI, and no gate runs there.
+**From the next release:** the site is on GitHub Pages, at `https://soliscode.github.io/<your project>/`, published by a GitHub Actions workflow, `.github/workflows/pages.yml`, in place of GitLab Pages, `.gitlab-ci.yml` and the runner on your Mac. A library on 0.1.19 or earlier has the GitLab files, and gets these when it moves its `<parent>` and asks Claude to update its documentation ([Moving to a new release](05-new-release.md#your-documentation-templates)).
 
-1. Ask Claude to set up publishing. The `soliscode:docs` skill copies the script and its pipeline file, `.gitlab-ci.yml`, from the parent, and **since 0.1.19** the file its job runs, `scripts/pages-site.sh` ([Claude Code](10-claude-code.md)).
-2. Once, with the owner's approval, in your project's GitLab settings: set Pages to members only (a private library), turn Pages' unique domain off, so that the URL above holds, and check that CI is on ([the settings](../design/reference/documentation.md#34-what-a-project-sets-up-once)).
-3. On each Mac you publish from, once, with Docker Desktop (or another Docker engine) running: `brew install gitlab-runner`, then `scripts/publish-javadoc.sh --register-runner`. It needs your project's Maintainer role and Python 3.11 or later. The pipeline's one job runs on this runner, started by the script, not on GitLab's runners, whose free compute minutes run out.
-4. Check what your project's settings allow, and that your runner is ready. This changes nothing:
+On 0.1.19 and earlier, the script publishes to GitLab Pages, as [that release's guide](https://github.com/soliscode/soliscode-parent/blob/v0.1.19/docs/guide/04-everyday-work.md#publishing-your-javadoc) says. The rest of this section describes the GitHub one. After your move to 1.1.0 and its GitHub files, publish once, to fill your new site.
+
+The script needs `gh`, installed and logged in (`gh auth login`), and `zip`, `curl` and `python3` on your `PATH`.
+
+`scripts/publish-javadoc.sh <version>` builds the release's site on your machine, from its tag, and stores its Javadoc as an asset of the tag's GitHub release, `javadoc-<version>.zip`. Then it starts your project's one workflow, which only copies the stored versions into the Pages site: nothing is built in CI, and no gate runs there. The workflow runs on GitHub's own runners, free for a public repository; nothing runs on your Mac but the script.
+
+1. Ask Claude to set up publishing. The `soliscode:docs` skill copies the script, the workflow file and the file its job runs, `scripts/pages-site.sh`, from the parent ([Claude Code](10-claude-code.md)).
+2. Once, with the owner's approval, turn Pages on with GitHub Actions as its source: in your repository's Settings > Pages, Source: GitHub Actions, or `gh api -X POST repos/soliscode/<your project>/pages -f build_type=workflow` ([the settings](../design/reference/github.md#26-what-a-project-sets-up-once)). Nothing else: no runner, no token.
+3. Check what your project's settings allow. This changes nothing:
 
    ```bash
    scripts/publish-javadoc.sh --check <version>
    ```
 
-   **Since 0.1.17:** a runner paused in GitLab is not ready. `--check` says GitLab lists it as paused, and to resume it in your project's Settings > CI/CD > Runners, or delete it there if it is a duplicate no machine uses. A publish refuses before it builds or stores anything, and `--register-runner` refuses too, rather than saying the runner is registered already.
+   It refuses a repository that is not public, since GitHub's free plan serves Pages only for public ones, and Pages built from a branch rather than by the workflow.
 
-5. After each release, publish its Javadoc, with Docker running. The pipeline reads `.gitlab-ci.yml` from GitLab's copy of a branch, so push that branch first if your release did not: on 0.1.15, `main`; **since 0.1.16**, your project's default branch, such as `master` (below).
+4. After each release, publish its Javadoc. The workflow runs on your project's default branch, the one GitHub names in your repository's settings, such as `main` or `master`, and reads `.github/workflows/pages.yml` from there, so push that branch first if your release did not.
 
    ```bash
    scripts/publish-javadoc.sh <version>
    ```
 
-**Since 0.1.15:** the script's build runs none of your tests, since your release ran them all: `mvn -B -Drevision=<version> -DskipTests -Dmaven.test.skip.exec=true package site`. That includes a suite whose POM sets `skipTests` from a property of its own, and the tests the site's Surefire report would otherwise run again. A flaky test can no longer fail a publish. The one exception: in a module with main code whose own Surefire configuration sets `skipTests` (to something false), the [architecture gate](03-gates/architecture.md)'s rules still run; they are quick, and passed at your release. You get the new script when you move `<parent>` to that release and ask Claude to update your documentation ([Moving to a new release](05-new-release.md#your-documentation-templates)). A test runner of your own that is not Surefire and runs at or before `package` still runs: bind it after `package` ([the design](../design/reference/documentation.md#32-scriptspublish-javadocsh)).
+**Since 0.1.15:** the script's build runs none of your tests, since your release ran them all: `mvn -B -Drevision=<version> -DskipTests -Dmaven.test.skip.exec=true package site`. That includes a suite whose POM sets `skipTests` from a property of its own, and the tests the site's Surefire report would otherwise run again. A flaky test cannot fail a publish. The one exception: in a module with main code whose own Surefire configuration sets `skipTests` (to something false), the [architecture gate](03-gates/architecture.md)'s rules still run; they are quick, and passed at your release. A test runner of your own that is not Surefire and runs at or before `package` still runs: bind it after `package` ([the design](../design/reference/documentation.md#32-scriptspublish-javadocsh)).
 
-**Since 0.1.16:** the script starts the pipeline on your project's default branch, the one GitLab names in your project's settings (Settings > Repository > Branch defaults), and `--check` prints it on a line of its own, `pipeline branch: <name>`. Before it, the pipeline always ran on `main`, so for a library without one, such as one whose default branch is `master`, GitLab refused the pipeline after the script had stored the version. You get the new script the same way as any template change: move `<parent>` to that release and ask Claude to update your documentation ([Moving to a new release](05-new-release.md#your-documentation-templates)). Run the script again then: it skips the stored version and deploys.
+**Since 0.1.17** (the workflow, **from the next release**): the script reads your Pages site before it starts the workflow, to note which deployment it is replacing, and again after, to check that the new Javadoc is served. Each read gives up after 30 seconds, naming the address, instead of leaving the script waiting on a server that stalls, and the wait for the new deployment gives up after two minutes in all. A site that answers the first read with an error, such as a 503, fails the publish too, before any workflow starts. In each case the release stands; run the script again later.
 
-**Since 0.1.17:** the script reads your Pages site once before it starts the pipeline, to note which deployment it is replacing, and again after, to check that the new Javadoc is served. Each read now gives up after 30 seconds, naming the address, such as `publish-javadoc.sh: https://soliscode.gitlab.io/<your project>/<version>/index.html did not answer: it timed out (connect 10s, total 30s)`, instead of leaving the script waiting on a server that stalls. On a site readable by everyone, the wait for the new deployment gives up after two minutes in all: `publish-javadoc.sh: <your site>/deployment.txt does not hold pipeline <id>'s deployment after 120 seconds (the last read timed out)`. A site that answers the first read with an error, such as a 503, fails the publish too, before any pipeline starts, where it used to be taken as a first deployment. In each case the release stands; run the script again later. You get the new script the same way: move `<parent>` and ask Claude to update your documentation.
-
-**Since 0.1.17:** you choose what your published Javadoc leaves out, such as generated code and your test-support or benchmark modules, which a reader of your API has no use for and which can make the site too large for GitLab Pages (1 GB a deployment, every version included). Set two properties in your root `pom.xml`:
+**Since 0.1.17:** you choose what your published Javadoc leaves out, such as generated code and your test-support or benchmark modules, which a reader of your API has no use for and which can make the site too large for Pages (1 GB a deployment, every version included). Set two properties in your root `pom.xml`:
 
 ```xml
 <properties>
@@ -645,11 +648,11 @@ The site is not a gate: the gates run in `mvn -B verify`. One known fault: the b
 
 Only your site's Javadoc reads them. The [Javadoc gate](03-gates/javadoc.md) still checks every package it checked before, the ones you leave out of the site included. To see what the script would publish, run its build from clean, as the script does in a fresh worktree, `mvn -B -DskipTests -Dmaven.test.skip.exec=true clean package site`, and look in `target/site/en/apidocs/`: without `clean`, pages from an earlier build stay there. [The design](../design/reference/documentation.md#37-what-a-child-leaves-out-of-the-published-javadoc) has the exact rules for the names.
 
-The script refuses to publish your Javadoc more widely than your code: neither the Pages site nor the package registry may reach further than your repository, so a private library's Pages and registry must be members only. A members-only site is readable by every member, Guests too, who cannot read a private project's code: on a private library that publishes, give no one the Guest role. The parent's [design](../design/reference/documentation.md#3-the-published-javadoc) has the detail.
+The script refuses to publish your Javadoc more widely than your code: on GitHub, the site is public, so the repository must be public too ([the design](../design/reference/github.md#23-scriptspublish-javadocsh)).
 
 #### How many versions your site keeps, and its size
 
-**Since 0.1.19:** your site keeps your newest three releases, not every one. GitLab.com refuses a Pages site over 1 GB or 200,000 files and directories, and each publish redeploys the whole site, with every version on it, so a site that kept them all would stop publishing after enough releases. Older versions stay in your package registry: nothing is deleted, and raising the number brings them back at your next publish. A link to an older version's address, `…/<version>/`, stops working once it leaves the site; links through `latest/` keep working. Bookmark `latest/` itself, not the address it sends you on to.
+**Since 0.1.19:** your site keeps your newest three releases, not every one. Pages refuses a site over 1 GB, and each publish redeploys the whole site, with every version on it, so a site that kept them all would stop publishing after enough releases. Older versions stay stored (**from the next release**, on their GitHub releases): nothing is deleted, and raising the number brings them back at your next publish. A link to an older version's address, `…/<version>/`, stops working once it leaves the site; links through `latest/` keep working. Bookmark `latest/` itself, not the address it sends you on to.
 
 To keep another number (a whole number from 1 to 10,000), set it in your root `pom.xml`'s own `<properties>` (not a profile's, which the script refuses):
 
@@ -662,17 +665,65 @@ To keep another number (a whole number from 1 to 10,000), set it in your root `p
 
 The script reads it from your working copy each time it runs, so a change takes effect at your next publish, without a release: run `scripts/publish-javadoc.sh <your newest version>` again, which builds nothing for a version stored already and redeploys. `--check` prints it: `site versions: 5 (soliscode.javadoc.site.versions in pom.xml)`, or `site versions: 3 (the default)`.
 
-`latest/` is no longer a second copy of the newest version, which made your site one version larger. `latest/` itself sends you on to `…/<version>/`, and every page under it, such as `latest/allclasses-index.html`, is the newest release's page at its `latest/` address.
+`latest/` is not a second copy of the newest version, which would make your site one version larger. **From the next release:** every page under `latest/`, such as `latest/allclasses-index.html`, is a small page that sends you on to the newest release's same page, and keeps the part of a link after `#`, such as a method's anchor.
 
-`pages-site.sh`, the file the pipeline's job runs, measures your site before GitLab deploys it, and `publish-javadoc.sh` prints the job's lines, in this form: `pages-site.sh: the site is <bytes> bytes, at most <bound> as an archive (<percent>% of the cap of 1000000000), and <entries> entries (<percent>% of the cap of 200000)`. The bound is what the site's upload could be at most, which is what GitLab caps; Javadoc compresses to far less. Above 80% of either it warns: `pages-site.sh: warning: the site is near GitLab's cap; lower soliscode.javadoc.site.versions, or leave more out of the Javadoc`. Over either, the job refuses the site, GitLab deploys nothing, your previous site stays, and `publish-javadoc.sh` ends with `publish-javadoc.sh: the pages job refused the site, and GitLab deployed nothing: …` and what to change:
+`pages-site.sh`, the file the workflow's job runs, measures your site before it is deployed, and `publish-javadoc.sh` prints the job's lines, the site's size among them. Above 80% of the cap it warns. Over it, the job refuses the site, nothing is deployed, your previous site stays, and `publish-javadoc.sh` says what to change:
 - a smaller `soliscode.javadoc.site.versions`, where a site of your newest release alone would fit, and more than one version was deployed;
 - or more left out of your Javadoc, with the two properties above. That shrinks your site from your next release on, as older versions leave it.
 
-A stored version is never rebuilt, and deleting one from the registry does not help: it is rebuilt from its own tag, with that tag's `pom.xml`.
+A stored version is never rebuilt, and deleting one does not shrink it: the next publish of that version rebuilds it from its own tag, with that tag's `pom.xml`.
 
-You get these with the new script, its pipeline file and a new file the job runs, `scripts/pages-site.sh`, when you move `<parent>` to the next release and ask Claude to update your documentation ([Moving to a new release](05-new-release.md#your-documentation-templates)). Commit and push `.gitlab-ci.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the pipeline file runs the script from there, and fails without it. If you keep a `pages` job of your own instead, the new script still works with it, and your site still keeps the newest three, but `latest/` stays a copy and you get no size check.
+Commit and push `.github/workflows/pages.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the workflow runs the script from there, and fails without it.
 
-After your first publish on the new release, open `latest/` and a page under it, such as `latest/allclasses-index.html`, in your browser, signed in. On a members-only site the script cannot read past the sign-in page, and GitLab does not say whether it rewrites `latest/` there. If the page under `latest/` does not open, the versioned pages, `…/<version>/`, still work: link to them meanwhile, and tell the parent's maintainers ([Asking for a change](07-ground-rules.md#asking-for-a-change)).
+## Deploying to Maven Central
+
+**From the next release:** your library can deploy its releases to [Maven Central](09-glossary.md#maven-central) itself, by hand, with the parent's profile `soliscode-publish`. Nothing requires it: until you deploy, your releases stay in the local repositories where they are installed, as before.
+
+What you need, once:
+1. Your own `<url>` and `<scm>` in the root POM ([Getting started](02-getting-started.md#7-your-own-url-and-scm)). Central refuses a POM without them, and a POM on Central can never be changed.
+2. An account on the Central Portal, <https://central.sonatype.com>, that may deploy under your `groupId`'s namespace. `com.soliscode` is verified there; ask the parent's maintainer about deploying under it.
+3. A GPG key to sign with, `gpg` on your `PATH`, and the key's public half on a key server Central reads, such as `keys.openpgp.org` or `keyserver.ubuntu.com`.
+4. In your Maven settings: a server with the id `central`, holding the user token the Portal gives you, and an active profile that sets the property `env.GPG_KEY_ID` to your key's fingerprint. The parent names only those two; it reads nothing else of your settings. They hold credentials, so never paste them into a task, a chat or a commit, and don't ask Claude to read or change them. Sonatype's documentation says how to [generate the Portal's user token](https://central.sonatype.org/publish/generate-portal-token/) and how to [publish with Maven](https://central.sonatype.org/publish/publish-portal-maven/).
+5. `gpg` able to sign without a prompt, since the build runs in batch and signs with `--pinentry-mode loopback`: the key's passphrase cached by `gpg-agent`, or a key without one.
+
+**A module that is not for users**, such as a test-support or benchmark module, stays off Central with the upload plugin's `skipPublishing`, in that module's own POM:
+
+```xml
+<build>
+  <pluginManagement>
+    <plugins>
+      <plugin>
+        <groupId>org.sonatype.central</groupId>
+        <artifactId>central-publishing-maven-plugin</artifactId>
+        <configuration>
+          <skipPublishing>true</skipPublishing>
+        </configuration>
+      </plugin>
+    </plugins>
+  </pluginManagement>
+</build>
+```
+
+The profile's guard allows it: it fixes only `autoPublish`, `waitForPublishCompletion` and `waitUntil`. The parent's own `soliscode-performance-fixtures` is kept off Central this way.
+
+For each release, after your release script has made it and you have pushed its tag, deploy it from a clean checkout of the tag, with the release's version if your POM's version is `${revision}`:
+
+```bash
+git checkout v<version>
+mvn -B -Drevision=<version> -P soliscode-publish clean deploy
+git switch -
+```
+
+The last line takes you back to the branch you were on.
+
+1. The build runs every gate first, as `mvn -B verify` does. A lighter [category](09-glossary.md#category) refuses a deploy: `-P soliscode-merge` or `-P soliscode-iterate` fails at `install`, before anything is uploaded.
+2. It adds a sources jar and a Javadoc jar to each module's jar. The Javadoc jar is what the [Javadoc gate](03-gates/javadoc.md) wrote and checked, so it holds every package the gate documents, those you leave out of your published site included.
+3. It signs each file, then uploads them all to the Portal as one deployment, named `<your groupId> <version>`, and stops once the Portal has validated it. If the Portal refuses it, the build fails with the Portal's reasons. Nothing is public yet.
+4. Open <https://central.sonatype.com/publishing/deployments>, check the deployment (each module, its POM, the signatures, and no module you meant to keep off Central), and click **Publish**, or **Drop**. Published, it reaches Central within about 30 minutes, for good: it can never be changed or deleted. Dropped, nothing is published, and you can deploy the version again once you have fixed what was wrong.
+
+Deploy only with your library's owner's go-ahead, each time, and only once every SolisCode library yours depends on outside `test` scope is on Central at the version you name: otherwise a user of yours cannot resolve it.
+
+A deploy of a release version always stops at the Portal: nothing publishes by itself. A `-SNAPSHOT` version does not: the plugin sends it straight to Central's snapshot repository, public at once if snapshots are turned on for your namespace, so always name the version with `-Drevision=<version>`. The parent fixes the upload's `autoPublish`, `waitForPublishCompletion` and `waitUntil`, so `-DautoPublish=true` changes nothing, and the profile's guard, `soliscode-guard-publish`, fails a build whose POM sets one of them for `central-publishing-maven-plugin`, or declares an execution of that plugin of its own. The profile adds no gate and changes none ([build-and-test.md, "Deploying to Maven Central"](../design/reference/build-and-test.md#deploying-to-maven-central)).
 
 ## Your library's documentation
 
@@ -684,4 +735,5 @@ After your first publish on the new release, open `latest/` and a page under it,
 - [Troubleshooting](06-troubleshooting.md)
 - [Ground rules and asking for changes](07-ground-rules.md)
 - [build-and-test.md, Tests in a child](../design/reference/build-and-test.md#tests-in-a-child)
+- [maven-central.md](../design/reference/maven-central.md): how the parent's releases, and the profile `soliscode-publish`, reach Maven Central
 - [dependency-management.md, What the parent manages](../design/reference/dependency-management.md#what-the-parent-manages)

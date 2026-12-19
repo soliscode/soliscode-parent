@@ -6,9 +6,9 @@ Runs for every source (startup, resume, clear, compact), so the rules are there 
 compaction. docs/design/reference/claude-plugin.md in soliscode-parent, "Versions, the pin and the
 check", says what is compared:
 - in a child (its <parent> is com.soliscode:soliscode-parent): the parent version against the
-  plugin's version (plugin.json's "version", or 0.1-SNAPSHOT without one), and the marketplace its
+  plugin's version (plugin.json's "version", or 1.1-SNAPSHOT without one), and the marketplace its
   .claude/settings.json and AGENTS.md name against soliscode-<version> (soliscode-main at ref main for
-  0.1-SNAPSHOT, at ref v<version> otherwise);
+  1.1-SNAPSHOT, at ref v<version> otherwise);
 - in soliscode-parent itself: that the plugin was loaded from the working copy's claude-plugin/, and,
   at startup, that a session in a git worktree did not get the plugin of the clone it was made from;
 - in a child: also that the plugin is not a soliscode-parent working copy's (by --plugin-dir, or by a
@@ -22,8 +22,8 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-SNAPSHOT = "0.1-SNAPSHOT"
-URL = "https://gitlab.com/soliscode/soliscode-parent.git"
+SNAPSHOT = "1.1-SNAPSHOT"
+URL = "https://github.com/soliscode/soliscode-parent.git"
 POM_NS = "{http://maven.apache.org/POM/4.0.0}"
 
 
@@ -99,7 +99,7 @@ def working_copy(plugin_root: str) -> str | None:
     """The soliscode-parent working copy whose claude-plugin/ is the plugin's root, if it is one.
 
     A root under plugins/cache/ or plugins/marketplaces/ is an install, never a working copy: a git
-    marketplace's clone (~/.claude/plugins/marketplaces/soliscode-0.1.N/) has this repository's pom.xml
+    marketplace's clone (~/.claude/plugins/marketplaces/soliscode-1.1.N/) has this repository's pom.xml
     beside claude-plugin/ too.
     """
     root = os.path.realpath(plugin_root)
@@ -245,7 +245,7 @@ def main() -> None:
         try:
             problems = check_child(project_dir, coords[4], version)
             clone = working_copy(plugin_root)
-            if clone:  # by --plugin-dir, or by a clone's desktop setup on 0.1-SNAPSHOT
+            if clone:  # by --plugin-dir, or by a clone's desktop setup on 1.1-SNAPSHOT
                 problems.append(f"the plugin was loaded from a working copy of soliscode-parent, "
                                 f"{os.path.join(clone, 'claude-plugin')} (by --plugin-dir, or by a clone's desktop "
                                 f"setup that took the marketplace name soliscode-main), not from the release "

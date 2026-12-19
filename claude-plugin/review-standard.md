@@ -6,7 +6,7 @@ This standard is shared by every project, through the soliscode plugin. What to 
 
 ## What to review against
 
-- The acceptance criteria of the task the change claims to deliver: GitLab issue #N for branch `T-####-…` (`glab issue view N --comments`; a child task's issue says `Part of #P`, and is reviewed on #P's branch). Every ticked criterion must actually be met. A criterion met only in part, or by a test that does not test it, is a finding.
+- The acceptance criteria of the task the change claims to deliver: GitHub issue #N for branch `T-####-…` (`gh issue view N --comments`; a child task's issue says `Part of #P`, and is reviewed on #P's branch). Every ticked criterion must actually be met. A criterion met only in part, or by a test that does not test it, is a finding.
 - The rules in the project's `docs/design/system/constitution.md` and the design in its `architecture.md`.
 - The gates in the project's `CLAUDE.md`. A suppression the project does not allow, a skipped gate, a workaround that hides a finding, or a prohibited flag is a finding however it is justified.
 - The task's own claims. Where its Outcome says something was verified, check that it was, and how.
@@ -27,5 +27,5 @@ The project file's "Review focus" lists it for the project. In every project:
 
 ## What not to do during a review
 
-- Don't change code, POMs, tests or documents, don't commit, and don't write to GitLab. A review reports; the user decides what is filed.
+- Don't change code, POMs, tests or documents, don't commit, and don't write to GitHub. A review reports; the user decides what is filed.
 - Don't run commands that change shared state: no `git` operation that moves a branch, no `mvn install` (it changes `~/.m2/repository`, which every project on the machine reads), and no Maven build while another is running (they share `target/` and the local repository). Run only the read-only commands the project file allows.

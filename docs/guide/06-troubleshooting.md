@@ -13,6 +13,7 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 | `maven-enforcer-plugin … (soliscode-guard…)` | `validate` | [A gate was changed by your POM](#a-gate-was-changed-by-your-pom) |
 | `maven-checkstyle-plugin` | `validate` | [Checkstyle](#a-checkstyle-finding), [test method names](#a-test-method-name-is-refused), [a method too complex or too long](#a-method-is-too-complex-or-too-long), `no viable alternative at input 'module'` ([module-info.java](03-gates/checkstyle.md#module-infojava)) |
 | `license-maven-plugin` | `validate` | [Licence refused](#a-licence-is-refused), [no licence](#a-dependency-names-no-licence); **since 0.1.19**, [strong copyleft in what you ship](#a-shipped-dependency-is-under-strong-copyleft), when the line names `(soliscode-license-shipped)` |
+| `Non-resolvable parent POM`, naming `com.soliscode:soliscode-parent` | before anything runs | [The parent cannot be found](#the-parent-cannot-be-found) |
 | `Could not resolve dependencies` | `validate` | [`mvn validate` in several modules](#mvn-validate-cannot-resolve-a-sibling-module) |
 | `maven-compiler-plugin … (default-compile)` | `compile` | [IllegalAccessError](#illegalaccesserror-while-compiling), [ErrorProne](#warnings-found-and-werror-specified), [NullAway](#a-nullaway-error) |
 | `maven-surefire-plugin … (default-test)` | `test` | [A test fails](#there-are-test-failures) |
@@ -24,6 +25,16 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 **Since 0.1.4:** the executions have new names. On 0.1.3 and earlier the `[ERROR]` line shows `(enforce)` for `(soliscode-enforcer)`, `(enforce-coverage-minimum)` for `(soliscode-coverage-minimum)`, `(validate)` for `(soliscode-checkstyle)`, `(license)` for `(soliscode-license)`, `(javadoc)` for `(soliscode-javadoc)` and `(check)` for `(soliscode-coverage-check)`. The samples below that were built before 0.1.4 show the old names.
 
 The samples are real. Most come from the parent's [child projects](09-glossary.md#child-project), small libraries that exist to show each [gate](09-glossary.md#gate) fail; the rest from a trial library broken on purpose.
+
+## The parent cannot be found
+
+Maven stops before any gate runs, with `Non-resolvable parent POM` and the parent's coordinates, `com.soliscode:soliscode-parent` and the version in your `<parent>`.
+
+**Cause.** The version is not in your local repository, and Maven could not get it anywhere else. A 0.1.N release, 0.1.19 and earlier, is only ever in a local repository: it was installed on the machine where it was made, and on yours only if someone installed it there.
+
+**Fix.** On 0.1.19 or earlier, install the release on your machine ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
+
+**From the next release:** from 1.1.0, Maven downloads the parent from [Maven Central](09-glossary.md#maven-central), so the cause is one of these: the build ran offline (`-o`) before the parent was downloaded; your Maven settings send every download to a mirror that does not have Central's artifacts; or the version is not on Central: a typo in the version, a release not yet published, or the [snapshot](09-glossary.md#snapshot), which never is. Check the version against [`RELEASES.md`](../../RELEASES.md), and build once with the network. If Maven says the failure was cached in your local repository, build once with `-U`, which makes it ask Central again.
 
 ## The JDK or Maven is too old
 
@@ -152,6 +163,8 @@ See [The enforcer](03-gates/enforcer.md).
 [ERROR] Rule 8: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
 [ERROR] The Javadoc gate's execution soliscode-javadoc repeats a setting soliscode-parent fixes there: one of skip, show, doclint, failOnWarnings, failOnError, useStandardDocletOptions, nodeprecated, sourceFileExcludes, additionalOptions appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
 ```
+
+**From the next release:** the guard also fails an `outputDirectory` of your own in the Javadoc gate's execution, and, as `soliscode-guard-publish`, a POM that sets `autoPublish`, `waitForPublishCompletion` or `waitUntil` for `central-publishing-maven-plugin`, or declares its own execution of it, which would let a deploy publish without stopping at the Central Portal ([Deploying to Maven Central](04-everyday-work.md#deploying-to-maven-central)).
 
 **Fix.** Remove what the message names from your POM: the plugin's `<version>` (or the property, such as `maven-checkstyle-plugin.version`), its `<dependencies>`, the setting at plugin level or in an execution with the gate's id, or the property. To run extra checks of your own, add an execution with an id of your own, with everything it needs inside it ([Ground rules](07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). If you need the gate itself changed, ask for it ([Ground rules](07-ground-rules.md#asking-for-a-change)).
 

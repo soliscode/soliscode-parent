@@ -79,7 +79,7 @@ From a library with a test dependency on a jar in its own directory (`system-sco
 [ERROR]    com.soliscode.it:system-scoped:jar:1 <--- banned via the exclude/include list
 ```
 
-Depend on the artifact from Maven Central instead, by its coordinates, with no `<scope>system</scope>` and no `<systemPath>`. If it is not in a repository, ask in [soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues) ([Ground rules](../07-ground-rules.md)).
+Depend on the artifact from Maven Central instead, by its coordinates, with no `<scope>system</scope>` and no `<systemPath>`. If it is not in a repository, ask in [soliscode-parent](https://github.com/soliscode/soliscode-parent/issues) ([Ground rules](../07-ground-rules.md)).
 
 ## A dependency older than another one needs
 
@@ -111,9 +111,9 @@ From a library that depends on commons-text 1.15.0, which asks for commons-lang3
 - **The parent manages it** (it is in the parent's `<dependencyManagement>`): the parent's version is too old for one of your dependencies. Ask for it to be raised ([Ground rules](../07-ground-rules.md#a-new-managed-library-or-a-new-version)), or use a version of your dependency that asks for no more than the parent's.
 - **It is a SolisCode library**, which the parent does not manage: name versions of them that agree.
 
-**Your parent is older than a SolisCode library you use.** A SolisCode library asks for the versions that the parent it was built on manages. A soliscode-test released on parent 0.1.20, for example, asks for `com.soliscode:soliscode-performance-api` 0.1.20. If your `<parent>` is 0.1.19, Rule 5 fails on it, and you cannot set that version yourself. Move your `<parent>` to at least that release: move it first, or together with the library's version ([Moving to a new release](../05-new-release.md)).
+**Your parent is older than a SolisCode library you use.** A SolisCode library asks for the versions that the parent it was built on manages. A soliscode-test released on parent 1.1.1, for example, asks for `com.soliscode:soliscode-performance-api` 1.1.1. If your `<parent>` is 1.1.0, Rule 5 fails on it, and you cannot set that version yourself. Move your `<parent>` to at least that release: move it first, or together with the library's version ([Moving to a new release](../05-new-release.md)).
 
-The same happens if you try your library on a parent built from a working copy (`0.1-SNAPSHOT`), which sorts before every release. [build-and-test.md](../../design/reference/build-and-test.md#the-enforcers-dependency-rules) shows how to try one in a local repository of its own.
+The same happens if you try your library on a parent built from a working copy (`1.1-SNAPSHOT`), which sorts before every `1.1.N` release. [build-and-test.md](../../design/reference/build-and-test.md#the-enforcers-dependency-rules) shows how to try one in a local repository of its own.
 
 ## A version range
 
@@ -190,7 +190,7 @@ Each banned artifact is listed under the dependency that brings it: under your m
 No child project shows these fail, but [Troubleshooting](../06-troubleshooting.md) has real samples of an old JDK, a convergence failure and the dependency tree that explains it. The message follows the same pattern, `Rule <n>: <rule> failed with message:`.
 
 - **Java or Maven too old.** `mvn -v` shows which Java and Maven the build uses. Maven runs on the JDK that `JAVA_HOME` names, if it is set, and otherwise on the one on your `PATH`: point whichever applies at a Java 25 JDK, and use Maven 3.9 or later.
-- **Dependencies that do not converge.** The message lists each path to the dependency and the version it asks for. Run `mvn -B dependency:tree -Dverbose` to see them. A dependency the parent manages always resolves to the parent's version, so a failure is about one it does not. Exclude the older version from the dependency that brings it, and ask in [soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues) for the library to be managed. Don't set its version in your own `<dependencyManagement>`: a library names no third-party version; the parent sets them all. If the conflict is between versions of SolisCode libraries, which the parent never manages, name versions of them that agree. [Troubleshooting](../06-troubleshooting.md#dependency-convergence-error) has the message and both fixes.
+- **Dependencies that do not converge.** The message lists each path to the dependency and the version it asks for. Run `mvn -B dependency:tree -Dverbose` to see them. A dependency the parent manages always resolves to the parent's version, so a failure is about one it does not. Exclude the older version from the dependency that brings it, and ask in [soliscode-parent](https://github.com/soliscode/soliscode-parent/issues) for the library to be managed. Don't set its version in your own `<dependencyManagement>`: a library names no third-party version; the parent sets them all. If the conflict is between versions of SolisCode libraries, which the parent never manages, name versions of them that agree. [Troubleshooting](../06-troubleshooting.md#dependency-convergence-error) has the message and both fixes.
 - **A class in two jars.** The message names the class and both jars. Usually two artifacts ship the same code under different names (an old and a new group ID, or a library and its "all" jar); keep one and exclude the other.
 
 ## What you cannot switch off

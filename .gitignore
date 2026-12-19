@@ -44,3 +44,7 @@ Thumbs.db
 .claude/scheduled_tasks.lock
 .claude/worktrees/
 .mcp.json
+
+# Codex and other agents keep local state here (#45)
+.agents/
+.codex/

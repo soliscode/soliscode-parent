@@ -3,7 +3,7 @@
 // Invocation 1 fails too if the category profiles lose their place after the gates' profiles in the parent.
 evaluate(new File(itLib, 'invocations.groovy'))
 def parts = splitInvocations()
-assert parts.size() == 3 : "expected three builds, got ${parts.size()}"
+assert parts.size() == 4 : "expected four builds, got ${parts.size()}"
 def ran = { part, id -> part.contains("(${id}) @ category-iterate ---") }
 
 def iterate = parts[0]
@@ -29,4 +29,11 @@ assert !new File(localRepositoryPath, 'com/soliscode/it/category-iterate').exist
 def full = parts[2]
 assert full.contains('BUILD FAILURE')
 assert full.contains('A system-scope dependency is not allowed') : 'the full suite did not fail on the enforcer'
+
+// Added in #45: the deploy with soliscode-publish in the iteration category was refused at install, before the upload
+def publish = parts[3]
+assert publish.contains('BUILD FAILURE')
+assert publish.contains('This build ran the iteration category (-P soliscode-iterate)') : 'the deploy was not refused'
+assert !ran(publish, 'injected-central-publishing') : 'the publish goal ran'
+assert !new File(basedir, 'target/central-publishing').exists() : 'a bundle was staged'
 true

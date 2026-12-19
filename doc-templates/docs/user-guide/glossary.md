@@ -13,5 +13,5 @@
 
 ## See also
 
-- [The SolisCode parent's glossary](https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/guide/09-glossary.md)
+- [The SolisCode parent's glossary](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/09-glossary.md)
 - [Concepts](concepts/README.md)

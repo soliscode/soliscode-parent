@@ -16,7 +16,7 @@ import unittest
 
 HOOKS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks")
 PLUGIN = os.path.dirname(HOOKS)
-URL = "https://gitlab.com/soliscode/soliscode-parent.git"
+URL = "https://github.com/soliscode/soliscode-parent.git"
 
 
 def run(hook: str, event, env=None):
@@ -173,6 +173,41 @@ class ApprovalFlags(unittest.TestCase):
         ]:
             with self.subTest(command=command):
                 self.assertAsks(command, "baseline goal")
+
+    def test_deploy_asks(self):
+        # Added in #45: an upload to the Maven Central Portal asks the user (the user's decision of 2026-12-19)
+        for command in [
+            "scripts/release/deploy.sh 1.1.0",
+            "scripts/release/deploy.sh --dry-run 1.1.0",
+            "cd x && ./scripts/release/deploy.sh 1.1.3",
+            "bash scripts/release/deploy.sh 1.1.0",
+            "bash -c 'scripts/release/deploy.sh 1.1.0'",
+            "bash -x scripts/release/deploy.sh 1.1.0",
+            "sh -e scripts/release/deploy.sh --dry-run 1.1.0",
+            "bash -o pipefail scripts/release/deploy.sh 1.1.0",
+            "time bash -x scripts/release/deploy.sh 1.1.0",
+            "mvn -B -P soliscode-publish deploy",
+            "mvn -B -Drevision=1.1.0 -P 'soliscode-publish,it-no-performance' clean deploy",
+            "mvn -Psoliscode-publish deploy",
+            "mvn --activate-profiles=?soliscode-publish deploy",
+            "./mvnw -P foo,soliscode-publish deploy",
+            "mvn org.sonatype.central:central-publishing-maven-plugin:publish",
+            "mvn central-publishing:publish@x",
+        ]:
+            with self.subTest(command=command):
+                self.assertAsks(command, "Maven Central Portal")
+
+    def test_publish_profile_without_deploy_passes(self):
+        for command in [
+            "mvn -B -P soliscode-publish verify",
+            "mvn -B -P soliscode-publish install",
+            "mvn -B deploy",  # no profile: the parent has no repository to deploy to
+            "mvn -B -P '!soliscode-publish' deploy",
+            "cat scripts/release/deploy.sh",
+            "scripts/tests/test-deploy.sh",
+        ]:
+            with self.subTest(command=command):
+                self.assertPasses(command)
 
     def test_performance_profile_asks(self):
         self.assertAsks("mvn -P '!performance' soliscode-performance:run", "!performance")
@@ -373,7 +408,7 @@ class PluginDir(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, r.stderr)
                 for words in ("claude --plugin-dir claude-plugin", "--scope local",
                               "claude plugin install soliscode@soliscode-main --scope local", "without a worktree",
-                              "claude plugin disable soliscode@soliscode-0.1.N --scope local"):
+                              "claude plugin disable soliscode@soliscode-1.1.N --scope local"):
                     self.assertIn(words, r.stdout)
 
 
@@ -404,7 +439,7 @@ class SessionStart(unittest.TestCase):
         if parent is not None:
             with open(os.path.join(project, "pom.xml"), "w") as f:
                 f.write(PARENT_POM.format(version=parent))
-        snapshot = parent == "0.1-SNAPSHOT"
+        snapshot = parent == "1.1-SNAPSHOT"
         name = name or ("soliscode-main" if snapshot else f"soliscode-{parent}")
         ref = ref or ("main" if snapshot else f"v{parent}")
         settings = {"extraKnownMarketplaces": {name: {"source": {"source": "git", "url": URL, "ref": ref}}},
@@ -416,7 +451,7 @@ class SessionStart(unittest.TestCase):
                 f.write(agents)
         if project_file:
             with open(os.path.join(project, ".claude", "soliscode-project.md"), "w") as f:
-                f.write("---\ngitlab-project: soliscode/a-child\n---\n# a-child\n")
+                f.write("---\ngithub-repo: soliscode/a-child\n---\n# a-child\n")
         return project
 
     def start(self, project: str, plugin: str) -> dict:
@@ -441,7 +476,7 @@ class SessionStart(unittest.TestCase):
 
     def test_child_on_the_plugins_release(self):
         context = self.assertMatches(self.start(self.child("0.1.8"), self.plugin("0.1.8")))
-        self.assertIn("gitlab-project soliscode/a-child", context)
+        self.assertIn("github-repo soliscode/a-child", context)
         self.assertIn(".claude/soliscode-project.md", context)
 
     def test_context_stays_whole(self):
@@ -455,14 +490,14 @@ class SessionStart(unittest.TestCase):
                             "claude plugin install soliscode@soliscode-0.1.8 --scope project")
 
     def test_snapshot_child_with_a_released_plugin(self):
-        self.assertMismatch(self.start(self.child("0.1-SNAPSHOT"), self.plugin("0.1.8")),
-                            "0.1-SNAPSHOT", "soliscode-main", "#main")
+        self.assertMismatch(self.start(self.child("1.1-SNAPSHOT"), self.plugin("0.1.8")),
+                            "1.1-SNAPSHOT", "soliscode-main", "#main")
 
     def test_snapshot_child_with_the_plugin_from_main(self):
-        self.assertMatches(self.start(self.child("0.1-SNAPSHOT"), self.plugin()))
+        self.assertMatches(self.start(self.child("1.1-SNAPSHOT"), self.plugin()))
 
     def test_released_child_with_the_plugin_from_main(self):
-        self.assertMismatch(self.start(self.child("0.1.8"), self.plugin()), "0.1-SNAPSHOT")
+        self.assertMismatch(self.start(self.child("0.1.8"), self.plugin()), "1.1-SNAPSHOT")
 
     def test_settings_name_another_release(self):
         project = self.child("0.1.8", name="soliscode-0.1.7", ref="v0.1.7")
@@ -602,7 +637,7 @@ class SessionStart(unittest.TestCase):
 
     def test_child_with_a_working_copy_plugin_is_a_mismatch(self):
         clone = self.own()
-        for parent in ("0.1-SNAPSHOT", "0.1.8"):
+        for parent in ("1.1-SNAPSHOT", "0.1.8"):
             with self.subTest(parent=parent):
                 out = self.start(self.child(parent), os.path.join(clone, "claude-plugin"))
                 self.assertMismatch(out, "working copy of soliscode-parent", clone, "started with --plugin-dir, restart it without")

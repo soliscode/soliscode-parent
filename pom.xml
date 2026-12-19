@@ -11,9 +11,12 @@
 
   Moved from soliscode-quant's root pom.xml at 4b76c3a. What changed in the move is noted where it happens.
 -->
+<!-- Changed in #45: child.project.url.inherit.append.path false, so that a module, and a child that sets no <url>
+     of its own, inherits the URL as it is rather than with its artifactId appended (maven-central.md, section 4) -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
+  child.project.url.inherit.append.path="false">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>com.soliscode</groupId>
@@ -23,7 +26,9 @@
 
   <name>SolisCode Parent</name>
   <description>The shared parent POM of the SolisCode Java libraries</description>
-  <url>https://soliscode.com</url>
+  <!-- Changed in #45: the repository on GitHub, which Maven Central requires as the project's URL; it was
+       https://soliscode.com, which stays the organization's (docs/design/reference/maven-central.md, section 4) -->
+  <url>https://github.com/soliscode/soliscode-parent</url>
   <inceptionYear>2025</inceptionYear>
 
   <!-- Added in #32: the copyright holder, which the site's footer and the Javadoc's bottom print with the years
@@ -46,13 +51,26 @@
       <id>ebergstrom</id>
       <name>Evan Bergstrom</name>
       <email>evan.bergstrom@icloud.com</email>
-      <url>http://www.evanbergstrom.com</url>
+      <url>https://www.evanbergstrom.com</url>
       <roles>
         <role>developer</role>
       </roles>
       <timezone>America/New_York</timezone>
     </developer>
   </developers>
+
+  <!-- Added in #45: the SCM Maven Central requires, with nothing appended for a module or a child (maven-central.md,
+       section 4). A child sets its own, for its own repository (build-and-test.md, "What a child adds"). -->
+  <scm child.scm.connection.inherit.append.path="false" child.scm.developerConnection.inherit.append.path="false"
+    child.scm.url.inherit.append.path="false">
+    <connection>scm:git:git@github.com:soliscode/soliscode-parent.git</connection>
+    <developerConnection>scm:git:git@github.com:soliscode/soliscode-parent.git</developerConnection>
+    <tag>HEAD</tag>
+    <url>https://github.com/soliscode/soliscode-parent</url>
+  </scm>
+
+  <!-- No <issueManagement> (#45): Central does not require it, and a child would inherit this repository's issue
+       tracker into a POM on Central that can never be changed. -->
 
   <!-- Modules are not inherited: a child sees only the parent POM. soliscode-build-tools is built before the
        modules that read it, because the gates' plugins depend on it. Added in #17: soliscode-architecture, the
@@ -71,9 +89,10 @@
   </modules>
 
   <properties>
-    <!-- This project's version: 0.1-SNAPSHOT on main; release.sh sets -Drevision=0.1.N (RELEASES.md).
+    <!-- This project's version: 1.1-SNAPSHOT on main; release.sh sets -Drevision=1.1.N (RELEASES.md). Changed in
+         #45: 0.1-SNAPSHOT before, and the series on Maven Central starts at 1.1.0 (maven-central.md, section 1).
          A child inherits this property, so each child sets its own revision. -->
-    <revision>0.1-SNAPSHOT</revision>
+    <revision>1.1-SNAPSHOT</revision>
 
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -157,6 +176,10 @@
     <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
     <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
     <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
+    <!-- Added in #45: the profile soliscode-publish, which deploys to Maven Central by hand (maven-central.md) -->
+    <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
+    <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+    <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
     <maven-surefire-report-plugin.version>3.6.1</maven-surefire-report-plugin.version>
     <maven-project-info-reports-plugin.version>3.9.0</maven-project-info-reports-plugin.version>
@@ -407,6 +430,32 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-deploy-plugin</artifactId>
           <version>${maven-deploy-plugin.version}</version>
+        </plugin>
+        <!-- Added in #45: the plugins of the profile soliscode-publish, which names them without a version
+             (maven-central.md, section 3) -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-source-plugin</artifactId>
+          <version>${maven-source-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-gpg-plugin</artifactId>
+          <version>${maven-gpg-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.sonatype.central</groupId>
+          <artifactId>central-publishing-maven-plugin</artifactId>
+          <version>${central-publishing-maven-plugin.version}</version>
+          <!-- Added in #45: the publishing literals here as well as in the profile soliscode-publish, so that the
+               plugin's publish goal named on the command line without the profile still stops at the Portal's
+               validation: a literal wins over -DautoPublish=true. The profile's guard checks them in the profile. -->
+          <configuration>
+            <publishingServerId>central</publishingServerId>
+            <autoPublish>false</autoPublish>
+            <waitForPublishCompletion>false</waitForPublishCompletion>
+            <waitUntil>validated</waitUntil>
+          </configuration>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -674,14 +723,14 @@
                 </requireProperty>
                 <requireProperty>
                   <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).executionsAsMap(soliscode-javadoc).configuration</property>
-                  <regex><![CDATA[(?s)(?=.*<doclint>all</doclint>)(?=.*<failOnWarnings>true</failOnWarnings>)(?=.*<failOnError>true</failOnError>)(?=.*<skip>false</skip>)(?=.*<show>protected</show>)(?=.*<useStandardDocletOptions>true</useStandardDocletOptions>)(?=.*<nodeprecated>false</nodeprecated>)(?=.*<sourceFileExcludes>\s*<sourceFileExclude>\*\*/jmh_generated/\*\*</sourceFileExclude>\s*</sourceFileExcludes>)(?!.*<sourceFileExclude>(?!\*\*/jmh_generated/\*\*</sourceFileExclude>))(?!.*<(?:excludePackageNames|skippedModules|sourceFileIncludes|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable)[ >/])(?:(?!-Xmaxwarns|-Xmaxerrs|Xdoclint).)*<additionalOption>-Xmaxwarns</additionalOption>\s*<additionalOption>10000</additionalOption>\s*<additionalOption>-Xmaxerrs</additionalOption>\s*<additionalOption>10000</additionalOption>(?:(?!-Xmaxwarns|-Xmaxerrs|Xdoclint).)*]]></regex>
-                  <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc was changed by this project's configuration of maven-javadoc-plugin: soliscode-parent fixes doclint, failOnWarnings, failOnError, skip, show, useStandardDocletOptions, nodeprecated, sourceFileExcludes (JMH's jmh_generated classes only) and the -Xmaxwarns/-Xmaxerrs options there, and refuses excludePackageNames, skippedModules, sourceFileIncludes, any other sourceFileExcludes, subpackages, sourcepath, the doclet parameters, javadocExecutable, and any other -Xdoclint, -Xmaxwarns or -Xmaxerrs option. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                  <regex><![CDATA[(?s)(?=.*<doclint>all</doclint>)(?=.*<failOnWarnings>true</failOnWarnings>)(?=.*<failOnError>true</failOnError>)(?=.*<skip>false</skip>)(?=.*<show>protected</show>)(?=.*<useStandardDocletOptions>true</useStandardDocletOptions>)(?=.*<nodeprecated>false</nodeprecated>)(?=.*<outputDirectory>\Q${project.build.directory}/reports\E</outputDirectory>)(?=.*<sourceFileExcludes>\s*<sourceFileExclude>\*\*/jmh_generated/\*\*</sourceFileExclude>\s*</sourceFileExcludes>)(?!.*<sourceFileExclude>(?!\*\*/jmh_generated/\*\*</sourceFileExclude>))(?!.*<(?:excludePackageNames|skippedModules|sourceFileIncludes|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable)[ >/])(?:(?!-Xmaxwarns|-Xmaxerrs|Xdoclint).)*<additionalOption>-Xmaxwarns</additionalOption>\s*<additionalOption>10000</additionalOption>\s*<additionalOption>-Xmaxerrs</additionalOption>\s*<additionalOption>10000</additionalOption>(?:(?!-Xmaxwarns|-Xmaxerrs|Xdoclint).)*]]></regex>
+                  <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc was changed by this project's configuration of maven-javadoc-plugin: soliscode-parent fixes doclint, failOnWarnings, failOnError, skip, show, useStandardDocletOptions, nodeprecated, outputDirectory (since #45, the directory soliscode-publish packages as the Javadoc jar), sourceFileExcludes (JMH's jmh_generated classes only) and the -Xmaxwarns/-Xmaxerrs options there, and refuses excludePackageNames, skippedModules, sourceFileIncludes, any other sourceFileExcludes, subpackages, sourcepath, the doclet parameters, javadocExecutable, and any other -Xdoclint, -Xmaxwarns or -Xmaxerrs option. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                 </requireProperty>
                 <!-- Added in #10: Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
                 <requireProperty>
                   <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).executionsAsMap(soliscode-javadoc).configuration</property>
-                  <regex><![CDATA[(?s)(?!.*<(skip|show|legacyMode|doclint|failOnWarnings|failOnError|useStandardDocletOptions|nodeprecated|sourceFileExcludes|additionalOptions)[ >/].*<\1[ >/]).*]]></regex>
-                  <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc repeats a setting soliscode-parent fixes there: one of skip, show, legacyMode, doclint, failOnWarnings, failOnError, useStandardDocletOptions, nodeprecated, sourceFileExcludes, additionalOptions appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                  <regex><![CDATA[(?s)(?!.*<(skip|show|legacyMode|doclint|failOnWarnings|failOnError|useStandardDocletOptions|nodeprecated|outputDirectory|sourceFileExcludes|additionalOptions)[ >/].*<\1[ >/]).*]]></regex>
+                  <regexMessage><![CDATA[The Javadoc gate's execution soliscode-javadoc repeats a setting soliscode-parent fixes there: one of skip, show, legacyMode, doclint, failOnWarnings, failOnError, useStandardDocletOptions, nodeprecated, outputDirectory, sourceFileExcludes, additionalOptions appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                 </requireProperty>
                 <requireProperty>
                   <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-enforcer).phase</property>
@@ -872,6 +921,10 @@
                    turn the gate off or narrow it to public members -->
               <skip>false</skip>
               <show>protected</show>
+              <!-- Added in #45: literal, its default, so that a child's plugin-level outputDirectory cannot move the
+                   gate's output away from the directory the profile soliscode-publish packages as the Javadoc jar
+                   (maven-central.md, section 3) -->
+              <outputDirectory>${project.build.directory}/reports</outputDirectory>
               <!-- Added in #42: literal, so that -DlegacyMode or a property cannot drop module-info.java from what
                    the gate checks; the profile javadoc-classpath sets it true where there is no module-info.java -->
               <legacyMode>false</legacyMode>
@@ -2525,6 +2578,141 @@
                 </configuration>
               </execution>
             </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- Added in #45: the deploy to Maven Central, by hand, turned on only by name for a deploy:
+         mvn -B -P soliscode-publish deploy (here scripts/release/deploy.sh). It adds no gate and changes none: a deploy
+         runs verify first, every gate included. The sources jar, the Javadoc jar (the Javadoc gate's own output,
+         packaged after it), the signatures, and the upload, which stops at the Portal's validation; the maintainer
+         clicks Publish or Drop in the Portal (docs/design/reference/maven-central.md, section 3). The lighter
+         categories fail at install, before the upload at deploy. -->
+    <profile>
+      <id>soliscode-publish</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- The profile's guard (the user's decision on #45, 2026-12-19): a child's own autoPublish,
+                   waitForPublishCompletion or waitUntil, or a publish execution of its own, would let a deploy
+                   publish without the Portal's click. The plugin's lifecycle participant adds the one execution,
+                   injected-central-publishing, before validate, with the plugin-level configuration. -->
+              <execution>
+                <id>soliscode-guard-publish</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.sonatype.central:central-publishing-maven-plugin).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<autoPublish>false</autoPublish>)(?!.*<autoPublish>(?!false</autoPublish>))(?=.*<waitForPublishCompletion>false</waitForPublishCompletion>)(?!.*<waitForPublishCompletion>(?!false</waitForPublishCompletion>))(?=.*<waitUntil>validated</waitUntil>)(?!.*<waitUntil>(?!validated</waitUntil>))(?!.*<(autoPublish|waitForPublishCompletion|waitUntil)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The publishing plugin's settings were changed by this project's configuration of central-publishing-maven-plugin: soliscode-parent fixes autoPublish false, waitForPublishCompletion false and waitUntil validated, each once, so that a deploy stops at the Central Portal's validation and is published only by a click there. Remove this project's setting (docs/design/reference/maven-central.md in soliscode-parent, section 3).]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.sonatype.central:central-publishing-maven-plugin).executions</property>
+                      <regex><![CDATA[\[injected-central-publishing\]]]></regex>
+                      <regexMessage><![CDATA[The publishing plugin has an execution of this project's own: soliscode-parent leaves central-publishing-maven-plugin only the execution its lifecycle participant adds, injected-central-publishing, with the parent's settings. Remove this project's execution of the plugin (docs/design/reference/maven-central.md in soliscode-parent, section 3).]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.sonatype.central:central-publishing-maven-plugin).executionsAsMap(injected-central-publishing).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<autoPublish>false</autoPublish>)(?!.*<autoPublish>(?!false</autoPublish>))(?=.*<waitForPublishCompletion>false</waitForPublishCompletion>)(?!.*<waitForPublishCompletion>(?!false</waitForPublishCompletion>))(?=.*<waitUntil>validated</waitUntil>)(?!.*<waitUntil>(?!validated</waitUntil>))(?!.*<(autoPublish|waitForPublishCompletion|waitUntil)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The publishing plugin's execution injected-central-publishing was changed by this project's configuration: soliscode-parent fixes autoPublish false, waitForPublishCompletion false and waitUntil validated there, each once. Remove this project's execution of that id, or its setting (docs/design/reference/maven-central.md in soliscode-parent, section 3).]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- 1. The sources jar, the main sources and resources (soliscode-build-tools' resources, soliscode-architecture's
+               src/rules/java, its sourceDirectory); a pom module gets none -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-publish-sources</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- 2. The Javadoc jar: what the Javadoc gate (soliscode-javadoc, at verify) wrote, packaged at install, a phase
+               after it, so that no child's plugin order can package it first; at install it comes after default-install,
+               so it reaches the upload but not the local repository. A module without Java gets an empty one, which
+               Central accepts. -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-publish-javadoc</id>
+                <phase>install</phase>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+                <configuration>
+                  <classifier>javadoc</classifier>
+                  <classesDirectory>${project.build.directory}/reports/apidocs</classesDirectory>
+                  <skipIfEmpty>false</skipIfEmpty>
+                  <forceCreation>true</forceCreation>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- 3. The signatures, at install after the Javadoc jar, with the key the maintainer's Maven settings name as
+               the property env.GPG_KEY_ID; loopback, as soliscode-test 1.0.x signed -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-publish-sign</id>
+                <phase>install</phase>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+                <configuration>
+                  <keyname>${env.GPG_KEY_ID}</keyname>
+                  <gpgArguments>
+                    <arg>--pinentry-mode</arg>
+                    <arg>loopback</arg>
+                  </gpgArguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- 4. The upload: the plugin replaces maven-deploy-plugin at deploy, stages each module and, in the reactor's
+               last module, bundles and uploads them to the Portal and waits for its validation. Literals, so that a -D
+               of the same name (the plugin reads them as user properties) cannot change them; the guard above refuses
+               a child's own. waitForPublishCompletion true, deprecated, would make the deployment automatic. The name
+               uses project.version, not revision, which flatten resolves to the parent's version in the installed
+               parent. -->
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>false</autoPublish>
+              <waitForPublishCompletion>false</waitForPublishCompletion>
+              <waitUntil>validated</waitUntil>
+              <deploymentName>${project.groupId} ${project.version}</deploymentName>
+            </configuration>
           </plugin>
         </plugins>
       </build>

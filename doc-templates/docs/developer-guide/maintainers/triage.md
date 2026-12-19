@@ -4,7 +4,7 @@
 ## Goals
 
 - A first answer to a new issue within **{{ISSUE_RESPONSE_TIME}}**
-- A first review of a merge request within **{{MR_RESPONSE_TIME}}**
+- A first review of a pull request within **{{PR_RESPONSE_TIME}}**
 
 ## Issue lifecycle
 
@@ -45,7 +45,7 @@ The group's other labels belong to other projects. Don't put one on an issue her
 2. Look for a duplicate. Close the new issue with a link to the old one if there is one.
 3. Add `workflow::planned` and the labels that fit from the project file.
 4. A question: answer it in the issue, and close it when it is answered.
-5. A security problem filed in public: make the issue confidential at once, and follow [Security response](security.md).
+5. A security problem filed in public: ask the reporter to report it privately, delete the issue at once, and follow [Security response](security.md).
 
 ## See also
 

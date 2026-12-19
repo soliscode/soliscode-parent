@@ -21,7 +21,7 @@ No CI runs the tests. They run on your machine, and the record shows they passed
 | {{SUITE}} | `{{SUITE_COMMAND}}` | `{{SUITE_DIR}}` | {{SUITE_NEEDS}} | <!-- OPTIONAL -->
 | Benchmarks | `mvn -B test-compile exec:exec@soliscode-benchmark` | `src/test/java`, classes named `*Benchmark` | A quiet machine | <!-- OPTIONAL: delete if the library has no benchmarks -->
 
-Surefire runs the classes named `*Test`, and no others. Failsafe runs the classes named `*IT` after them, by their JUnit tag: untagged before every merge, `@Tag("release")` before a release, `@Tag("on-demand")` only when asked. Integration tests do not count for coverage. The [parent's categories](https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/design/reference/categories.md) say which run when.
+Surefire runs the classes named `*Test`, and no others. Failsafe runs the classes named `*IT` after them, by their JUnit tag: untagged before every merge, `@Tag("release")` before a release, `@Tag("on-demand")` only when asked. Integration tests do not count for coverage. The [parent's categories](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/design/reference/categories.md) say which run when.
 
 ## Running a subset
 
@@ -30,7 +30,7 @@ mvn -B -Dtest='{{TEST_CLASS}}' test                  # one class
 mvn -B -Dtest='{{TEST_CLASS}}#{{TEST_METHOD}}' test  # one method
 ```
 
-Stop at `test`. At `verify`, the coverage check would measure only the tests you ran. In a library with several modules, add `-pl <module>`, or `-Dsurefire.failIfNoSpecifiedTests=false`, since a module with no test of that name fails ([parent's guide, "One test"](https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/guide/04-everyday-work.md#one-test)).
+Stop at `test`. At `verify`, the coverage check would measure only the tests you ran. In a library with several modules, add `-pl <module>`, or `-Dsurefire.failIfNoSpecifiedTests=false`, since a module with no test of that name fails ([parent's guide, "One test"](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/04-everyday-work.md#one-test)).
 
 ## Coverage
 
@@ -50,7 +50,7 @@ mvn -B test-compile exec:exec@soliscode-benchmark
 mvn -B test-compile exec:exec@soliscode-benchmark -Djmh.args='-foe true -f 1 -wi 0 -i 1 -r 100ms {{BENCHMARK_CLASS}}'
 ```
 
-The second is a quick check of one benchmark. In a library with several modules, install the others first (`mvn -B -DskipTests install`), then add `-pl <module>`. The [parent's guide](https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/guide/04-everyday-work.md#benchmarks) shows how to write and run one.
+The second is a quick check of one benchmark. In a library with several modules, install the others first (`mvn -B -DskipTests install`), then add `-pl <module>`. The [parent's guide](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/04-everyday-work.md#benchmarks) shows how to write and run one.
 
 <!-- OPTIONAL: delete if no module has a .performance file -->
 ## The performance gate
@@ -62,7 +62,7 @@ mvn -B soliscode-performance:run                    # every module with .perform
 mvn -B -pl <module> -am soliscode-performance:run   # one module
 ```
 
-It waits for a quiet machine, so close what you can, and keep the machine on mains power and awake. Recording a baseline needs the maintainer's approval. The [parent's performance page](https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/guide/03-gates/performance.md#running-it) says how to run it, when, and what its outcomes mean.
+It waits for a quiet machine, so close what you can, and keep the machine on mains power and awake. Recording a baseline needs the maintainer's approval. The [parent's performance page](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/03-gates/performance.md#running-it) says how to run it, when, and what its outcomes mean.
 
 ## Debugging tests
 

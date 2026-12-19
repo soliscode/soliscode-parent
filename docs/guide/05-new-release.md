@@ -16,6 +16,8 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    </parent>
    ```
 
+   **From the next release:** the version is `1.1.0` or later, from Maven Central, and the move to 1.1.0 asks a few more changes ([Moving to 1.1.0](#moving-to-110-maven-central-and-github)).
+
    **Since 0.1.8:** if your library uses the [plugin](09-glossary.md#plugin) for Claude Code, move its pin in `.claude/settings.json` (and the path in `AGENTS.md`) to the same release in the same commit, and install it again ([Move the pin with your parent](10-claude-code.md#move-the-pin-with-your-parent)).
 
 3. Build from clean, so that every gate sees all of your code:
@@ -51,7 +53,7 @@ Moving from 0.1.12 to 0.1.13: a library adds the copyright header to every Java 
 
 Releases are listed newest first. Each entry has the version, its date, and a list of changes. Each change starts with a sentence in bold that says what you will see, followed by what to do about it. A change you must act on says so: a method to rename, a dependency to replace, a property to add.
 
-The entries are written for the parent's maintainers, and are dense. The tag in brackets at the end of each bold sentence, such as `(T-0002)`, names the task that made the change: issue #2 in [soliscode-parent's issues](https://gitlab.com/soliscode/soliscode-parent/-/issues), where you can read why. The example below explains the 0.1.2 entry in plain words.
+The entries are written for the parent's maintainers, and are dense. The tag in brackets at the end of each bold sentence, such as `(T-0002)`, names the task that made the change: issue #2 in [soliscode-parent's issues](https://github.com/soliscode/soliscode-parent/issues), where you can read why. The example below explains the 0.1.2 entry in plain words.
 
 `## Unreleased`, at the top, collects changes made since the last release. They reach you only with the next release.
 
@@ -106,7 +108,7 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 
 ## Your documentation templates
 
-**Since 0.1.14:** if your library's documentation comes from the parent's templates ([Everyday work](04-everyday-work.md#your-librarys-documentation)), ask Claude to update it after you move `<parent>`. The `soliscode:docs` skill carries over what changed in the templates between your old release and the new one, updates the links that name the old release, and, if you publish your Javadoc, the publishing script and pipeline file. A pipeline file you have changed is never replaced without asking you.
+**Since 0.1.14:** if your library's documentation comes from the parent's templates ([Everyday work](04-everyday-work.md#your-librarys-documentation)), ask Claude to update it after you move `<parent>`. The `soliscode:docs` skill carries over what changed in the templates between your old release and the new one, updates the links that name the old release, and, if you publish your Javadoc, the publishing script and its pipeline file (**from the next release:** the workflow file, `.github/workflows/pages.yml`). A pipeline or workflow file you have changed is never replaced without asking you.
 
 ## Moving from 0.1.18 to 0.1.19
 
@@ -119,7 +121,7 @@ The parent runs your integration tests, the classes named `*IT`, by their tag ([
 If you publish your Javadoc, your site keeps your newest three releases, and its job measures it before GitLab deploys it ([How many versions your site keeps](04-everyday-work.md#how-many-versions-your-site-keeps-and-its-size)).
 1. Ask Claude to update your documentation ([below](#your-documentation-templates)). It brings a new file the pipeline runs, `scripts/pages-site.sh`, with the new `.gitlab-ci.yml` and `scripts/publish-javadoc.sh`.
 2. Commit and push `.gitlab-ci.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the pipeline runs the script from there, and fails without it.
-3. After your first publish, on a members-only site, where the script cannot check it, open `latest/` and a page under it, such as `latest/allclasses-index.html`, in your browser, signed in. If the page does not open, see [what still works](04-everyday-work.md#how-many-versions-your-site-keeps-and-its-size).
+3. After your first publish, on a members-only site, where the script cannot check it, open `latest/` and a page under it, such as `latest/allclasses-index.html`, in your browser, signed in.
 
 The licence gate refuses a strong-copyleft licence (the GPL, the AGPL and 14 others, 20 in all) at `compile` or `runtime` scope ([Strong copyleft in what you ship](03-gates/licences.md#strong-copyleft-in-what-you-ship)). The SolisCode libraries ship none today.
 1. Run `mvn -B verify` on the new release. A failure on `(soliscode-license-shipped)` names the licence and the dependency.
@@ -134,15 +136,39 @@ The enforcer refuses a version older than a dependency needs, a version range, a
 2. Run `mvn -B verify` on the new release. A failure is `Rule 5` to `Rule 11` under `(soliscode-enforcer)`.
 3. Fix each as its section on [The enforcer](03-gates/enforcer.md) says.
 
-## A release, not 0.1-SNAPSHOT
+## Moving to 1.1.0: Maven Central and GitHub
 
-Use a release, such as `0.1.19`, in your `<parent>`.
+**From the next release:** the release after 0.1.19 is `1.1.0`, not 0.1.20. From it, each release is on [Maven Central](09-glossary.md#maven-central), and the SolisCode projects are on GitHub, `github.com/soliscode`, not GitLab. Make steps 1 to 4 in one commit, after you read 1.1.0's entry in [`RELEASES.md`](../../RELEASES.md):
+1. Set your `<parent>` version to `1.1.0`. Maven downloads it from Central, with the jars its gates read, the first time you build: you no longer install the parent yourself, and the 0.1.N releases in your local repository can stay or go.
 
-`0.1-SNAPSHOT` is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
+   ```xml
+   <parent>
+     <groupId>com.soliscode</groupId>
+     <artifactId>soliscode-parent</artifactId>
+     <version>1.1.0</version>
+     <relativePath/>
+   </parent>
+   ```
 
-A release never changes. It was built from the parent's `main` after a green full build, it has an entry in `RELEASES.md`, and every library on it builds with the same versions and gates.
+2. Set your own `<url>` and `<scm>` in the root POM ([Getting started](02-getting-started.md#7-your-own-url-and-scm)). The parent's are now its GitHub repository's, inherited with nothing added, so without your own your POM names soliscode-parent's repository.
+3. Move the plugin's pin to `soliscode-1.1.0`, from GitHub: the marketplace's name, its `url`, `https://github.com/soliscode/soliscode-parent.git`, its `ref`, `v1.1.0`, the enabled plugin and the path in `AGENTS.md`, and each person adds the marketplace from there ([Move the pin with your parent](10-claude-code.md#move-the-pin-with-your-parent)).
+4. In `.claude/soliscode-project.md`, replace `gitlab-project` and `gitlab-project-id` with `github-repo: soliscode/<your-library>`, and name the other projects' repositories, with no ID, under "Other projects".
+5. Tasks are GitHub issues, worked with `gh` (`soliscode:github-task`); install `gh` and log in (`gh auth login`).
+6. Point your clone's `origin` at GitHub: `git remote set-url origin git@github.com:soliscode/<your-library>.git`.
+7. If you publish your Javadoc, ask Claude to update your documentation ([above](#your-documentation-templates)): it replaces `.gitlab-ci.yml` with `.github/workflows/pages.yml`, and you turn Pages on once, with GitHub Actions as its source ([Publishing your Javadoc](04-everyday-work.md#publishing-your-javadoc)).
+8. Build from clean, `mvn -B clean verify`. The gates are as on 0.1.19; the [gate guard](09-glossary.md#gate-guard) also refuses an `outputDirectory` of your own in the Javadoc gate's execution, whose output the Javadoc jar for Central is made from.
 
-Use `0.1-SNAPSHOT` only for a short trial of a change to the parent that is not yet released, with the parent's maintainer, and move back to a release afterwards.
+Your library can now deploy itself to Central too, by hand, with the parent's profile `soliscode-publish` ([Deploying to Maven Central](04-everyday-work.md#deploying-to-maven-central)). Nothing makes it: a library that does not deploy changes nothing more.
+
+## A release, not a snapshot
+
+Use a release, such as `0.1.19` (**from the next release:** `1.1.0`), in your `<parent>`.
+
+`1.1-SNAPSHOT` (`0.1-SNAPSHOT` before 1.1.0) is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It is never on Maven Central. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
+
+A release never changes. It was built from the parent's `main` after a green full build, it has an entry in `RELEASES.md`, and every library on it builds with the same versions and gates. **From the next release:** once a release is on Maven Central it can never be changed or removed there either.
+
+Use the snapshot only for a short trial of a change to the parent that is not yet released, with the parent's maintainer, and move back to a release afterwards.
 
 ## See also
 

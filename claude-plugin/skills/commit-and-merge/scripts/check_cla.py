@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """The CLA check soliscode:commit-and-merge runs before a squash merge.
 
-Usage: python3 -I check_cla.py [--merge-request <M>] [--confirmed] <base> <branch>, from the repository's root.
+Usage: python3 -I check_cla.py [--pull-request <M>] [--confirmed] <base> <branch>, from the repository's root.
+(--merge-request <M>, its name before #45, when the project was on GitLab, is the same option.)
 
 Every email on a branch that is not the copyright holder's must have a row in CLA-SIGNATURES.md at the CLA's
 current version, and a row the branch adds must come in a commit holding the agreement statement. A commit's
@@ -230,8 +231,8 @@ def check(base, branch, merge_request, confirmed):
                   + "".join(f", co-author {name} <{email}>" for name, email in c["coauthors"]) for c in history]
         held = [f"commits {', '.join(shas)} are under the holder's email {email}: confirm they are yours"
                 for email, shas in named.items() if email in holders]
-        confirm[:0] = [f"the branch came from merge request !{merge_request}: compare with its author"
-                       f" (glab mr view {merge_request})", *listed, *held]
+        confirm[:0] = [f"the branch came from pull request #{merge_request}: compare with its author"
+                       f" (gh pr view {merge_request})", *listed, *held]
 
     if failures:
         return 1, failures
@@ -246,12 +247,12 @@ def main(argv):
     for arg in items:
         if arg == "--confirmed":
             confirmed = True
-        elif arg == "--merge-request":
-            merge_request = next(items, "").lstrip("!")
+        elif arg in ("--pull-request", "--merge-request"):  # the second, GitLab's name, before #45
+            merge_request = next(items, "").lstrip("!#")
         else:
             args.append(arg)
     if len(args) != 2 or merge_request == "":
-        print("usage: check_cla.py [--merge-request <M>] [--confirmed] <base> <branch>", file=sys.stderr)
+        print("usage: check_cla.py [--pull-request <M>] [--confirmed] <base> <branch>", file=sys.stderr)
         return 1
     code, lines = check(args[0], args[1], merge_request, confirmed)
     if code == 0:

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #45: two children, each with a publish execution of its own: one of its own id, and one that reuses the
+     id the plugin's lifecycle participant gives its own, injected-central-publishing, to publish by itself. The
+     profile's guard refuses both (docs/design/reference/maven-central.md, section 3). -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>guard-publish-execution-finding</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+
+  <modules>
+    <module>own-execution</module>
+    <module>reused-id</module>
+  </modules>
+</project>

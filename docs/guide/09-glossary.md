@@ -46,13 +46,17 @@ Checks the parent runs at `validate`, beside the gates, that fail the build when
 
 A version of a library or plugin that the parent sets, so your library names the dependency without a `<version>`. Every SolisCode library then builds with the same one. See [Everyday work](04-everyday-work.md).
 
+## Maven Central
+
+The public Maven repository, at `https://repo1.maven.org/maven2/`, from which Maven downloads dependencies and plugins by default. **From the next release:** from 1.1.0, each release of the parent is deployed there, with build-tools, the architecture rules and the performance gate's two jars, so a library gets them with no install. The parent's maintainer deploys each release by hand. See [Moving to a new release](05-new-release.md).
+
 ## Missed complexity
 
 Roughly how many more tests a method needs before every branch of every decision has run, as JaCoCo counts it. A method's complexity is 1 plus one for each decision it makes (an `if`, a loop, a `case`, `?:`, `&&`, `||`); a decision whose tests always went one way, or that they never reached, misses 1, and a method no test calls misses all of it. **Since 0.1.9:** the coverage check allows each method at most 3. See [Coverage](03-gates/coverage.md#each-methods-missed-complexity).
 
 ## Owner
 
-The person who owns the soliscode-parent project. The owner decides on the changes that reach every library (a new managed library, a gate or rule added, changed or removed, a new requirement on libraries) and on when a release is made, on the change's GitLab issue. See [Ground rules and asking for changes](07-ground-rules.md).
+The person who owns the soliscode-parent project. The owner decides on the changes that reach every library (a new managed library, a gate or rule added, changed or removed, a new requirement on libraries) and on when a release is made, on the change's GitHub issue. See [Ground rules and asking for changes](07-ground-rules.md).
 
 ## Parent
 
@@ -64,11 +68,11 @@ The Claude Code plugin `soliscode`: the skills, reviewers, hooks and shared rule
 
 ## Release
 
-A numbered version of the parent and build-tools, `0.1.N`, installed into your local Maven repository, recorded in `RELEASES.md` and tagged. A release never changes once made, so a library that names one always builds the same way. See [Moving to a new release](05-new-release.md).
+A numbered version of the parent and build-tools, `0.1.N`, installed into your local Maven repository, recorded in `RELEASES.md` and tagged. **From the next release:** releases are `1.1.N`, from 1.1.0, and each is also on [Maven Central](#maven-central). A release never changes once made, so a library that names one always builds the same way. See [Moving to a new release](05-new-release.md).
 
 ## Revision
 
-The `revision` property, which holds a project's version when its POM gives `<version>${revision}</version>`. The parent's is `0.1-SNAPSHOT`, and a library inherits it unless it sets its own. See [Getting started](02-getting-started.md).
+The `revision` property, which holds a project's version when its POM gives `<version>${revision}</version>`. The parent's is `1.1-SNAPSHOT` (`0.1-SNAPSHOT` on 0.1.19 and earlier), and a library inherits it unless it sets its own. See [Getting started](02-getting-started.md).
 
 ## Setup project
 
@@ -82,7 +86,7 @@ See [For maintainers of the parent](08-maintainers.md).
 
 ## Snapshot
 
-`0.1-SNAPSHOT`, the parent's version on its `main` branch. It is whatever was last installed from a working copy of the parent on your machine, so it can change under you; a library names a release instead. See [Moving to a new release](05-new-release.md).
+`1.1-SNAPSHOT` (`0.1-SNAPSHOT` before 1.1.0), the parent's version on its `main` branch. It is never on Maven Central. It is whatever was last installed from a working copy of the parent on your machine, so it can change under you; a library names a release instead. See [Moving to a new release](05-new-release.md).
 
 ## Verify
 

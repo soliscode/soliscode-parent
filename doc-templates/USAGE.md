@@ -2,7 +2,7 @@
 
 These are the templates for a SolisCode library's documentation: its README, its contributing page, its user guide and its developer guide. This file says how to use them. It is not copied into a library.
 
-What every SolisCode library shares is written in already: Java 25 and Maven on the SolisCode parent, the gates and the commands, GitLab issues and merge requests, the task workflow, the Apache-2.0 licence and the CLA, `RELEASES.md`, and the Javadoc published on GitLab Pages. A placeholder is left only for a library's own facts.
+What every SolisCode library shares is written in already: Java 25 and Maven on the SolisCode parent, the gates and the commands, GitHub issues and pull requests, the task workflow, the Apache-2.0 licence and the CLA, `RELEASES.md`, and the Javadoc published on GitHub Pages. A placeholder is left only for a library's own facts.
 
 ## Applying them
 
@@ -48,14 +48,14 @@ These appear on many pages, and have the same value on each:
 |---|---|---|
 | `{{PROJECT_NAME}}` | The library's name, as people write it | `SolisCode Test` |
 | `{{ARTIFACT_ID}}` | The Maven artifact ID, under the group `com.soliscode`. Also the directory a clone goes into. For a library with several modules, the module a user adds first | `soliscode-test` |
-| `{{GITLAB_PROJECT}}` | The GitLab project's path, the project file's `gitlab-project` | `soliscode/soliscode-test` |
-| `{{PAGES_URL}}` | The Pages site's address, with no slash at the end. With the unique domain off, `https://soliscode.gitlab.io/<project>` | `https://soliscode.gitlab.io/soliscode-test` |
+| `{{GITHUB_REPO}}` | The GitHub repository, `owner/name`, the project file's `github-repo` | `soliscode/soliscode-test` |
+| `{{PAGES_URL}}` | The Pages site's address, with no slash at the end: `https://soliscode.github.io/<project>` | `https://soliscode.github.io/soliscode-test` |
 | `{{VERSION}}` | The newest release, without the `v` | `0.1.6` |
-| `{{PARENT_VERSION}}` | The SolisCode parent's release in the library's `<parent>`, without the `v`. Every link to the parent's guide names it, so the links match the gates the library builds with | `0.1.13` |
+| `{{PARENT_VERSION}}` | The SolisCode parent's release in the library's `<parent>`, without the `v`. Every link to the parent's guide names it, so the links match the gates the library builds with | `1.1.0` |
 
 `{{VERSION}}` changes at each release, and `{{PARENT_VERSION}}` each time `<parent>` moves. Update the pages then.
 
-**A library that does not publish its Javadoc** has no `{{PAGES_URL}}`, no `scripts/publish-javadoc.sh` and no pipeline. After the marker check finds nothing, none of these may be left:
+**A library that does not publish its Javadoc** has no `{{PAGES_URL}}`, no `scripts/publish-javadoc.sh` and no `.github/workflows/pages.yml`. After the marker check finds nothing, none of these may be left:
 - `README.md`: the API reference badge and the API reference row;
 - `docs/README.md`: the API reference row, and the sentence on the published versions (marked `OPTIONAL`), replaced by where `mvn -B site` writes the Javadoc (`target/site/en/apidocs/`);
 - `docs/user-guide/reference/api.md`: links into a site; say the reference is built with `mvn -B site`, into `target/site/en/apidocs/`, and name the packages without links;
@@ -103,7 +103,7 @@ Each of these belongs to the page it is on. Its name says what goes there. A nam
 | `docs/developer-guide/contributing/documentation.md` | None |
 | `docs/developer-guide/maintainers/release-process.md` | None |
 | `docs/developer-guide/maintainers/ci-cd.md` | None |
-| `docs/developer-guide/maintainers/triage.md` | `ISSUE_RESPONSE_TIME`, `LABEL`, `LABEL_MEANING`, `MR_RESPONSE_TIME` |
+| `docs/developer-guide/maintainers/triage.md` | `ISSUE_RESPONSE_TIME`, `LABEL`, `LABEL_MEANING`, `PR_RESPONSE_TIME` |
 | `docs/developer-guide/maintainers/security.md` | `ACK_TIME`, `ASSESS_TIME`, `FIX_TIME`, `SECURITY_TEAM` |
 | `docs/developer-guide/troubleshooting.md` | `CAUSE`, `FIX`, `SYMPTOM` |
 
@@ -117,7 +117,7 @@ The pages link to files a SolisCode library has, which are not in the templates:
 2. **Each fact in one place.** Elsewhere, link to it. A gate is described in the parent's guide, so the pages link there, at the parent's tag, and don't describe it again.
 3. **Diátaxis in the user guide.** Keep tutorials, how-to guides, reference and explanation on separate pages. Don't mix teaching with reference tables.
 4. **The API reference is the Javadoc, generated from the code.** Never edit it by hand; improve the comments instead ([Documentation standards](docs/developer-guide/contributing/documentation.md)).
-5. **Diagrams are Mermaid**, in fenced `mermaid` blocks, so that GitLab draws them and a diff shows their changes. No semicolons in a diagram.
+5. **Diagrams are Mermaid**, in fenced `mermaid` blocks, so that GitHub draws them and a diff shows their changes. No semicolons in a diagram.
 6. **Every page ends with "See also"**, so that the pages can be read without a site generator.
 7. **Plain, short sentences**, in the second person. No project shorthand that a newcomer would not know.
 

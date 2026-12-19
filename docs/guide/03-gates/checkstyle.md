@@ -168,7 +168,7 @@ The fix is to make the method simpler or shorter:
 - **A run of `if`s that don't depend on each other** (`NPathComplexity`): move some of them into a method of their own. NPath multiplies the statements of one method, so nine `if`s in a row are 512 in one method, but 16 and 32 split across two. Returning early instead of nesting does not help: each `if` still counts.
 - **A long method or test**: split it into steps with names of their own. A test with many cases becomes several tests, or a `@ParameterizedTest`.
 
-Nothing suppresses these rules for one method or one file. If a limit is wrong for every library, ask for a change in [soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues).
+Nothing suppresses these rules for one method or one file. If a limit is wrong for every library, ask for a change in [soliscode-parent](https://github.com/soliscode/soliscode-parent/issues).
 
 ## The copyright header
 
@@ -251,7 +251,7 @@ In a library with several modules, use `mvn -B compile` ([Troubleshooting](../06
 
 The parent fixes Checkstyle's switches in its own configuration, so its `skip`, `skipExec`, `failOnViolation` and `maxAllowedViolations` switches, given as `-Dcheckstyle.skip=true` or as a property in your POM, change nothing: the `checkstyle-finding` project sets all four and still fails. Settings that would narrow the check, such as an `excludes` pattern or a suppressions file of your own, are on the list of what never to do, and the build refuses them (below). On 0.1.3 and earlier they narrowed the gate for your library alone.
 
-**Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard) fails the build on those settings, wherever your POM sets them, and on a Checkstyle version or engine version of your library's own, or a rules file in the gate's execution ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The gate's execution is now called `soliscode-checkstyle` (`validate` on 0.1.3 and earlier). A Checkstyle execution of your own, with its own id and rules file, runs beside the gate. A rule that is wrong for every library is a change to the rule file, asked for in [soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues) ([Ground rules](../07-ground-rules.md)).
+**Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard) fails the build on those settings, wherever your POM sets them, and on a Checkstyle version or engine version of your library's own, or a rules file in the gate's execution ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The gate's execution is now called `soliscode-checkstyle` (`validate` on 0.1.3 and earlier). A Checkstyle execution of your own, with its own id and rules file, runs beside the gate. A rule that is wrong for every library is a change to the rule file, asked for in [soliscode-parent](https://github.com/soliscode/soliscode-parent/issues) ([Ground rules](../07-ground-rules.md)).
 
 ## See also
 

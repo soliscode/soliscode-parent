@@ -73,6 +73,12 @@ ZERO_FORKS = re.compile(r"0(?:\.0+)?C?")
 BASELINE_GOAL = re.compile(
     r"(?:soliscode-performance|com\.soliscode:soliscode-performance-maven-plugin(?::[^:@\s]+)?):baseline(?:@\S*)?")
 BASELINE_GOAL_REASON = "the baseline goal records, updates, accepts or removes a performance baseline"
+# Added in #45 (the user's decision of 2026-12-19): an upload to the Maven Central Portal, by deploy.sh or by a Maven
+# build that turns on the profile soliscode-publish and runs deploy (or the publish goal itself). It stops at the
+# Portal's validation, but it is outward-facing, and a release on Central can never be changed or deleted.
+DEPLOY_SCRIPT = re.compile(r"(?:^|/)deploy\.sh$")
+PUBLISH_GOAL = re.compile(r"(?:central-publishing|org\.sonatype\.central:central-publishing-maven-plugin(?::[^:]+)?):publish(?:@.*)?")
+DEPLOY_REASON = "it uploads a release to the Maven Central Portal (deploy.sh, or -P soliscode-publish with deploy)"
 # A baseline's directory, in any case: macOS's default file system ignores case.
 BASELINES = re.compile(r"(?:^|[/*])src/performance/baselines(?:/|$|\*)", re.IGNORECASE)
 BASELINE_FILE = re.compile(r"(?:^|/)src/performance/baselines/", re.IGNORECASE)
@@ -247,9 +253,16 @@ def reasons(command: str) -> list[str]:
                 found.append(f"{name} sets a property, which the JVM passes to Maven")
             if eq and name == "MAVEN_ARGS":
                 found.append("MAVEN_ARGS adds to every Maven build")
+        name, args = program(ws)
+        if name == "deploy.sh" or (name in SHELLS and any(DEPLOY_SCRIPT.search(a) for a in args)):
+            # Any word after the shell, not the first alone: bash -x, sh -e and bash -o pipefail come before it
+            found.append(DEPLOY_REASON)
         if not any(RUNS_BUILD.search(w) for w in ws):
             continue
         goals = set(ws)
+        if any(PUBLISH_GOAL.fullmatch(w) for w in ws) or ("deploy" in goals and any(
+                p.lstrip("+?") == "soliscode-publish" for p in profiles(ws))):
+            found.append(DEPLOY_REASON)
         for name, value in properties(ws):
             if name in ALWAYS:
                 found.append(ALWAYS[name])

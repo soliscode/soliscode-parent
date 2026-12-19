@@ -132,7 +132,7 @@ A dependency with no licence gets the name `Unknown license`, which is not on th
 
 ## Asking for an exception
 
-Open an issue in [soliscode-parent](https://gitlab.com/soliscode/soliscode-parent/-/issues), with what [Ground rules](../07-ground-rules.md#a-licence-exception) lists; the exception covers that exact version, and reaches your library in the parent's next release.
+Open an issue in [soliscode-parent](https://github.com/soliscode/soliscode-parent/issues), with what [Ground rules](../07-ground-rules.md#a-licence-exception) lists; the exception covers that exact version, and reaches your library in the parent's next release.
 
 Never add an exception in your own library: not a `src/license/THIRD-PARTY.properties`, not a licence list, merge file or filter of your own. The parent ignores most of them (the `license-finding` and `license-missing-finding` projects write them and still fail), and those it cannot ignore are on the list of what never to do ([Ground rules](../07-ground-rules.md)).
 

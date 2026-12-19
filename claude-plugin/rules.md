@@ -1,22 +1,22 @@
 # The shared rules of the SolisCode projects
 
-These rules hold in every SolisCode project that uses the soliscode plugin. The project's `CLAUDE.md` holds what is its own (its modules, its build, its gates, its approval list) and its `.claude/soliscode-project.md` holds its values (its GitLab project and labels, what to read before a change, what a review looks for). Where a project's `CLAUDE.md` departs from a rule here, `CLAUDE.md` wins; it names the rule it departs from.
+These rules hold in every SolisCode project that uses the soliscode plugin. The project's `CLAUDE.md` holds what is its own (its modules, its build, its gates, its approval list) and its `.claude/soliscode-project.md` holds its values (its GitHub repository and labels, what to read before a change, what a review looks for). Where a project's `CLAUDE.md` departs from a rule here, `CLAUDE.md` wins; it names the rule it departs from.
 
-## Tasks (GitLab issues)
+## Tasks (GitHub issues)
 
-Tasks are issues in the project's GitLab project (the project file's `gitlab-project`). GitLab is reached with `glab` only, not an MCP server, and a task lands on `main` as one squash commit.
+Tasks are issues in the project's GitHub repository (the project file's `github-repo`). GitHub is reached with `gh` only, not an MCP server, and a task lands on `main` as one squash commit.
 - **Numbering.** Issue #N is task `T-N`, padded to four digits (#7 is T-0007). Call tasks by issue number (#7) when talking to the user; the T-tag goes in titles, branch names and commit messages.
-- **Status.** Status is a `workflow::planned`, `workflow::in-progress` or `workflow::blocked` label on an open issue; done is closed. The `soliscode:gitlab-task` skill has the procedure and the labels.
+- **Status.** Status is a `workflow::planned`, `workflow::in-progress` or `workflow::blocked` label on an open issue; done is closed. The `soliscode:github-task` skill has the procedure and the labels.
 
 The rules:
 - **Commit only when the user asks.** "Proceed with #N" means the `soliscode:proceed` skill: do the task and stop before committing. "Commit and merge" means the `soliscode:commit-and-merge` skill.
-- **One branch per task**, `T-####-<kebab-slug>` off `main`, made before the first edit, design-only tasks included, never reused. Its child tasks (GitLab Tasks under its issue) are done on it too.
+- **One branch per task**, `T-####-<kebab-slug>` off `main`, made before the first edit, design-only tasks included, never reused. Its child tasks (sub-issues of its issue) are done on it too.
 - **What is pushed:** `main` (`git push origin main`), and what the project's own `release` skill says a release pushes. No other branch or tag.
 - **Ship the whole acceptance list.** Don't split a filed task, defer listed work to a follow-up, call it out of scope, or close with a box unticked. If it looks too large for one session, say so before starting, say what makes it large, and ask. Don't quote effort estimates. A regression the work exposes is fixed in the task.
 - **The task's title and opening paragraph say what it is.** If a later section seems to say otherwise, ask.
 - **A blocked task** (`workflow::blocked`) is not started without the user's word. Say what blocks it.
 - **Decisions that are the user's go to the user**, with a recommended option first. The project file's "Decisions that are the user's" lists the project's own examples.
-- **GitLab work items are the only work tracker.** A task is an issue. A step of a task worth tracking on its own (a review round, a decision, a measurement to redo) is a child task under it, never a list in a document. Work on a task may file child tasks under it for its own steps without asking; a new task waits for the user's ask, and so does anything in another project.
+- **GitHub issues are the only work tracker.** A task is an issue. A step of a task worth tracking on its own (a review round, a decision, a measurement to redo) is a child task under it, never a list in a document. Work on a task may file child tasks under it for its own steps without asking; a new task waits for the user's ask, and so does anything in another project.
 
 ## Reviews
 
@@ -36,7 +36,7 @@ Since soliscode-parent #43, a build has three categories, each run through `mvn 
 
 A lighter category is never offered as a merge's or a release's evidence. Integration tests are classes named `*IT`; a JUnit tag says when one runs (untagged, `@Tag("release")`, `@Tag("on-demand")`).
 
-**The timing report.** Where the project's merge or release verify writes a timestamp on each line of its log (the two lines in `.mvn/maven.config` that soliscode-parent's `build-and-test.md`, "What a child adds", names), run `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/maven_timings.py" report <that run's own log> --category <pre-merge or pre-release>` after it, show the report, and post it to the task's issue (`glab issue note N`). Where the log has no timestamps yet, say so in the report to the user, and post nothing.
+**The timing report.** Where the project's merge or release verify writes a timestamp on each line of its log (the two lines in `.mvn/maven.config` that soliscode-parent's `build-and-test.md`, "What a child adds", names), run `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/maven_timings.py" report <that run's own log> --category <pre-merge or pre-release>` after it, show the report, and post it to the task's issue (`gh issue comment N`). Where the log has no timestamps yet, say so in the report to the user, and post nothing.
 
 ## Performance tests
 

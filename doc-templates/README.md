@@ -1,8 +1,7 @@
 # {{PROJECT_NAME}}
 
 <!-- GUIDANCE: Two badges only, on one line: the licence and the API reference. They are static shields.io
-     images, since no pipeline builds the library. If the project is private, its Pages site is for members
-     only, and the API reference link works only for them. -->
+     images, since no workflow builds the library. -->
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE.txt)
 [![API reference: Javadoc](https://img.shields.io/badge/API%20reference-Javadoc-informational)]({{PAGES_URL}}/latest/)
 
@@ -29,7 +28,7 @@
 
 **You need:** Java 25 and Maven 3.9 or later, on macOS or Linux.
 
-Before 1.0.0, no SolisCode release is deployed to a remote repository. You build it from its tag and install it into your local Maven repository, after the SolisCode parent it builds on. The [Installation guide](docs/user-guide/getting-started/installation.md) gives the steps. Then add it to your POM:
+Before 1.0.0, no release of {{PROJECT_NAME}} is deployed to a remote repository. You build it from its tag and install it into your local Maven repository. The SolisCode parent it builds on is on Maven Central, and Maven downloads it. The [Installation guide](docs/user-guide/getting-started/installation.md) gives the steps. Then add it to your POM:
 
 ```xml
 <dependency>
@@ -71,8 +70,8 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md). Every outside contribution needs 
 
 ## Getting help
 
-- **Questions, bug reports and feature requests:** [open an issue](https://gitlab.com/{{GITLAB_PROJECT}}/-/issues). There is no forum or chat.
-- **Security problems:** don't describe them in a public issue. Open a [confidential issue](docs/developer-guide/maintainers/security.md) instead.
+- **Questions, bug reports and feature requests:** [open an issue](https://github.com/{{GITHUB_REPO}}/issues). There is no forum or chat.
+- **Security problems:** don't describe them in a public issue. Report them privately, as [Security response](docs/developer-guide/maintainers/security.md) says.
 
 ## Licence
 

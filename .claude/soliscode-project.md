@@ -1,6 +1,5 @@
 ---
-gitlab-project: soliscode/soliscode-parent
-gitlab-project-id: 72688995
+github-repo: soliscode/soliscode-parent
 ---
 # soliscode-parent: the project file for the soliscode plugin
 
@@ -13,14 +12,14 @@ soliscode-parent, the parent POM (`com.soliscode:soliscode-parent`), the build-t
 ## Labels
 
 - `area::build` for the parent POM, the build-tools jar, the gates and the scripts; `area::ai-dev` for the agent instructions, the plugin, the skills and the reviewers. These are the project's own.
-- `fix` (a bug) and `quality` are group labels this project may use.
-- The label picker shows every group label (`component:*`, `feature::F-###` and others), which belong to other projects and mean something else there. Never put one on an issue here unless it is listed above, and never delete or rename a group label: that changes it for every project in the group.
+- `fix` (a bug) and `quality`.
+- The status labels `workflow::planned`, `workflow::in-progress` and `workflow::blocked`. GitHub has no group labels: each of these is this repository's own copy. Never put another label on an issue here unless it is listed above.
 
 New tasks are filed with `workflow::planned,area::build` unless they are about the agent setup (`area::ai-dev`).
 
 ## Other projects
 
-soliscode-test is `soliscode/soliscode-test` (`72689075`), soliscode-common `soliscode/soliscode-common` (`88563715`), soliscode-quant `soliscode/soliscode-quant` (`88456548`). A blocker there is written fully qualified (`**Blocked by:** soliscode/soliscode-quant#M`) and linked with that project's ID as `target_project_id`.
+soliscode-test is `soliscode/soliscode-test`, soliscode-common `soliscode/soliscode-common`, soliscode-quant `soliscode/soliscode-quant`, each a GitHub repository. A blocker there is written fully qualified (`**Blocked by:** soliscode/soliscode-quant#M`) and its dependency added with that issue's `id`, read from its repository (`soliscode:github-task`, "Filing a task").
 
 ## Decisions that are the user's
 
@@ -53,4 +52,4 @@ Read `docs/design/system/constitution.md` and `architecture.md` before changing 
 - **The list of what a child must add**, which must match what the child projects add, and what a child adds to use the plugin (`claude-plugin.md`).
 - **The user guide** (`docs/guide/`), which is for people: a page a newcomer could not follow, a claim the POMs contradict, a command or output sample that is not what a build does, a broken link; and a change to what a child sees that leaves the guide page for it stale. The `guide` skill holds its rules, and the `guide-reviewer` agent reviews its pages.
 
-**Commands a reviewer may run** (read-only): `git diff`, `git log`, `grep`, `glab issue view`, `scripts/test-plugin.sh`. To see what a child inherits, read the effective POM of a child project after a build: `soliscode-parent-it/target/it/<project>/` holds the cloned projects and their `build.log`s; `mvn help:effective-pom` in one of them (with `-Dmaven.repo.local=soliscode-parent-it/target/it-repo`) is read-only, and allowed only if no other build is running (`pgrep -f maven` shows none). Never `mvn install`.
+**Commands a reviewer may run** (read-only): `git diff`, `git log`, `grep`, `gh issue view`, `scripts/test-plugin.sh`. To see what a child inherits, read the effective POM of a child project after a build: `soliscode-parent-it/target/it/<project>/` holds the cloned projects and their `build.log`s; `mvn help:effective-pom` in one of them (with `-Dmaven.repo.local=soliscode-parent-it/target/it-repo`) is read-only, and allowed only if no other build is running (`pgrep -f maven` shows none). Never `mvn install`.

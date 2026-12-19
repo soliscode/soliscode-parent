@@ -42,9 +42,9 @@ Verify every finding against the code or the documents before acting: a reviewer
 
 **A documentation-only follow-up gets no round of its own**: a wording fix, a comment, or a stale paragraph the reviewer named goes into the next round. If nothing else changed, there is no next round.
 
-Post each round, findings and resolutions, to the task's issue (`glab issue note N`).
+Post each round, findings and resolutions, to the task's issue (`gh issue comment N`).
 
-A finding outside the task is filed as a task of its own (`soliscode:gitlab-task`) and linked, on the user's ask, or where the task's acceptance list asks for it.
+A finding outside the task is filed as a task of its own (`soliscode:github-task`) and linked, on the user's ask, or where the task's acceptance list asks for it.
 
 ## Stage 2: Codex, once, on the approved version
 

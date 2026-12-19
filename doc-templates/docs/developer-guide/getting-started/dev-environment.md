@@ -16,12 +16,12 @@
 
 ## Local setup
 
-1. Install the SolisCode parent at {{PARENT_VERSION}} into your local Maven repository, as its guide says in [Installing a release on another machine](https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/guide/08-maintainers.md#installing-a-release-on-another-machine). The parent's version is the `<parent>` in `pom.xml`.
+1. Nothing to do for the SolisCode parent: since 1.1.0 it is on Maven Central, and the first build downloads the version `pom.xml`'s `<parent>` names, {{PARENT_VERSION}}, into your local Maven repository.
 2. Install each SolisCode library {{PROJECT_NAME}} depends on, as the [user guide's installation page](../../user-guide/getting-started/installation.md#install) says.
 3. Clone this repository, and install its git hooks:
 
    ```sh
-   git clone git@gitlab.com:{{GITLAB_PROJECT}}.git
+   git clone git@github.com:{{GITHUB_REPO}}.git
    cd {{ARTIFACT_ID}}
    scripts/install-git-hooks.sh
    ```

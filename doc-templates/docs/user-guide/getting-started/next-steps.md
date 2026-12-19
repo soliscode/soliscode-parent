@@ -23,7 +23,7 @@ Now that you have finished [First steps](first-steps.md), here is where to go ne
 
 ## Get involved
 
-- Ask a question or report a problem: [open an issue](https://gitlab.com/{{GITLAB_PROJECT}}/-/issues)
+- Ask a question or report a problem: [open an issue](https://github.com/{{GITHUB_REPO}}/issues)
 - Contribute: [Developer guide](../../developer-guide/README.md)
 
 ## See also

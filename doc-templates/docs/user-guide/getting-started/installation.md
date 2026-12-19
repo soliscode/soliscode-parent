@@ -14,11 +14,11 @@
 
 ## Install
 
-Before 1.0.0, no SolisCode release is deployed to a remote repository. You build each one from its tag and install it into your local Maven repository, `~/.m2/repository`. Do it in this order, since each build needs the ones before it.
+Before 1.0.0, no release of {{PROJECT_NAME}} is deployed to a remote repository. You build it from its tag and install it into your local Maven repository, `~/.m2/repository`, with the SolisCode libraries it depends on. Do it in this order, since each build needs the ones before it.
 
 ### 1. The SolisCode parent
 
-{{PROJECT_NAME}} {{VERSION}} builds on the SolisCode parent {{PARENT_VERSION}}. Install the parent as its guide says, in [Installing a release on another machine](https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/guide/08-maintainers.md#installing-a-release-on-another-machine).
+{{PROJECT_NAME}} {{VERSION}} builds on the SolisCode parent {{PARENT_VERSION}}. There is nothing to install: since 1.1.0 the parent is on Maven Central, and Maven downloads it, with the jars its gates use, the first time a build needs it.
 
 <!-- OPTIONAL: delete this step if the library depends on no other SolisCode library. -->
 ### 2. The SolisCode libraries it depends on
@@ -27,12 +27,12 @@ Before 1.0.0, no SolisCode release is deployed to a remote repository. You build
 
 | Library | Version | Repository |
 |---|---|---|
-| `com.soliscode:{{SOLISCODE_DEPENDENCY}}` | {{SOLISCODE_DEPENDENCY_VERSION}} | `https://gitlab.com/{{SOLISCODE_DEPENDENCY_PROJECT}}` |
+| `com.soliscode:{{SOLISCODE_DEPENDENCY}}` | {{SOLISCODE_DEPENDENCY_VERSION}} | `https://github.com/{{SOLISCODE_DEPENDENCY_PROJECT}}` |
 
 ### 3. {{PROJECT_NAME}}
 
 ```sh
-git clone https://gitlab.com/{{GITLAB_PROJECT}}.git {{ARTIFACT_ID}}
+git clone https://github.com/{{GITHUB_REPO}}.git {{ARTIFACT_ID}}
 cd {{ARTIFACT_ID}}
 git checkout v{{VERSION}}
 mvn -B -Drevision={{VERSION}} install
@@ -40,7 +40,7 @@ mvn -B -Drevision={{VERSION}} install
 
 The POM at a tag says `0.1-SNAPSHOT`. `-Drevision={{VERSION}}` gives the build the release's own version, so that it installs `{{VERSION}}`. The build runs every test and gate first, and takes a few minutes.
 
-If the project is private, you need to be a member of it. Clone it over SSH instead, with your GitLab key: `git clone git@gitlab.com:{{GITLAB_PROJECT}}.git {{ARTIFACT_ID}}`.
+To clone it over SSH instead, with your GitHub key: `git clone git@github.com:{{GITHUB_REPO}}.git {{ARTIFACT_ID}}`.
 
 ### 4. Add it to your POM
 

@@ -52,7 +52,7 @@ So `LICENSE.txt` keeps the Apache 2.0 text unchanged and gains a short section a
 - it says that the `soliscode-build-tools` jar bundles `soliscode/javadoc/stylesheet.css`, copyright Oracle, under the UPL;
 - it says that the UPL's text is in `licenses/UPL-1.0.txt` in this repository, and in `META-INF/licenses/UPL-1.0.txt` in that jar.
 
-The section is kept short, since GitLab names a project's licence by matching its `LICENSE` file against known texts. Whether GitLab still shows Apache-2.0 is looked at once it is built.
+The section is kept short, since the host names a project's licence by matching its licence file against known texts (GitLab until #45, GitHub since). Whether it still shows Apache-2.0 is looked at once it is built.
 
 The stylesheet keeps its own header, which is left unchanged.
 
@@ -183,40 +183,40 @@ A changed text is a new version (`1.1`, `2.0`). A contributor signs the new vers
 
 ## Signing
 
-Built (#32), by the user's decision of 2026-11-21. GitLab has no CLA service like GitHub's CLA Assistant, and this repository has no CI that could check one (its one pipeline, since #34, only publishes the Javadoc). So a signature is a committed row, checked when the branch is merged.
+Built (#32), by the user's decision of 2026-11-21. GitLab has no CLA service like GitHub's CLA Assistant, and this repository has no CI that could check one (its one pipeline, since #34, only publishes the Javadoc). So a signature is a committed row, checked when the branch is merged. Since #45 the repository is on GitHub, and a signature stays a committed row, checked the same way ([github.md](github.md), section 1).
 
 **`CLA-SIGNATURES.md`**, at the root, holds two tables:
 - **Copyright holder**: the copyright holder's commit emails. The holder signs nothing.
 - **Signatures**: one row per contributor, with:
   - their name;
   - the email they commit with;
-  - their GitLab username;
+  - their GitHub username;
   - the CLA version;
   - the date;
-  - the merge request they signed in.
+  - the pull request they signed in.
 
 **How a contributor signs.**
-- They add their row in their first merge request, in a commit of its own whose message says `I have read and agree to the SolisCode Individual CLA, version 1.0.`
-- That commit, made from their GitLab account, is the signature.
-- `CONTRIBUTING.md` says how. The merge request template, `.gitlab/merge_request_templates/Default.md`, has a checkbox for it and links to the CLA.
+- They add their row in their first pull request, in a commit of its own whose message says `I have read and agree to the SolisCode Individual CLA, version 1.0.`
+- That commit, made from their GitHub account, is the signature.
+- `CONTRIBUTING.md` says how. The pull request template, `.github/pull_request_template.md` (`.gitlab/merge_request_templates/Default.md` until #45), has a checkbox for it and links to the CLA.
 - A contributor who cannot commit a signature (an employer's rule, say) signs `CLA.md` and sends it by email. The maintainer adds their row, marked `by email`, in a commit on the branch.
 
 **How the evidence survives the squash.** `soliscode:commit-and-merge` squashes a branch into one commit, made by the maintainer, so the signing commit itself does not reach `main`. Three things keep the record:
-- The row names the merge request (`!N`), where the discussion stays. GitLab removes a closed merge request's head ref (`refs/merge-requests/N/head`) after 14 days, so the signing commit itself is not relied on after the merge.
+- The row names the pull request (`#N`), where the discussion stays. The signing commit itself is not relied on after the merge: it is on the contributor's fork and the pull request's ref, neither of which this repository's history keeps. (On GitLab, before #45, a closed merge request's head ref was removed after 14 days.)
 - The squash commit carries a `Co-Authored-By: <name> <email>` trailer for each contributor whose commits it holds. This credits them in `main`'s history, so that it does not read as the maintainer's work alone.
 - The squash commit also carries the evidence itself, on `main`, for each contributor:
   - a line `CLA: <name> <email> signed version <N> in !<M>, commit <hash>, <author> <author's email>, <date>`, for the commit that added their row, by email for a row marked `by email`;
   - below it, the signing commit's message, quoted whole, with its agreement statement.
 
-  So the record survives the merge request's refs and the task branch alike. The maintainer's local task branch, which `soliscode:commit-and-merge` never deletes, keeps the commit too. The check prints these lines, and the trailers above ("The check", below).
+  So the record survives the pull request's refs and the task branch alike. The maintainer's local task branch, which `soliscode:commit-and-merge` never deletes, keeps the commit too. The check prints these lines, and the trailers above ("The check", below).
 
-**An outside merge request.** A contributor's merge request enters `soliscode:commit-and-merge` as follows:
-- The maintainer fetches it as a local task branch: `git fetch origin merge-requests/<M>/head:T-####-<slug>`.
+**An outside pull request.** A contributor's pull request enters `soliscode:commit-and-merge` as follows:
+- The maintainer fetches it as a local task branch: `git fetch origin pull/<M>/head:T-####-<slug>`.
 - They work it as any task (review, gates), and merge it with the skill.
-- The squash commit is not the merge request's own commit, so GitLab does not mark the merge request merged. The skill closes it with a note naming the squash commit: `glab mr close <M>`, after `glab mr note`.
-- `CONTRIBUTING.md`'s section for maintainers says so. `soliscode:commit-and-merge` does it in its step 4, when the branch came from a merge request.
+- The squash commit is not the pull request's own commit, so GitHub does not mark the pull request merged. The skill closes it with a comment naming the squash commit: `gh pr close <M> --comment <text>`.
+- `CONTRIBUTING.md`'s section for maintainers says so. `soliscode:commit-and-merge` does it in its step 4, when the branch came from a pull request.
 
-**Known gap.** A commit's email can be set to anything, so the check proves only that an email is listed. The maintainer checks by hand that the merge request comes from the account its row names.
+**Known gap.** A commit's email can be set to anything, so the check proves only that an email is listed. The maintainer checks by hand that the pull request comes from the account its row names.
 
 Electronic signing (the E-SIGN Act in the United States, eIDAS in the EU) is one of the points for the lawyer's review.
 
@@ -229,14 +229,14 @@ Built (#32). The check is `check_cla.py`, in the plugin, under `claude-plugin/sk
 
 It is Python, run with `python3 -I`, as the plugin's other scripts are.
 
-Run `python3 -I check_cla.py [--merge-request <M>] [--confirmed] <base> <branch>` from the repository's root. `<base>` is `main`, just updated by the skill's `git pull --ff-only`. `--merge-request <M>` says the branch was fetched from merge request `!M`.
+Run `python3 -I check_cla.py [--merge-request <M>] [--confirmed] <base> <branch>` from the repository's root. `<base>` is `main`, just updated by the skill's `git pull --ff-only`. `--merge-request <M>` says the branch was fetched from pull request `#M` (a merge request `!M` before #45).
 
 A commit's email is not proof of who made it: anyone can set one. So the check does not try to establish identity from emails, by the user's decision of 2026-11-21, after review rounds that kept finding ways around a check that did. It refuses what it can tell is wrong. Everything else it lists, for the maintainer to confirm in person. The maintainer is the copyright holder, the one who pushes `main`.
 
 1. **No CLA yet.** If `<base>` has no `CLA-SIGNATURES.md` at the root, the project has no CLA yet, and the check exits 0.
    - If the branch adds the file, its `CLA.md` must have a version of numbers, such as 1.0, which every later merge needs; otherwise the check fails. Then it prints that the branch adopts the CLA, that checking starts after this merge, and that nothing on the branch was checked. This covers #32's own merge, and each child's merge that adopts the CLA.
    - Otherwise it prints that the project takes no CLA.
-2. **What it reads.** A base or branch that does not resolve to a commit fails the check, since it would otherwise read as a project with no CLA. It reads `CLA.md`'s `Version` line and the holder table from `<base>`. Where `<base>` has `CLA-SIGNATURES.md` but no `CLA.md`, or a `CLA.md` with no `Version <N>` line, the check fails. It reads the Signatures rows from `<base>` and from the branch's tip, so that a first merge request's own row counts. What the branch changed in the two files is taken from the merge base (`git merge-base <base> <branch>`) to the tip. So a row that reached `<base>` after the branch forked is not taken for a removal.
+2. **What it reads.** A base or branch that does not resolve to a commit fails the check, since it would otherwise read as a project with no CLA. It reads `CLA.md`'s `Version` line and the holder table from `<base>`. Where `<base>` has `CLA-SIGNATURES.md` but no `CLA.md`, or a `CLA.md` with no `Version <N>` line, the check fails. It reads the Signatures rows from `<base>` and from the branch's tip, so that a first pull request's own row counts. What the branch changed in the two files is taken from the merge base (`git merge-base <base> <branch>`) to the tip. So a row that reached `<base>` after the branch forked is not taken for a removal.
 3. **Who wrote the branch.** It collects every email in the commits of `git rev-list <base>..<branch>`, merge commits included: each commit's author, and each `Co-Authored-By:` trailer, read by git's own trailer parser (`%(trailers:key=Co-Authored-By)`), so that such a line quoted in a message's body does not count. The trailer key and the emails are compared without regard to case. The addresses of the AI assistants this work uses are left out, since their output is the copyright holder's to commit: today, `noreply@anthropic.com` alone.
 4. **What it refuses** (exit 1), naming each:
    - an email from step 3 that is not in the holder table and has no row at the current version, in `<base>` or added on the branch. The message says what to do: sign at the current version, as `CONTRIBUTING.md` says;
@@ -245,7 +245,7 @@ A commit's email is not proof of who made it: anyone can set one. So the check d
    - a row the branch adds, or whose version it raises, whose adding commit's message lacks the agreement statement for the row's version, word for word: `I have read and agree to the SolisCode Individual CLA, version <N>.` A row marked `by email` is the exception. The adding commit is the branch's earliest commit whose diff of `CLA-SIGNATURES.md` adds a line with the row's email at its version; a later commit may correct the row's other columns.
 5. **What the maintainer confirms** (exit 2). The check lists each of these, if any:
    - **every row the branch adds or renews**, on any branch, with its adding commit, that commit's author, and the commit's whole message, which the squash commit will quote. The maintainer confirms that the person the row names signed it, and that the message says nothing it should not (a `Closes #N`, say);
-   - **on a branch from a merge request**, every commit with its author and each of its `Co-Authored-By:` names and emails. For each contributor (an email not in the holder table), the check lists the commits that name them and the row that signs for them. The maintainer compares these with the merge request's author, which the skill shows (`glab mr view <M>`). They confirm, for each contributor, that the commits that name them are theirs and the row is their signature, and that commits under the holder's email are the holder's own;
+   - **on a branch from a pull request**, every commit with its author and each of its `Co-Authored-By:` names and emails. For each contributor (an email not in the holder table), the check lists the commits that name them and the row that signs for them. The maintainer compares these with the pull request's author, which the skill shows (`gh pr view <M>`). They confirm, for each contributor, that the commits that name them are theirs and the row is their signature, and that commits under the holder's email are the holder's own;
    - a row marked `by email`: that the signed CLA was received;
    - a branch that removes `CLA-SIGNATURES.md`, listed first: every later merge then takes no CLA, so the maintainer confirms the CLA is being retired. Retiring the CLA removes `CLA-SIGNATURES.md` and keeps `CLA.md` as it is, since a branch that leaves `CLA.md` without a version is refused;
    - any change to the two files other than an added row or a raised version: a change to `CLA.md`, to the holder table or to a row, or a removed row.
@@ -261,7 +261,7 @@ A commit's email is not proof of who made it: anyone can set one. So the check d
 **Where the skill runs it.** `soliscode:commit-and-merge` runs it in step 3:
 - after `git checkout main && git pull --ff-only`, and before `git merge --squash`;
 - so that `main` is current, and step 2's commit (a `by email` row, say) is on the branch;
-- as `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/commit-and-merge/scripts/check_cla.py" main <branch>`, with `--merge-request <M>` for a branch fetched from a merge request.
+- as `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/commit-and-merge/scripts/check_cla.py" main <branch>`, with `--merge-request <M>` for a branch fetched from a pull request.
 
 The skill stops on a failure. On exit 2 it asks the user, as step 5 says. It adds what the check prints to the squash commit's message. If `git merge --squash` reports a conflict in `CLA.md` or `CLA-SIGNATURES.md`, the skill stops and asks the user. In that case the branch is brought up to date, and the check runs again on it, before the merge.
 
@@ -270,7 +270,7 @@ The skill stops on a failure. On exit 2 it asks the user, as step 5 says. It add
 - a branch that adds `CLA.md` and `CLA-SIGNATURES.md` to a base without them (adopted, nothing checked), and one that adopts it at a version that is not numbers (refused);
 - `CLA-SIGNATURES.md` in the base, and `CLA.md` missing or with no `Version` line (refused);
 - a holder's own branch (pass, nothing to confirm);
-- a contributor who signed in their own commit with the statement, on a merge request branch (exit 2 listing the commits and the row, then a pass with `--confirmed`, its `CLA:` line, quote and trailer printed);
+- a contributor who signed in their own commit with the statement, on a pull request branch (exit 2 listing the commits and the row, then a pass with `--confirmed`, its `CLA:` line, quote and trailer printed);
 - an unsigned contributor, and one signed at an older version (refused);
 - a row added without the statement (refused), and one marked `by email` (exit 2);
 - a renewal with the statement for the new version (exit 2, then signed with `--confirmed`), and one without (refused);
@@ -279,8 +279,8 @@ The skill stops on a failure. On exit 2 it asks the user, as step 5 says. It add
 - a branch that changes the holder table or a row, or removes one (exit 2);
 - a branch that changes `CLA.md`'s text and its version (exit 2), and one that changes the text but keeps the version (refused, with `--confirmed` too);
 - a signature row added on a local task branch, without `--merge-request` (exit 2, the row listed);
-- a merge request branch whose commit names a second person in a `Co-Authored-By:` trailer (exit 2, both listed with their commits and rows);
-- a merge request branch whose commits all claim the holder's email (exit 2, each commit listed);
+- a pull request branch whose commit names a second person in a `Co-Authored-By:` trailer (exit 2, both listed with their commits and rows);
+- a pull request branch whose commits all claim the holder's email (exit 2, each commit listed);
 - a row that reached the base after the branch forked, missing from the branch's tip (not a removal);
 - a `Co-Authored-By:` trailer, the assistant's and a person's, in mixed case;
 - a merge commit on the branch;
@@ -294,12 +294,12 @@ The skill stops on a failure. On exit 2 it asks the user, as step 5 says. It add
 
 Built (#32).
 - **`CONTRIBUTING.md`** says:
-  - how to propose a change: an issue first, then a merge request;
+  - how to propose a change: an issue first, then a pull request;
   - the gates a change must pass (`scripts/verify.sh`);
   - the header;
   - the CLA, and how to sign it;
   - the note for employers;
-  - a section for maintainers, on taking a merge request in ("Signing", above).
+  - a section for maintainers, on taking a pull request in ("Signing", above).
 - **`README.md`**'s "Licence" section links `LICENSE.txt`, `NOTICE`, `CONTRIBUTING.md` and `CLA.md`.
 - **These name the new files**:
   - `CLAUDE.md`'s table of where things are, and its conventions;

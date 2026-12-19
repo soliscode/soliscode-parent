@@ -2,9 +2,10 @@
 # Copyright 2025 Evan Bergstrom
 # SPDX-License-Identifier: Apache-2.0
 
-# Makes a local release, 0.1.N, of the parent POM, soliscode-build-tools, soliscode-architecture, since #25 the
+# Makes a release, 1.1.N (0.1.N before #45), of the parent POM, soliscode-build-tools, soliscode-architecture, since #25 the
 # performance gate's soliscode-performance-api and soliscode-performance-maven-plugin, and the Claude Code plugin (docs/design/reference/build-and-test.md, "release.sh"; claude-plugin.md,
-# "Releases"; RELEASES.md). Installs the Maven artifacts into ~/.m2, writes its entry in RELEASES.md, commits "Release 0.1.N" and tags v0.1.N.
+# "Releases"; RELEASES.md). Installs the Maven artifacts into ~/.m2, writes its entry in RELEASES.md, commits "Release 1.1.N" and tags v1.1.N.
+# Since #45 the release is then deployed to Maven Central by hand, by scripts/release/deploy.sh (maven-central.md).
 # The plugin's manifests carry the release's version and marketplace name on the tag, and go back to
 # main's (no version, soliscode-main) in a second commit. Only the tag is pushed.
 #
@@ -64,14 +65,16 @@ if problems:
     sys.exit("release.sh: " + "; ".join(problems))
 EOF
 
-# 2. The version: one past the highest v0.1.<digits> tag. The old v1.0.* tags are not counted.
-last=$(git tag --list 'v0.1.*' --sort=-v:refname | grep -E '^v0\.1\.[0-9]+$' | head -1 || true)
+# 2. The version: one past the highest v1.1.<digits> tag, or 1.1.0 for the first. Changed in #45: the series on Maven
+# Central starts at 1.1.0; the v0.1.* tags before it, and the old v1.0.* tags of org.soliscode:soliscode-parent, are
+# not counted (docs/design/reference/maven-central.md, section 5).
+last=$(git tag --list 'v1.1.*' --sort=-v:refname | grep -E '^v1\.1\.[0-9]+$' | head -1 || true)
 if [[ -z "$last" ]]; then
-    n=1
+    n=0
 else
-    n=$(( ${last#v0.1.} + 1 ))
+    n=$(( ${last#v1.1.} + 1 ))
 fi
-version="0.1.$n"
+version="1.1.$n"
 tag="v$version"
 git rev-parse -q --verify "refs/tags/$tag" > /dev/null && die "the tag $tag exists already"
 
@@ -164,7 +167,7 @@ if unreleased:
     # entries stay newest first.
     text = text[:unreleased.start()] + "## Unreleased\n\n" + entry + text[unreleased.end():]
 else:
-    newest = re.search(r"^## 0\.1\.\d+ ", text, flags=re.M)
+    newest = re.search(r"^## \d+\.\d+\.\d+ ", text, flags=re.M)
     if newest:
         text = text[:newest.start()] + entry + text[newest.start():]
     else:
@@ -185,18 +188,18 @@ if ! git tag -a "$tag" -m "Release $version" "$release_commit"; then
     die "the release commit is made, but tagging failed. Tag it by hand: git tag -a $tag -m \"Release $version\" $release_commit"
 fi
 
-# 7. main goes on as 0.1-SNAPSHOT: the plugin's manifests as they were before the release.
+# 7. main goes on as 1.1-SNAPSHOT: the plugin's manifests as they were before the release.
 git show "$commit:$plugin_json" > "$plugin_json"
 git show "$commit:$marketplace_json" > "$marketplace_json"
 git add "$plugin_json" "$marketplace_json"
-start="Start 0.1-SNAPSHOT after $version"
+start="Start 1.1-SNAPSHOT after $version"
 if ! { if [[ -n "$trailers" ]]; then git commit -q -m "$start" -m "$trailers"; else git commit -q -m "$start"; fi; }; then
-    die "$tag is made, but the commit that takes main back to 0.1-SNAPSHOT failed. Make it by hand: git show $commit:$plugin_json > $plugin_json && git show $commit:$marketplace_json > $marketplace_json && git add $plugin_json $marketplace_json && git commit -m \"$start\"; then push the tag: git push origin refs/tags/$tag"
+    die "$tag is made, but the commit that takes main back to 1.1-SNAPSHOT failed. Make it by hand: git show $commit:$plugin_json > $plugin_json && git show $commit:$marketplace_json > $marketplace_json && git add $plugin_json $marketplace_json && git commit -m \"$start\"; then push the tag: git push origin refs/tags/$tag"
 fi
 
 # 8. Push the tag alone, so that a child can fetch the plugin at it. The two commits reach origin with
 # the next push of main.
 if ! git push origin "refs/tags/$tag"; then
-    die "$version is released and main is back at 0.1-SNAPSHOT, but pushing the tag failed. Push it by hand: git push origin refs/tags/$tag"
+    die "$version is released and main is back at 1.1-SNAPSHOT, but pushing the tag failed. Push it by hand: git push origin refs/tags/$tag"
 fi
-echo "release.sh: released $version (commit $(git rev-parse --short "$release_commit"), tag $tag, pushed), built from $commit; main is back at 0.1-SNAPSHOT ($(git rev-parse --short HEAD))."
+echo "release.sh: released $version (commit $(git rev-parse --short "$release_commit"), tag $tag, pushed), built from $commit; main is back at 1.1-SNAPSHOT ($(git rev-parse --short HEAD))."

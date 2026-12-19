@@ -39,9 +39,11 @@ maven-metadata-local.xml
 
 This listing is from before 0.1.3 was made. If `0.1.19` is missing: a release is installed only on the machine where it was made. You, or the parent's maintainer, can install it on yours ([Installing a release on another machine](08-maintainers.md#installing-a-release-on-another-machine)).
 
+**From the next release:** the release after 0.1.19 is `1.1.0`, and from it every release is on [Maven Central](09-glossary.md#maven-central). You install nothing: your first build downloads the parent, and the jars its gates read, into your local repository, as it downloads any other dependency. It needs the network once, and, if your Maven settings send every download to a mirror, a mirror that has Central's artifacts.
+
 ## What your library adds
 
-Your library adds six things and nothing else. In the order you set them up:
+Your library adds six things and nothing else (**from the next release**, seven: its own `<url>` and `<scm>` too). In the order you set them up:
 
 ### 1. The parent, and your own version
 
@@ -81,8 +83,10 @@ In `pom.xml`:
 ```
 
 - **`<version>0.1.19</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it.
-- **The empty `<relativePath/>`** tells Maven to take the parent from your local repository. Without it, Maven looks in `../pom.xml` first, and warns when the POM there is not the parent.
-- **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), `0.1-SNAPSHOT`, and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
+
+  **From the next release:** the version is `1.1.0`, or a later `1.1.N`, which Maven downloads from Maven Central.
+- **The empty `<relativePath/>`** tells Maven to take the parent from your local repository, which gets it from Maven Central if it is not there yet (from 1.1.0). Without it, Maven looks in `../pom.xml` first, and warns when the POM there is not the parent.
+- **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), `0.1-SNAPSHOT` (`1.1-SNAPSHOT` from 1.1.0), and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
 
 ### 2. The coverage minimum
 
@@ -144,9 +148,25 @@ target/
 
 Every build that reaches `process-resources` writes a `.flattened-pom.xml` beside each `pom.xml`: the POM with `${revision}` filled in, which is what gets installed. It is generated, so don't commit it.
 
+### 7. Your own `<url>` and `<scm>`
+
+**From the next release:** your root POM names its own repository. The parent's `<url>` and `<scm>` are now soliscode-parent's own GitHub repository's, and a library inherits them exactly as they are, so a library that sets none says in its POM that it lives in soliscode-parent's repository. Once a POM is on Maven Central it can never be changed, so set them before your first deploy, and set them even if you never deploy. For a library at `https://github.com/soliscode/greeting`:
+
+```xml
+<url>https://github.com/soliscode/greeting</url>
+
+<scm>
+  <connection>scm:git:git@github.com:soliscode/greeting.git</connection>
+  <developerConnection>scm:git:git@github.com:soliscode/greeting.git</developerConnection>
+  <url>https://github.com/soliscode/greeting</url>
+</scm>
+```
+
+They go after `<version>` in the root `pom.xml`. In a library with several modules, the modules inherit the root's. No check enforces it: the build passes without them.
+
 ### What you don't add
 
-No plugin versions, no `maven.compiler.release`, no Checkstyle rules, and no Surefire, Javadoc or JaCoCo configuration: the parent has them all. Your library also inherits the parent's `<licenses>` (Apache 2.0), `<url>` and `<developers>`, which the SolisCode libraries share.
+No plugin versions, no `maven.compiler.release`, no Checkstyle rules, and no Surefire, Javadoc or JaCoCo configuration: the parent has them all. Your library also inherits the parent's `<licenses>` (Apache 2.0) and `<developers>`, which the SolisCode libraries share, and, on 0.1.19 and earlier, its `<url>`, with your artifact's name added at the end.
 
 **Since 0.1.13:** it also inherits `<organization>`, Evan Bergstrom, which your site and Javadoc print as the copyright holder. A library with another holder sets its own `<organization>` and `<inceptionYear>`.
 

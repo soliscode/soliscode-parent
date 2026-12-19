@@ -10,9 +10,6 @@ The complete API reference is the Javadoc, generated from the source code. The n
 
 Each release's Javadoc stays published at `{{PAGES_URL}}/<version>/`, such as `{{PAGES_URL}}/{{VERSION}}/` for {{VERSION}}. `{{PAGES_URL}}/` lists every version.
 
-<!-- GUIDANCE: If the project is private, its Pages site is for members only: say so here, since a reader
-     who is not signed in to GitLab as a member is sent to the sign-in page. -->
-
 ## Packages
 
 <!-- GUIDANCE: A short map, kept by hand. Group by what users do, not by file layout. Link each package

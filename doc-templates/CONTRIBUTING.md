@@ -4,16 +4,16 @@ Thank you for wanting to help. This page is a short entry point. The details are
 
 ## Ways to contribute
 
-- Report a bug or ask for a feature in an [issue](https://gitlab.com/{{GITLAB_PROJECT}}/-/issues). Say what you did, what you expected, and what happened, with the version you use.
+- Report a bug or ask for a feature in an [issue](https://github.com/{{GITHUB_REPO}}/issues). Say what you did, what you expected, and what happened, with the version you use.
 - Improve the documentation. See [Documentation standards](docs/developer-guide/contributing/documentation.md).
 - Fix a bug or build a feature. Open an issue first, so that the approach is agreed before you write code. The labels an issue can have are in the project file, `.claude/soliscode-project.md`, and in [Issue triage](docs/developer-guide/maintainers/triage.md).
 
-## Your first merge request
+## Your first pull request
 
 1. Set up your environment: [Development environment](docs/developer-guide/getting-started/dev-environment.md).
 2. Follow the [contribution workflow](docs/developer-guide/contributing/workflow.md).
 3. Make sure the full build passes: [Running tests](docs/developer-guide/getting-started/running-tests.md).
-4. Open a [merge request](https://gitlab.com/{{GITLAB_PROJECT}}/-/merge_requests) from your fork, and fill in its template.
+4. Open a [pull request](https://github.com/{{GITHUB_REPO}}/pulls) from your fork, and fill in its template.
 
 ## Legal
 

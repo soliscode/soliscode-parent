@@ -1,6 +1,6 @@
 # Contribution workflow
 
-Every change is a **task**: a GitLab issue, worked on a branch of its own, and landed on `main` as one squash commit.
+Every change is a **task**: a GitHub issue, worked on a branch of its own, and landed on `main` as one squash commit.
 
 ```mermaid
 flowchart TD
@@ -16,7 +16,7 @@ flowchart TD
 
 ## 1. Start with an issue
 
-Every change starts as an issue in [{{GITLAB_PROJECT}}](https://gitlab.com/{{GITLAB_PROJECT}}/-/issues). Issue #N is task `T-NNNN`, padded to four digits. Its state is a label:
+Every change starts as an issue in [{{GITHUB_REPO}}](https://github.com/{{GITHUB_REPO}}/issues). Issue #N is task `T-NNNN`, padded to four digits. Its state is a label:
 
 | Label | Means |
 |---|---|
@@ -69,7 +69,7 @@ The maintainer merges with the `soliscode:commit-and-merge` skill: one squash co
 
 ## From outside the project
 
-Fork the project, work on a branch of your fork as above, and open a [merge request](https://gitlab.com/{{GITLAB_PROJECT}}/-/merge_requests). Fill in its template (from `.gitlab/merge_request_templates/`), name the issue, and sign the [CLA](commit-conventions.md#the-cla). The maintainer fetches it as a task branch, reviews it and merges it as above, then closes the merge request with a note naming the squash commit.
+Fork the project, work on a branch of your fork as above, and open a [pull request](https://github.com/{{GITHUB_REPO}}/pulls). Fill in its template (from `.github/pull_request_template.md`), name the issue, and sign the [CLA](commit-conventions.md#the-cla). The maintainer fetches it as a task branch, reviews it and merges it as above, then closes the pull request with a comment naming the squash commit.
 
 ## See also
 

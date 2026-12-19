@@ -53,14 +53,16 @@ record_replaces() {
 }
 
 # Added in #33: whether a release runs the performance gate's own child projects (performance-*), which a merge's
-# verify leaves out (docs/design/performance/design.md, section 12.8). Prints the last v0.1.* tag, or that there is
+# verify leaves out (docs/design/performance/design.md, section 12.8). Prints the last release tag, or that there is
 # none, and succeeds when the performance gate's code differs between it and the tree given (a tree or a commit), or
 # when there is no tag. Here that code is, by the user's decision on #33, the root pom.xml, the three performance
 # modules' main sources and POMs, the performance-* child projects and their shared scripts; a child's release check
-# counts main sources alone.
+# counts main sources alone. Changed in #45: the last tag is the last v1.1.*, and before the first, the last v0.1.*,
+# so that 1.1.0 compares with 0.1.19; given a tag as $2, the last tag before it, so that deploy.sh, which runs once
+# the tag exists, does not compare the tag with itself (docs/design/reference/maven-central.md, section 6).
 performance_needed() {
     local last
-    last=$(git tag --list 'v0.1.*' --sort=-v:refname | grep -E '^v0\.1\.[0-9]+$' | head -1 || true)
+    last=$(last_release_tag "${2:-}")
     echo "${last:-the start, with no release yet}"
     [[ -n "$last" ]] || return 0
     ! git diff --quiet "$last" "$1" -- pom.xml \
@@ -68,4 +70,21 @@ performance_needed() {
         soliscode-performance-maven-plugin/src/main soliscode-performance-maven-plugin/pom.xml \
         soliscode-performance-fixtures/src/main soliscode-performance-fixtures/pom.xml \
         ':(glob)soliscode-parent-it/src/it/performance-*/**' ':(glob)soliscode-parent-it/src/it-lib/performance-*'
+}
+
+# Added in #45: the last release tag, v1.1.N, or before the first one, v0.1.N; with a tag given, the last one before
+# it in that order. The old v1.0.* tags, of org.soliscode:soliscode-parent, are not counted. Prints nothing if none.
+last_release_tag() {
+    local before=${1:-} tag seen=""
+    [[ -n "$before" ]] || seen=yes
+    while IFS= read -r tag; do
+        if [[ -z "$seen" ]]; then
+            [[ "$tag" == "$before" ]] && seen=yes
+            continue
+        fi
+        echo "$tag"
+        return 0
+    done < <({ git tag --list 'v1.1.*' --sort=-v:refname | grep -E '^v1\.1\.[0-9]+$' || true
+               git tag --list 'v0.1.*' --sort=-v:refname | grep -E '^v0\.1\.[0-9]+$' || true; })
+    return 0
 }

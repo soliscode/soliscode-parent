@@ -66,6 +66,19 @@
   </dependencies>
 
   <build>
+    <!-- Added in #45: never deployed to Maven Central; a literal, so that -DskipPublishing=false cannot send it
+         (docs/design/reference/maven-central.md, section 3, "Not deployed") -->
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.sonatype.central</groupId>
+          <artifactId>central-publishing-maven-plugin</artifactId>
+          <configuration>
+            <skipPublishing>true</skipPublishing>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
       <!-- No Javadoc here, so no stylesheet to unpack at pre-site (the parent binds it for every child) -->
       <plugin>

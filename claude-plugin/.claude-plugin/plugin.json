@@ -1,10 +1,10 @@
 {
   "name": "soliscode",
-  "description": "The task workflow (proceed, commit-and-merge, gitlab-task, codex-review), the code and design reviewers, the hooks and the shared rules of the SolisCode libraries. Released with com.soliscode:soliscode-parent; no version on main, the release's on its tag.",
+  "description": "The task workflow (proceed, commit-and-merge, github-task, codex-review), the code and design reviewers, the hooks and the shared rules of the SolisCode libraries. Released with com.soliscode:soliscode-parent; no version on main, the release's on its tag.",
   "author": {
     "name": "Evan Bergstrom"
   },
-  "homepage": "https://gitlab.com/soliscode/soliscode-parent",
-  "repository": "https://gitlab.com/soliscode/soliscode-parent",
+  "homepage": "https://github.com/soliscode/soliscode-parent",
+  "repository": "https://github.com/soliscode/soliscode-parent",
   "license": "Apache-2.0"
 }

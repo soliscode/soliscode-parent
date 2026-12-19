@@ -199,7 +199,7 @@ The reason is that whether a dependency is acceptable is decided once, for every
 
 ## Asking for a change
 
-When a rule is in your way, ask for the parent to change. Each request is an issue in soliscode-parent: [gitlab.com/soliscode/soliscode-parent/-/issues](https://gitlab.com/soliscode/soliscode-parent/-/issues). Give it a title that says what you want, such as "Licence exception for com.example:widgets:2.1.0".
+When a rule is in your way, ask for the parent to change. Each request is an issue in soliscode-parent: [github.com/soliscode/soliscode-parent/issues](https://github.com/soliscode/soliscode-parent/issues). Give it a title that says what you want, such as "Licence exception for com.example:widgets:2.1.0".
 
 Some changes are the **[project owner](09-glossary.md#owner)'s decision**, because they change what every library builds with:
 

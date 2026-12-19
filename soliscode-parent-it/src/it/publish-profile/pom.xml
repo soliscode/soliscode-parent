@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #45: a child that publishes, built with the profile soliscode-publish through deploy, the upload skipped
+     (invoker.properties). It adds what every child adds, and its own url and scm, which every child sets
+     (build-and-test.md, "What a child adds"); nothing for publishing. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>publish-profile</artifactId>
+  <version>1</version>
+  <url>https://github.com/soliscode/publish-profile</url>
+
+  <scm>
+    <connection>scm:git:git@github.com:soliscode/publish-profile.git</connection>
+    <developerConnection>scm:git:git@github.com:soliscode/publish-profile.git</developerConnection>
+    <url>https://github.com/soliscode/publish-profile</url>
+  </scm>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

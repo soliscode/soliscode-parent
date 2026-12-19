@@ -16,7 +16,7 @@
 ├── scripts/                    # verify.sh, release/release.sh, publish-javadoc.sh, the git hooks
 ├── .mvn/jvm.config             # The JVM options ErrorProne needs
 ├── .errorprone                 # An empty file that turns ErrorProne on (one in each module with main code)
-├── .gitlab/merge_request_templates/  # The merge request template
+├── .github/                    # pull_request_template.md, and workflows/pages.yml where the Javadoc is published
 ├── pom.xml                     # The build, on the SolisCode parent
 ├── RELEASES.md                 # The version scheme, and what changed in each release
 ├── LICENSE.txt, NOTICE         # The licence and the copyright notice

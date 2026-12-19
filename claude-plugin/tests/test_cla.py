@@ -167,8 +167,8 @@ class CheckCla(unittest.TestCase):
     def test_signed_contributor_on_a_merge_request(self):
         self.repo.sign(ALICE)
         self.repo.commit(ALICE, "Fix a typo", text="x\n")
-        result = self.repo.check("--merge-request", "7")
-        self.assertConfirms(result, "merge request !7", "glab mr view 7", "Alice Doe <alice@example.com>",
+        result = self.repo.check("--pull-request", "7")
+        self.assertConfirms(result, "pull request #7", "gh pr view 7", "Alice Doe <alice@example.com>",
                             "the row of Alice Doe <alice@example.com>, version 1.0, is added by commit",
                             "contributor Alice Doe <alice@example.com>")
         result = self.repo.check("--merge-request", "7", "--confirmed")
@@ -239,7 +239,7 @@ class CheckCla(unittest.TestCase):
     def test_returning_contributor(self):
         self.repo.git("checkout", "-q", "main")
         self.repo.write("CLA-SIGNATURES.md", row(ALICE, request="!3"), append=True)
-        self.repo.commit(HOLDER, "Squash of Alice's first merge request")
+        self.repo.commit(HOLDER, "Squash of Alice's first pull request")
         self.repo.git("checkout", "-q", "-B", "T-0001-task")
         self.repo.commit(ALICE, "Second contribution", text="x\n")
         result = self.repo.check()
@@ -303,7 +303,7 @@ class CheckCla(unittest.TestCase):
     def test_merge_request_under_the_holder_email(self):
         self.repo.commit(HOLDER, "Looks like the holder's", text="x\n")
         result = self.repo.check("--merge-request", "8")
-        self.assertConfirms(result, "merge request !8", "are under the holder's email holder@example.com")
+        self.assertConfirms(result, "pull request #8", "are under the holder's email holder@example.com")
 
     def test_co_author_on_a_merge_request(self):
         self.repo.sign(ALICE)

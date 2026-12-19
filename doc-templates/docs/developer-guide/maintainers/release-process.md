@@ -31,7 +31,7 @@ flowchart LR
 
 - [ ] You are on `main`, with a clean working copy (`git status --porcelain` prints nothing), and no other build running.
 - [ ] `scripts/verify.sh` is green for this tree. `release.sh` refuses a tree without a green record.
-- [ ] Where a module has `.performance`: `mvn -B soliscode-performance:release-check`, from the root, passes. It names each module that needs a new run ([the parent's release check](https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/guide/03-gates/performance.md#the-release-check)). <!-- OPTIONAL: delete if no module has .performance -->
+- [ ] Where a module has `.performance`: `mvn -B soliscode-performance:release-check`, from the root, passes. It names each module that needs a new run ([the parent's release check](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/03-gates/performance.md#the-release-check)). <!-- OPTIONAL: delete if no module has .performance -->
 - [ ] The release's changes are written as Markdown bullets, without a heading, in a file **outside** the repository. Start from the bullets under `## Unreleased` in `RELEASES.md`.
 - [ ] [Upgrading](../../user-guide/upgrading.md) says what a user must do for each breaking change.
 
@@ -44,7 +44,7 @@ flowchart LR
   ```
 
   `--trailer` is optional, and may be given more than once. The script picks the version, builds and installs it from clean, writes its entry in `RELEASES.md` (moving the `## Unreleased` bullets into it), commits `Release 0.1.N`, and makes the annotated tag `v0.1.N`. The tag is not signed: no SolisCode release is signed before 1.0.0.
-- [ ] Push `main` and the tag: `git push origin main` and `git push origin v0.1.N`. <!-- GUIDANCE: if the library's release.sh pushes the tag itself, say so, and keep only the push of main. A library whose default branch on GitLab is not main (soliscode-market's is master) names its own here and below. -->
+- [ ] Push `main` and the tag: `git push origin main` and `git push origin v0.1.N`. <!-- GUIDANCE: if the library's release.sh pushes the tag itself, say so, and keep only the push of main. A library whose default branch on GitHub is not main (soliscode-market's is master) names its own here and below. -->
 
 <!-- OPTIONAL: only for a library that publishes its Javadoc (USAGE.md); delete this section otherwise. -->
 ### Publish the Javadoc
@@ -55,7 +55,7 @@ flowchart LR
   scripts/publish-javadoc.sh 0.1.N
   ```
 
-  It builds the release's Javadoc in a worktree of its tag (`mvn -B -Drevision=0.1.N -DskipTests -Dmaven.test.skip.exec=true package site`), running none of the tests, which the release ran already, stores it in the project's package registry, and starts the Pages pipeline, whose one job runs on this Mac and puts the newest stored versions into the site (three, or the root POM's `soliscode.javadoc.site.versions`), refusing a site too large for GitLab Pages. Then it checks the site. It needs `glab`, logged in, `zip`, `curl` and `python3` 3.11 or later, and the runner its job runs on: `gitlab-runner` and Docker, with the runner registered once on this Mac ([CI and the Javadoc site](ci-cd.md)). The pipeline runs on the project's default branch as GitLab has it, `main`, and reads `.gitlab-ci.yml` from there, so push `main` first.
+  It builds the release's Javadoc in a worktree of its tag (`mvn -B -Drevision=0.1.N -DskipTests -Dmaven.test.skip.exec=true package site`), running none of the tests, which the release ran already, stores it on the tag's GitHub release, and starts the Pages workflow, whose one job runs on GitHub's runner and puts the newest stored versions into the site (three, or the root POM's `soliscode.javadoc.site.versions`), refusing a site too large for GitHub Pages. Then it checks the site. It needs `gh`, logged in ([CI and the Javadoc site](ci-cd.md)). The workflow runs on the repository's default branch as GitHub has it, `main`, and reads `.github/workflows/pages.yml` from there, so push `main` first.
 - [ ] Open `{{PAGES_URL}}/0.1.N/` and `{{PAGES_URL}}/latest/`. The script prints the site's address.
 
 A failed publish does not undo the release: the tag and the installed artifacts stand. Run the script again; it skips a version already stored. `scripts/publish-javadoc.sh --check 0.1.N` prints what the project's settings let it publish, and changes nothing. [CI and the Javadoc site](ci-cd.md) has the detail.
@@ -73,4 +73,4 @@ There are no release branches and no back-ported fixes. A fault in a release is 
 
 - [CI and the Javadoc site](ci-cd.md)
 - [RELEASES.md](../../../RELEASES.md)
-- [Moving to a new release](https://gitlab.com/soliscode/soliscode-parent/-/blob/v{{PARENT_VERSION}}/docs/guide/05-new-release.md), in the parent's guide, for moving `<parent>`
+- [Moving to a new release](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/05-new-release.md), in the parent's guide, for moving `<parent>`

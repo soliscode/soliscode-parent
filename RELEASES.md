@@ -2,17 +2,20 @@
 
 ## The version scheme
 
-- `main` is `0.1-SNAPSHOT`.
-- A release is `0.1.N`: one past the highest `v0.1.*` tag, starting at `0.1.1`. It is tagged `v0.1.N`.
-- A release is installed into the local Maven repository (`~/.m2`) as `com.soliscode:soliscode-parent:0.1.N` (a POM), `com.soliscode:soliscode-build-tools:0.1.N` (a jar) and, since #17, `com.soliscode:soliscode-architecture:0.1.N` (a jar), always together and at the same version: the parent's gates read the build-tools jar and the rules jar of its own version.
-- The tag `v0.1.N` covers the Claude Code plugin `soliscode` too (since #13): on the tag the plugin's version is `0.1.N` and its marketplace is named `soliscode-0.1.N`; on `main` the plugin has no version (`0.1-SNAPSHOT`) and the marketplace is `soliscode-main`. A child pins the plugin to the tag of its parent version ([claude-plugin.md](docs/design/reference/claude-plugin.md)).
-- Before 1.0.0, releases are local for the Maven artifacts: nothing is deployed to a remote repository. Since #13 each release's tag is pushed to GitLab, so that a child can fetch the plugin at it. From 1.0.0, a release also deploys the artifacts to a remote repository (the user's decision on #13; not set up yet).
+Built (#45, the user's decisions of 2026-12-18; [maven-central.md](docs/design/reference/maven-central.md)):
+- `main` is `1.1-SNAPSHOT`.
+- A release is `1.1.N`: one past the highest `v1.1.*` tag, starting at `1.1.0`. It is tagged `v1.1.N`. The series starts at 1.1.0, not 1.0.0, because the tags `v1.0.0` to `v1.0.5` belong to the old `org.soliscode:soliscode-parent` (below).
+- A release is five artifacts, always together and at the same version: `com.soliscode:soliscode-parent:1.1.N` (a POM), `com.soliscode:soliscode-build-tools:1.1.N`, `com.soliscode:soliscode-architecture:1.1.N` and `com.soliscode:soliscode-performance-api:1.1.N` (jars) and `com.soliscode:soliscode-performance-maven-plugin:1.1.N` (a Maven plugin). The parent's gates read the build-tools jar and the rules jar of its own version.
+- `release.sh` installs a release into the local Maven repository and pushes its tag. Then it is deployed to Maven Central by hand: `scripts/release/deploy.sh 1.1.N` uploads the five to the Central Portal, where the upload stops at the Portal's validation, and the maintainer clicks Publish or Drop there. Nothing publishes by itself, and no pipeline deploys. A release on Central can never be changed or deleted ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
+- The tag `v1.1.N` covers the Claude Code plugin `soliscode` too (since #13): on the tag the plugin's version is `1.1.N` and its marketplace is named `soliscode-1.1.N`; on `main` the plugin has no version and the marketplace is `soliscode-main`. A child pins the plugin to the tag of its parent version, from GitHub ([claude-plugin.md](docs/design/reference/claude-plugin.md)).
 - A release is made only when the user runs `/release`, or a task's acceptance list asks for one, never on a merge (the `release` skill).
-- A child moves to a release by setting the version in its `<parent>`. A child on `0.1-SNAPSHOT` builds with whatever was last installed from this repository's working copy.
+- A child moves to a release by setting the version in its `<parent>`, which Maven then resolves from Central. A child on `1.1-SNAPSHOT` builds with whatever was last installed from this repository's working copy.
+
+The releases `0.1.1` to `0.1.19` (tags `v0.1.*`, #1 to #44) came before: installed locally, never deployed, their tags pushed to GitLab, where the project lived until #45. Their entries are below.
 
 The old `org.soliscode:soliscode-parent` releases, `1.0.0` to `1.0.5` (tags `v1.0.0`–`v1.0.5`, made by semantic-release), are not part of this scheme, and their tags stay. Their history is in git (`CHANGELOG.md` up to commit `ca2ad58`).
 
-Built (#1): the POM's version is `${revision}`, `0.1-SNAPSHOT` unless a release sets it, and the flatten plugin installs each POM with the version resolved. `scripts/release/release.sh` makes and records a release; it needs a green full verify recorded by `scripts/verify.sh` for the tree it releases ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
+Built (#1): the POM's version is `${revision}`, `1.1-SNAPSHOT` unless a release sets it (`0.1-SNAPSHOT` before #45), and the flatten plugin installs each POM with the version resolved. `scripts/release/release.sh` makes and records a release; it needs a green full verify recorded by `scripts/verify.sh` for the tree it releases ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
 
 ## Entry format
 
@@ -32,6 +35,12 @@ Install coordinates: `com.soliscode:soliscode-parent:0.1.N` (pom), `com.soliscod
 As a task merges, it adds what a child will see differently under `## Unreleased`, below: a changed version, a gate added or made stricter, a new requirement on children, a removed property or profile. At a release, the `release` skill writes the release's changes to a file, as bullets without a heading, starting from those under `## Unreleased`, and `release.sh --changes <file>` puts the release's entry, made from that file, in place of `## Unreleased`'s contents, leaving an empty `## Unreleased` above it for the next tasks.
 
 ## Unreleased
+
+- #45: **the 1.1.N series, on Maven Central.** The release after 0.1.19 is `1.1.0`. A child moves by setting its `<parent>` version to `1.1.N`, which Maven resolves from Central with no local install, and its plugin pin to the marketplace `soliscode-1.1.N` at the tag `v1.1.N` from GitHub, `https://github.com/soliscode/soliscode-parent.git` (it was GitLab's). soliscode-performance-api and soliscode-performance-maven-plugin are on Central at the same version.
+- #45: **the profile `soliscode-publish`**, off by default, deploys a child to Maven Central by hand: `mvn -B -Drevision=<version> -P soliscode-publish clean deploy` builds the sources and Javadoc jars (the Javadoc gate's own output), signs them with the key the maintainer's Maven settings name as `env.GPG_KEY_ID`, and uploads them to the Central Portal with the server id `central`, stopping at the Portal's validation; a `-SNAPSHOT` version does not stop there (the plugin sends it straight to Central's snapshot repository), so name the release version. Its guard refuses a child's own `autoPublish`, `waitForPublishCompletion` or `waitUntil` for central-publishing-maven-plugin, and any execution of that plugin of the child's own. The lighter categories refuse a deploy, as before.
+- #45: **every child sets its own `<url>` and `<scm>`.** The parent's are now its GitHub repository's, and are inherited with nothing appended, so a child that sets none would name soliscode-parent's repository.
+- #45: the Javadoc gate's execution names its `outputDirectory`, `${project.build.directory}/reports`, its default; the gate guard refuses a child's own value, or a second one.
+- #45: **the move to GitHub.** The project file's front matter is `github-repo: <owner>/<name>` in place of `gitlab-project` and `gitlab-project-id`, and the task skill is `soliscode:github-task` (it was `soliscode:gitlab-task`). The Javadoc's publication is a GitHub Actions workflow, `.github/workflows/pages.yml`, in place of `.gitlab-ci.yml` and a runner of the project's own; `scripts/pages-site.sh` takes the directory of the stored zips; each version is stored on its tag's GitHub release; Pages is set up once from GitHub Actions; `latest/` is stub pages, each a 200 that sends the reader on to the newest version (docs/design/reference/github.md).
 
 ## 0.1.19 — 2026-11-27
 
