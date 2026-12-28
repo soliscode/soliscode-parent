@@ -79,6 +79,8 @@ In `pom.xml`:
 
 The parent sets no default on purpose. Without it, the build fails at `validate` with a message saying so. See [Coverage](03-gates/coverage.md).
 
+**From the next release:** `mutation.minimum.score` goes beside it: the share of small changes to your code that your tests must notice, a whole number from 0 to 100. Start at `0`, then set it two points under the score the build prints ([why](03-gates/mutation.md#setting-the-minimum)). Without it, too, the build fails at `validate`. See [Mutation](03-gates/mutation.md).
+
 ### 3. Dependencies, without versions for what the parent manages
 
 `junit-jupiter` above has no `<version>`: the parent gives it a [managed version](09-glossary.md#managed-version). [Everyday work](04-everyday-work.md#what-the-parent-manages) lists them. Give a version only for another SolisCode library. A third-party library the parent doesn't manage must be added to the parent first ([A library the parent does not manage](04-everyday-work.md#a-library-the-parent-does-not-manage)).
@@ -438,6 +440,8 @@ Where each thing goes:
 | `.mvn/jvm.config` and `.gitignore` | The root only. Run every build from the root: a build started in a module builds only that module, against whatever of its siblings is installed |
 | `.errorprone` | Each module with main code; not the root |
 | `jacoco.minimum.coverage` | Each module with `src/main/java`, so each sets its own minimum. The root has no code and needs none |
+| `mutation.minimum.score` | **From the next release:** beside it, in the same modules |
+| `soliscode.mutation.base` | **From the next release:** the root POM, and only if your default branch is `master` |
 | Main code in `com.soliscode` or `org.soliscode` | **Since 0.1.9:** each module with `src/main/java`, for the [architecture gate](03-gates/architecture.md) |
 
 Build from the root:

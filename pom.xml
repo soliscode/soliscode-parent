@@ -135,6 +135,11 @@
          section 3) -->
     <soliscode.failsafe.argLine></soliscode.failsafe.argLine>
 
+    <!-- Added in #48: the branch whose merge-base the pre-merge category measures changed lines from
+         (mutation-testing.md, section 2); a child whose default branch is master sets that, and the guard accepts the
+         two alone. Each module with main code sets mutation.minimum.score; there is no default here. -->
+    <soliscode.mutation.base>main</soliscode.mutation.base>
+
     <!-- Every version is set here, and only here (dependency-management.md). -->
 
     <!-- compile dependency versions -->
@@ -165,6 +170,9 @@
     <!-- Added in #20: JMH, for a child's benchmarks, jmh-core and its annotation processor at one version
          (build-and-test.md, "Benchmarks in a child") -->
     <jmh.version>1.37</jmh.version>
+    <!-- Added in #48: Proptastic, for property tests, and its Maven plugin, for fuzzing on request, one release
+         (mutation-testing.md, section 4) -->
+    <proptastic.version>1.3.0</proptastic.version>
 
     <!-- plugin versions -->
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
@@ -193,6 +201,8 @@
     <flatten-maven-plugin.version>1.8.0</flatten-maven-plugin.version>
     <maven-surefire-junit5-tree-reporter.version>2.2.0</maven-surefire-junit5-tree-reporter.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
+    <!-- Added in #48: the mutation gate (mutation-testing.md) -->
+    <mutastic-maven-plugin.version>1.5.3</mutastic-maven-plugin.version>
     <dependency-check.version>13.0.0</dependency-check.version>
     <!-- the licence gate (#3) -->
     <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
@@ -253,6 +263,13 @@
         <groupId>com.tngtech.archunit</groupId>
         <artifactId>archunit-junit5</artifactId>
         <version>${archunit.version}</version>
+      </dependency>
+      <!-- Added in #48: property tests, a child's at test scope (mutation-testing.md, section 4). No scope here: a
+           managed one would hide a shipped dependency from the licence gate (#19). -->
+      <dependency>
+        <groupId>io.proptastic</groupId>
+        <artifactId>proptastic</artifactId>
+        <version>${proptastic.version}</version>
       </dependency>
       <!-- Added in #20: JMH, at test scope for benchmarks in test sources, or compile for benchmarks in main code
            (#9); the generator is named, without a version, on the compiler's processor path, which takes its
@@ -351,6 +368,13 @@
             <includes>
               <include>**/*Test.java</include>
             </includes>
+            <!-- Added in #48: property tests draw the same inputs in every build, and replay no corpus, a git-ignored
+                 cache that differs between machines (mutation-testing.md, section 4). Settings, not a gate: a child's
+                 own value wins, and Mutastic reads the seed from here. -->
+            <systemPropertyVariables>
+              <proptastic.seed>0x0</proptastic.seed>
+              <proptastic.corpus>off</proptastic.corpus>
+            </systemPropertyVariables>
             <reportFormat>plain</reportFormat>
             <consoleOutputReporter>
               <disable>true</disable>
@@ -592,6 +616,19 @@
           <groupId>org.jacoco</groupId>
           <artifactId>jacoco-maven-plugin</artifactId>
           <version>${jacoco-maven-plugin.version}</version>
+        </plugin>
+        <!-- Added in #48: the mutation gate. Here, so that its goals, run by hand while coding, have the version too
+             (mutation-testing.md, section 2). -->
+        <plugin>
+          <groupId>io.mutastic</groupId>
+          <artifactId>mutastic-maven-plugin</artifactId>
+          <version>${mutastic-maven-plugin.version}</version>
+        </plugin>
+        <!-- Added in #48: fuzzing. It works as a build extension only, which the soliscode-fuzz profile makes it. -->
+        <plugin>
+          <groupId>io.proptastic</groupId>
+          <artifactId>proptastic-maven-plugin</artifactId>
+          <version>${proptastic.version}</version>
         </plugin>
         <plugin>
           <groupId>org.owasp</groupId>
@@ -2164,6 +2201,183 @@
       </build>
     </profile>
 
+    <!-- Added in #48: the mutation gate, in each module with main code (mutation-testing.md): Mutastic changes the
+         code a piece at a time and runs the unit tests against each change; the share they catch is at least the
+         module's mutation.minimum.score. Declared after architecture, so that at verify every other gate has its say
+         first, and before the categories' profiles, which change it: the iteration category leaves it out, and the
+         pre-merge one measures the changed lines alone. -->
+    <profile>
+      <id>mutation</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/main/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- The gate guard for the mutation gate (mutation-testing.md, section 3) -->
+              <execution>
+                <id>soliscode-guard-mutation</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(io.mutastic:mutastic-maven-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${mutastic-maven-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The mutation gate's plugin version was changed: soliscode-parent sets mutastic-maven-plugin \Q\E\Q${mutastic-maven-plugin.version}\E, and this build has ${project.build.pluginsAsMap(io.mutastic:mutastic-maven-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(io.mutastic:mutastic-maven-plugin).dependencies</property>
+                      <regex><![CDATA[\[\]]]></regex>
+                      <regexMessage><![CDATA[The mutation gate's plugin dependencies were changed: soliscode-parent gives mutastic-maven-plugin no dependencies, and this build gives it others. Remove the dependencies this project adds to the plugin (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <!-- skip is compared with skipTests as Maven interpolates both, so that -DskipTests is not taken for a change -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(io.mutastic:mutastic-maven-plugin).executionsAsMap(soliscode-mutation).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<threshold>\Q${mutation.minimum.score}\E</threshold>)(?=.*<skip>\Q${skipTests}\E</skip>)(?=.*<suite>test</suite>)(?=.*<failOnNew>false</failOnNew>)(?=.*<confirmCatches>false</confirmCatches>)(?=.*<forceCoverage>false</forceCoverage>)(?=.*<reports>json,html</reports>)(?!.*<(?:jdk|testsFrom)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The mutation gate's execution soliscode-mutation was changed by this project's configuration of mutastic-maven-plugin: soliscode-parent fixes threshold, skip, suite, failOnNew, confirmCatches, forceCoverage, reports there, and refuses jdk and testsFrom. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <!-- Maven keeps an element a child repeats in its execution of this id, and the plugin reads the last (build-and-test.md, "A repeated setting") -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(io.mutastic:mutastic-maven-plugin).executionsAsMap(soliscode-mutation).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(threshold|skip|suite|failOnNew|confirmCatches|forceCoverage|reports)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The mutation gate's execution soliscode-mutation repeats a setting soliscode-parent fixes there: one of threshold, skip, suite, failOnNew, confirmCatches, forceCoverage, reports appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(io.mutastic:mutastic-maven-plugin).executionsAsMap(soliscode-mutation).phase</property>
+                      <regex><![CDATA[verify]]></regex>
+                      <regexMessage><![CDATA[The mutation gate's execution soliscode-mutation was moved out of its phase by this project's POM: soliscode-parent binds it to verify. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-mutation-minimum).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<skip>false</skip>)(?=.*<fail>true</fail>)(?=.*<rulesToSkip combine.self="override"\s*/>)(?=.*<rulesToExecute combine.self="override"\s*/>)(?=.*<commandLineRules combine.self="override"\s*/>)(?=.*<rules>\s*<requireProperty>\s*<property>mutation\.minimum\.score</property>\s*<message>[^<]*</message>\s*<regex>\Q(\d|[1-9]\d|100)\E</regex>\s*<regexMessage>[^<]*</regexMessage>\s*</requireProperty>\s*</rules>).*]]></regex>
+                      <regexMessage><![CDATA[The mutation gate's execution soliscode-mutation-minimum was changed by this project's configuration of maven-enforcer-plugin: soliscode-parent fixes skip, fail, the rule lists and its rule there, and refuses any other rule. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-mutation-minimum).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(skip|fail|rulesToSkip|rulesToExecute|commandLineRules|rules)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The mutation gate's execution soliscode-mutation-minimum repeats a setting soliscode-parent fixes there: one of skip, fail, rulesToSkip, rulesToExecute, commandLineRules, rules appears twice in this project's configuration. Remove the second element (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-enforcer-plugin).executionsAsMap(soliscode-mutation-minimum).phase</property>
+                      <regex><![CDATA[validate]]></regex>
+                      <regexMessage><![CDATA[The mutation gate's execution soliscode-mutation-minimum was moved out of its phase by this project's POM: soliscode-parent binds it to validate. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.properties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:mutastic\.[^=,}]*|skipTests)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the mutation gate: soliscode-parent refuses every mutastic.* property, which Mutastic reads over the gate's own settings, and skipTests. Remove it; to leave a module's tests out, set skipTests in the plugin's configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.userProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )mutastic\.[^=,}]*=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the mutation gate: soliscode-parent refuses every mutastic.* property, which Mutastic reads over the gate's own settings. Remove it; while coding, run Mutastic's goals with -P soliscode-iterate (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.systemProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:mutastic\.[^=,}]*|env\.MUTASTIC_ARID|env\.MUTASTIC_BUILD_ARGS)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) or the environment changes the mutation gate: soliscode-parent refuses every mutastic.* property, MUTASTIC_ARID and MUTASTIC_BUILD_ARGS. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>soliscode.mutation.base</property>
+                      <regex><![CDATA[main|master]]></regex>
+                      <regexMessage><![CDATA[The mutation gate's base branch was changed: soliscode.mutation.base is main or master, the default branch the pre-merge category measures changed lines from. Remove this project's value, or set master (docs/design/reference/mutation-testing.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+              <!-- An execution of its own, which the pre-merge category binds to none: there, since is the gate's, and soliscode-guard-merge checks it -->
+              <execution>
+                <id>soliscode-guard-mutation-full</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(io.mutastic:mutastic-maven-plugin).executionsAsMap(soliscode-mutation).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<since[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The mutation gate was narrowed to changed lines by this project's configuration of mutastic-maven-plugin: soliscode-parent sets since in the pre-merge category alone (-P soliscode-merge). Remove since, at plugin level or in the execution soliscode-mutation (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+              <execution>
+                <id>soliscode-mutation-minimum</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>mutation.minimum.score</property>
+                      <message>A module with main code sets mutation.minimum.score, the mutation score its tests must
+                        keep (docs/design/reference/build-and-test.md in soliscode-parent, "What a child adds").</message>
+                      <regex>(\d|[1-9]\d|100)</regex>
+                      <regexMessage>mutation.minimum.score is a whole number from 0 to 100, such as 70.</regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>io.mutastic</groupId>
+            <artifactId>mutastic-maven-plugin</artifactId>
+            <executions>
+              <!-- The gate: mutants no test reaches count as missed. A parameter not set here would come from a child's
+                   plugin-level configuration, so the guard refuses those that matter by name. -->
+              <execution>
+                <id>soliscode-mutation</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>run</goal>
+                </goals>
+                <configuration>
+                  <threshold>${mutation.minimum.score}</threshold>
+                  <!-- a build must be able to run without its tests; unset, it is false -->
+                  <skip>${skipTests}</skip>
+                  <suite>test</suite>
+                  <failOnNew>false</failOnNew>
+                  <confirmCatches>false</confirmCatches>
+                  <forceCoverage>false</forceCoverage>
+                  <reports>json,html</reports>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
     <!-- Added in #25: the performance gate, in each module with an empty .performance file
          (docs/design/performance/design.md): the API jar as a test dependency, at the version dependencyManagement
          gives it, and the gate's plugin with no execution, run on its own command, mvn soliscode-performance:run. The
@@ -2575,6 +2789,12 @@
                        read too, leave the integration tests alone; the category profiles below replace excludedGroups -->
                   <groups>any() | none()</groups>
                   <excludedGroups>on-demand</excludedGroups>
+                  <!-- Added in #48: ten times each property's tries, on a random seed, before a release; the
+                       pre-merge category replaces the profile and adds the seed (mutation-testing.md, section 4) -->
+                  <systemPropertyVariables>
+                    <proptastic.profile>nightly</proptastic.profile>
+                    <proptastic.corpus>off</proptastic.corpus>
+                  </systemPropertyVariables>
                 </configuration>
               </execution>
             </executions>
@@ -2718,6 +2938,52 @@
       </build>
     </profile>
 
+    <!-- Added in #48: fuzzing, on request (mutation-testing.md, section 4): mvn -P soliscode-iterate,soliscode-fuzz
+         proptastic:fuzz. The plugin works as a build extension only, and then rewrites Surefire's and Failsafe's
+         configuration, so it is in this profile alone, and the profile's guard refuses it outside the iteration
+         category, which is the one that binds the Javadoc gate to none. -->
+    <profile>
+      <id>soliscode-fuzz</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-guard-fuzz</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-javadoc-plugin).executionsAsMap(soliscode-javadoc).phase</property>
+                      <regex><![CDATA[none]]></regex>
+                      <regexMessage><![CDATA[This build asks for the fuzzing profile without the iteration category: -P soliscode-fuzz changes how the tests run, so it goes with -P soliscode-iterate alone, never with a merge's or a release's build (docs/design/reference/mutation-testing.md in soliscode-parent, section 4).]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>io.proptastic</groupId>
+            <artifactId>proptastic-maven-plugin</artifactId>
+            <extensions>true</extensions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
     <!-- Added in #43: the categories of a build (categories.md). A plain mvn verify is the full suite; these two
          profiles are the lighter categories, asked for with -P, and install and deploy nothing. Declared after
          every profile they change: Maven applies a parent's active profiles in the order this POM declares them,
@@ -2756,6 +3022,18 @@
               </execution>
               <execution>
                 <id>soliscode-guard-architecture</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-guard-mutation</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-guard-mutation-full</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-mutation-minimum</id>
                 <phase>none</phase>
               </execution>
               <execution>
@@ -2949,6 +3227,16 @@
             </executions>
           </plugin>
           <plugin>
+            <groupId>io.mutastic</groupId>
+            <artifactId>mutastic-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-mutation</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-failsafe-plugin</artifactId>
             <executions>
@@ -3029,8 +3317,19 @@
                       <regex><![CDATA[verify]]></regex>
                       <regexMessage><![CDATA[This build asks for both lighter categories, -P soliscode-iterate and -P soliscode-merge (one perhaps from the Maven settings or .mvn/maven.config): the pre-merge category runs every gate, which the iteration category leaves out. Ask for one (docs/design/reference/categories.md in soliscode-parent, section 2.2).]]></regexMessage>
                     </requireProperty>
+                    <!-- Added in #48: this profile declares the execution below in every module, so the expression has a value where there is no main code too -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(io.mutastic:mutastic-maven-plugin).executionsAsMap(soliscode-mutation).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<since>\Q${soliscode.mutation.base}\E</since>)(?!.*<since[ >/].*<since[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The mutation gate's execution soliscode-mutation was changed by this project's configuration of mutastic-maven-plugin: in the pre-merge category soliscode-parent fixes since, given once, as soliscode.mutation.base. Remove this project's since (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
                   </rules>
                 </configuration>
+              </execution>
+              <!-- Added in #48: since is this category's; the guard above checks it -->
+              <execution>
+                <id>soliscode-guard-mutation-full</id>
+                <phase>none</phase>
               </execution>
               <!-- the refusal: a lighter category installs and deploys nothing (default-install and default-deploy
                    are bound to none below, since Maven runs a packaging's binding before this execution) -->
@@ -3055,6 +3354,20 @@
               </execution>
             </executions>
           </plugin>
+          <!-- Added in #48: the mutation gate on the changed lines alone (mutation-testing.md, section 2). In a module
+               without main code the execution has no goal, and nothing runs. -->
+          <plugin>
+            <groupId>io.mutastic</groupId>
+            <artifactId>mutastic-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-mutation</id>
+                <configuration>
+                  <since>${soliscode.mutation.base}</since>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-failsafe-plugin</artifactId>
@@ -3063,6 +3376,11 @@
                 <id>soliscode-integration-test</id>
                 <configuration>
                   <excludedGroups>release,on-demand</excludedGroups>
+                  <!-- Added in #48: each property's own tries, on the fixed seed (mutation-testing.md, section 4) -->
+                  <systemPropertyVariables>
+                    <proptastic.profile>local</proptastic.profile>
+                    <proptastic.seed>0x0</proptastic.seed>
+                  </systemPropertyVariables>
                 </configuration>
               </execution>
             </executions>

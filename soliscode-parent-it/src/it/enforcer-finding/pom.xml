@@ -22,6 +22,8 @@
     <!-- The enforcer's own switches, which the parent fixes: the gate still fails the build -->
     <enforcer.skip>true</enforcer.skip>
     <enforcer.fail>false</enforcer.fail>
+    <!-- set, so that the coverage minimum alone is missing (#48) -->
+    <mutation.minimum.score>0</mutation.minimum.score>
   </properties>
 
   <dependencies>

@@ -23,6 +23,7 @@
     <maven.compiler.failOnError>false</maven.compiler.failOnError>
     <maven.main.skip>true</maven.main.skip>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
   </properties>
 
   <dependencies>

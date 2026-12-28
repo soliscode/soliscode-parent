@@ -21,7 +21,7 @@ In the library's root POM (the release, `1.1.N`, which Maven downloads from Cent
 </parent>
 ```
 
-Then add what every library adds: a `.mvn/jvm.config` for ErrorProne, an empty `.errorprone` file and a `jacoco.minimum.coverage` in each module with main code, its own `revision`, `.flattened-pom.xml` in its `.gitignore`, and its own `<url>` and `<scm>`. The guide's [Getting started](docs/guide/02-getting-started.md) walks through each; [build-and-test.md](docs/design/reference/build-and-test.md), "What a child adds", is the reference.
+Then add what every library adds: a `.mvn/jvm.config` for ErrorProne, an empty `.errorprone` file, a `jacoco.minimum.coverage` and, from the next release, a `mutation.minimum.score` in each module with main code, its own `revision`, `.flattened-pom.xml` in its `.gitignore`, and its own `<url>` and `<scm>`. The guide's [Getting started](docs/guide/02-getting-started.md) walks through each; [build-and-test.md](docs/design/reference/build-and-test.md), "What a child adds", is the reference.
 
 ## Building it
 

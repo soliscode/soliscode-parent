@@ -22,6 +22,7 @@ You need to know Java and Maven. You don't need to know how the parent is built.
    - [Javadoc](03-gates/javadoc.md): documentation comments.
    - [ErrorProne and NullAway](03-gates/errorprone-nullaway.md): bug patterns and nulls.
    - [Coverage](03-gates/coverage.md): how much of the code the tests run; **Since 0.1.9:** each method's missed complexity too.
+   - [Mutation](03-gates/mutation.md): **From the next release:** whether the tests notice when the code is wrong.
    - [The enforcer](03-gates/enforcer.md): Java and Maven versions, and the shape of the dependencies.
    - [Licences](03-gates/licences.md): every dependency under an open-source licence. **Since 0.1.19:** no strong copyleft at `compile` or `runtime` scope.
    - [Architecture](03-gates/architecture.md): **Since 0.1.9:** rules on how the main code is put together, such as no package cycles.

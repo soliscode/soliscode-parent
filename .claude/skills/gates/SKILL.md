@@ -23,7 +23,7 @@ Never pass `-Dinvoker.skip`, `-DskipTests`, `-Dmaven.test.skip.exec`, `-Djacoco.
    # The merge's verify: scoped or full, as the changed paths need. The full one, from clean: the plugin's and the scripts' tests, the enforcer, the
    # build-tools jar, the rules jar, the performance modules, and the child projects but the twenty-nine performance-* ones (since #33 they run before a
    # release, not a merge), each building against this build's parent, soliscode-build-tools, soliscode-architecture and the performance modules. verify.sh
-   # writes its own log and, when green, its record. The full one takes about five minutes; the first run downloads plugins. --full forces it.
+   # writes its own log and, when green, its record. The full one takes about five minutes, longer where a performance module's main code changed (#48: the mutation gate runs its changed lines); a release's (--release) takes about half an hour more, for every mutant. The first run downloads plugins. --full forces it.
    scripts/verify.sh > <log> 2>&1; echo "exit $?"
    head -1 <log>; tail -3 <log>; grep -E 'Passed:|BUILD|ERROR|The build exited' "$(git rev-parse --git-common-dir)/soliscode/verify.log" | tail -20
 

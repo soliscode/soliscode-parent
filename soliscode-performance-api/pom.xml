@@ -26,6 +26,7 @@
     <!-- the line coverage its unit tests keep; the runner's process glue is also covered by the child projects,
          which do not count for JaCoCo (design.md, section 2.1: at least 0.70) -->
     <jacoco.minimum.coverage>0.70</jacoco.minimum.coverage>
+    <mutation.minimum.score>75</mutation.minimum.score>
   </properties>
 
   <dependencies>

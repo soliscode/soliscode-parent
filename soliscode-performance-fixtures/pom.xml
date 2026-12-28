@@ -26,6 +26,7 @@
   <properties>
     <!-- the line coverage its unit tests keep -->
     <jacoco.minimum.coverage>0.90</jacoco.minimum.coverage>
+    <mutation.minimum.score>84</mutation.minimum.score>
     <!-- only the invoker installs it, into target/it-repo (design.md, section 12.2) -->
     <maven.install.skip>true</maven.install.skip>
     <maven.deploy.skip>true</maven.deploy.skip>

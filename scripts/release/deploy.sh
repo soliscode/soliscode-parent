@@ -27,8 +27,9 @@ documented=(soliscode-architecture soliscode-performance-api soliscode-performan
 release_files=(RELEASES.md claude-plugin/.claude-plugin/plugin.json .claude-plugin/marketplace.json)
 
 # The Maven command line after -Drevision: the publishing profile, the performance-* child projects left out (the
-# record shows them run where needed), and the lighter categories off, as release.sh and verify.sh do.
-deploy_build=(-B -P 'soliscode-publish,it-no-performance,!soliscode-merge,!soliscode-iterate' clean deploy)
+# record shows them run where needed), and the lighter categories off, as release.sh and verify.sh do. Since #48 the
+# mutation gate off too, as in release.sh: the pre-release verify on record, which step 2 requires, ran it in full.
+deploy_build=(-B -P 'soliscode-publish,it-no-performance,!soliscode-merge,!soliscode-iterate,!mutation' clean deploy)
 
 # Prints why the version cannot be deployed, or nothing.
 version_refusal() {

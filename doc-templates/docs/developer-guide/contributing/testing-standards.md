@@ -23,6 +23,13 @@ The coverage gate fails the build when a module's line coverage is below its `ja
 - Coverage is a guide, not the goal. A meaningful assertion is worth more than a line run without one.
 - Never pass `-DskipTests`, `-Dmaven.test.skip.exec=true` or `-Djacoco.skip=true` to a build you rely on: without tests, the coverage check passes without checking ([Ground rules](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/07-ground-rules.md#dont-skip-the-tests-or-the-coverage-check)).
 
+## Mutation score
+
+The mutation gate changes the main code a piece at a time and fails the build when the tests notice too few of the changes: fewer than the module's `mutation.minimum.score`, set in `pom.xml`. Before a merge it measures the changed lines alone. <!-- OPTIONAL: only on a parent release after 1.1.0, which has the gate -->
+
+- Answer a missed change with a better assertion, not a lower minimum.
+- Leaving a change or a test out (`mutastic.yaml`, `.mutastic/ignores.yaml`, `@DoNotMutate`) is the maintainer's decision, with a reason.
+
 ## Test organisation
 
 - Tests are in `src/test/java`, in the same package as the class they test.

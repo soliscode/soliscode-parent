@@ -21,6 +21,7 @@
 
   <properties>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
     <!-- The enforcer's own switches, which the parent fixes: the gate still fails the build -->
     <enforcer.skip>true</enforcer.skip>
     <enforcer.fail>false</enforcer.fail>

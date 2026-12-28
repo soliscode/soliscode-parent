@@ -22,6 +22,7 @@
     <!-- The compiler's switch that would let warnings pass, which the parent fixes: the gate still fails the build -->
     <maven.compiler.failOnWarning>false</maven.compiler.failOnWarning>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
   </properties>
 
   <dependencies>

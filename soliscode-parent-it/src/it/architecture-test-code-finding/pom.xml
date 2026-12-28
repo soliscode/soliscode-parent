@@ -20,6 +20,7 @@
   <version>1</version>
   <properties>
     <jacoco.minimum.coverage>0.00</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
     <!-- takes the tests jar off default-test's class path; the gate's execution overrides it -->
     <maven.test.dependency.excludes>com.soliscode.it:architecture-test-jar</maven.test.dependency.excludes>
   </properties>

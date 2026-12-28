@@ -33,6 +33,7 @@
   <properties>
     <!-- the line coverage its unit tests keep (design.md, section 2.1) -->
     <jacoco.minimum.coverage>0.90</jacoco.minimum.coverage>
+    <mutation.minimum.score>80</mutation.minimum.score>
   </properties>
 
   <dependencies>

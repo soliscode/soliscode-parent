@@ -93,6 +93,26 @@ class BenchmarkPlannerTest {
     }
 
     @Test
+    @DisplayName("A benchmark's declaration holds every setting it runs with, and those the runner gave JMH")
+    void declarationSettings() throws ConfigurationException {
+        PlannedBenchmark plain = plan(JmhSettings.NONE, JmhSettings.NONE, "PlainBenchmark.noop");
+
+        Map<String, Object> plugin = Map.of("mode", Optional.of("avgt"), "forks", Optional.of(3),
+            "warmupIterations", Optional.of(4), "measurementIterations", Optional.of(5),
+            "warmupTime", Optional.of("1 s"), "time", Optional.of("1 s"), "threads", Optional.of(1),
+            "timeUnit", Optional.of("NANOSECONDS"));
+        assertThat(plain.declaration("jmh-3.json"))
+            .containsEntry("name", PACKAGE + "PlainBenchmark.noop")
+            .containsEntry("settings", plugin)
+            .containsEntry("overridden", plugin)
+            .containsEntry("jvmArgs", List.of())
+            .containsEntry("jvmArgsAppend", List.of())
+            .containsEntry("result", "jmh-3.json");
+        assertThat(plain.estimateSeconds()).as("3 forks of 4 + 5 iterations of 1 s, and 1 s for each fork")
+            .isEqualTo(30.0);
+    }
+
+    @Test
     @DisplayName("The command line's overrides replace a benchmark's own settings, and may go below the minimum")
     void overridesWin() throws ConfigurationException {
         JmhSettings overrides = JmhSettings.parse(Map.of("forks", "1", "measurementIterations", "1",

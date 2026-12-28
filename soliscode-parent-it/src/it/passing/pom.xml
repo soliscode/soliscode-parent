@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- A child that inherits the parent and adds only what every child adds: jacoco.minimum.coverage here, and the
+<!-- A child that inherits the parent and adds only what every child adds: jacoco.minimum.coverage and mutation.minimum.score here, and the
      .errorprone file and .mvn/jvm.config beside this POM. Its code passes every gate. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -20,6 +20,7 @@
 
   <properties>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <mutation.minimum.score>100</mutation.minimum.score>
   </properties>
 
   <dependencies>

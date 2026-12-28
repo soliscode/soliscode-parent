@@ -159,11 +159,24 @@ record "$verified" kind=full projects=5 tree=x category=release performance=ran
 
 # --- A deploy that passes, and its command line. ---
 expect "a good deploy" 0 "passed the Portal's validation. Check the deployment 'com.soliscode 1.1.0'" "$(deploy 1.1.0)"
-want=$'-Drevision=1.1.0\n-B\n-P\nsoliscode-publish,it-no-performance,!soliscode-merge,!soliscode-iterate\nclean\ndeploy'
+want=$'-Drevision=1.1.0\n-B\n-P\nsoliscode-publish,it-no-performance,!soliscode-merge,!soliscode-iterate,!mutation\nclean\ndeploy'
 ran=$((ran + 1))
 [[ "$(cat "$scratch/mvn-args")" == "$want" ]] || fail "the Maven command line: $(cat "$scratch/mvn-args")"
 [[ -z "$(git -C "$repo" worktree list | sed -n '2p')" ]] || fail "the worktree was left behind"
 expect "Maven failed" fail "the build or the upload failed" "$(MVN_EXIT=1 deploy 1.1.0)"
+
+# --- The mutation gate (#48): release.sh leaves it out of its build as deploy.sh does, after it has required the
+# pre-release record; verify.sh, which makes that record, never does. ---
+ran=$((ran + 1))
+release_script="$root/scripts/release/release.sh"
+required=$(grep -n "grep -qx 'category=release'" "$release_script" | head -1 | cut -d: -f1)
+lines=$(grep -n "profile=(-P" "$release_script")
+[[ -n "$required" && "$(grep -c . <<< "$lines")" == 2 ]] || fail "release.sh: the record's check, or its two profile lines, not found"
+while IFS= read -r line; do
+    [[ "$line" == *",!mutation')"* ]] || fail "release.sh does not leave the mutation gate out: $line"
+    (( ${line%%:*} > ${required:-0} )) || fail "release.sh leaves the mutation gate out before it requires the record: $line"
+done <<< "$lines"
+! grep -q '!mutation' "$root/scripts/verify.sh" || fail "verify.sh leaves the mutation gate out"
 
 # --- The bundle check. ---
 expect "an extra module" fail "holds soliscode-performance-fixtures" "$(BUNDLE_KIND=extra deploy 1.1.0)"

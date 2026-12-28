@@ -24,6 +24,7 @@
     <!-- Javadoc's switch that would check public members only; the method with no comment is protected -->
     <show>public</show>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
   </properties>
 
   <dependencies>

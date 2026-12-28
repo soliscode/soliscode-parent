@@ -13,6 +13,10 @@ def architecture = new File(basedir, 'target/surefire-reports/TEST-com.soliscode
 assert architecture.exists() : 'the architecture gate did not run'
 assert architecture.text.contains('tests="8" errors="0" skipped="0" failures="0"') : 'the architecture gate did not run its eight rules, or one failed'
 assert new File(basedir, 'target/reports/apidocs/index.html').exists() : 'Javadoc did not run'
+// Added in #48: the mutation gate ran in full, after the coverage check, and passed at this project's minimum
+def mutation = log.indexOf('(soliscode-mutation) @ passing ---')
+assert mutation > log.indexOf('All coverage checks have been met.') : 'the mutation gate did not run, or not last'
+assert log.contains('mutastic: PASS') && log.contains('score 100.0% (threshold 100)') : 'the mutation gate did not pass at 100'
 assert new File(basedir, 'target/site/en/checkstyle.html').exists() : 'the site has no Checkstyle report'
 assert log.contains('BUILD SUCCESS')
 

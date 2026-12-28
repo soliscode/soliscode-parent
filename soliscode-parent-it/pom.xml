@@ -118,6 +118,11 @@
             <timingTool>${project.basedir}/../claude-plugin/scripts/maven_timings.py</timingTool>
           </scriptVariables>
           <postBuildHookScript>verify</postBuildHookScript>
+          <!-- Added in #48: Mutastic writes one log for a coding agent and another for a person, by the environment it
+               finds; the verify scripts read the first, whoever runs the build -->
+          <environmentVariables>
+            <MUTASTIC_FORMAT>agent</MUTASTIC_FORMAT>
+          </environmentVariables>
           <!-- Added in #3: the artifacts the licence gate's child projects depend on, installed into the test
                repository before the child projects run, so that nothing comes from outside this repository -->
           <setupIncludes>

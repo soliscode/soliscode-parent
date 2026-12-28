@@ -6,8 +6,9 @@ CLAUDE.md lists what is never used without the user's approval in the current se
 switch, a property that narrows or lowers a gate, a gate's profile turned off, an ErrorProne option
 that demotes a check, a property passed to Maven through the JVM's options, and since #30 the performance
 gate's baselines (its `baseline` goal, an edit under src/performance/baselines/, a shell command that writes
-there). This hook spots those in a command that runs Maven or the project's scripts, in an edit, or in a
-command that writes to a baseline, and returns "ask", so that Claude Code's permission
+there), and since #48 the mutation gate's: what skips, narrows or lowers it, and its exclusion files. This
+hook spots those in a command that runs Maven or the project's scripts, in an edit, or in a command that
+writes to a baseline or an exclusion file, and returns "ask", so that Claude Code's permission
 prompt puts the command, and the rule, to the user; their answer is the approval, for that command
 only. It refuses nothing itself (the user's decision on soliscode/soliscode-parent#13), and the list
 in CLAUDE.md still holds where the hook cannot see (a command built from a variable, say).
@@ -42,6 +43,16 @@ ALWAYS = {
     "license.missingLicensesFileArtifact": "a property that narrows the licence gate",
     "excludePackageNames": "a property that narrows the Javadoc gate",
     "maven.javadoc.skippedModules": "a property that narrows the Javadoc gate",
+    # Added in #48 (the user's decision): the mutation gate
+    "mutation.minimum.score": "-Dmutation.minimum.score on the command line lowers the mutation gate",
+    "soliscode.mutation.base": "-Dsoliscode.mutation.base changes which lines the mutation gate measures",
+    "mutastic.skip": "-Dmutastic.skip skips the mutation gate",
+    "mutastic.testsFrom": "a property that narrows or changes the mutation gate",
+    "mutastic.jdk": "a property that narrows or changes the mutation gate",
+    "mutastic.failOnNew": "a property that narrows or changes the mutation gate",
+    "mutastic.suite": "a property that narrows or changes the mutation gate",
+    "mutastic.operators": "a property that narrows or changes the mutation gate",
+    "mutastic.excludeTests": "a property that narrows or changes the mutation gate",
 }
 # Properties that need approval only in a verify: fine in a child's install gate.
 IN_VERIFY = {
@@ -54,9 +65,14 @@ IN_VERIFY = {
     # Added in #43 (the user's decision): the integration tests, which a merge's or a release's verify runs
     "skipITs": "-DskipITs in a merge's or a release's verify leaves the integration tests out",
 }
+# Properties that need approval but with the iteration category, where they are how Mutastic is run while coding (#48).
+NOT_ITERATING = {
+    "mutastic.threshold": "-Dmutastic.threshold lowers the mutation gate",
+    "mutastic.since": "-Dmutastic.since narrows the mutation gate to changed lines",
+}
 GATE_PROFILES = {
     "error-prone", "checkstyle-main", "checkstyle-test", "coverage", "license-main", "license-test", "architecture",
-    "performance",
+    "performance", "mutation",
     # Added in #43 (the user's decision): not a gate's, but the integration tests', which -DskipITs also skips
     "soliscode-integration-test",
 }
@@ -82,6 +98,12 @@ DEPLOY_REASON = "it uploads a release to the Maven Central Portal (deploy.sh, or
 # A baseline's directory, in any case: macOS's default file system ignores case.
 BASELINES = re.compile(r"(?:^|[/*])src/performance/baselines(?:/|$|\*)", re.IGNORECASE)
 BASELINE_FILE = re.compile(r"(?:^|/)src/performance/baselines/", re.IGNORECASE)
+# Added in #48: the files that leave a test or a mutant out of the mutation gate, and Mutastic's own way to write one. A
+# proposal (propose) counts for nothing until a person accepts it, so it passes.
+EXCLUSIONS = re.compile(r"(?:^|[/=*])(?:mutastic\.(?:ya?ml|\*)|\.mutastic(?:/ignores\.(?:ya?ml|\*)|/?|/\*\S*))$", re.IGNORECASE)
+IGNORE_GOAL = re.compile(r"(?:mutastic|io\.mutastic:mutastic-maven-plugin(?::[^:@\s]+)?):ignore(?:@\S*)?")
+IGNORE_REASON = "it leaves a mutant out of the mutation gate, or accepts a proposal to"
+EXCLUSION_REASON = "this changes mutastic.yaml or .mutastic/ignores.yaml, which leave tests or mutants out of the mutation gate"
 EDITS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 # The shell's writers of a path they name, and git's, find's and a pipeline's (section 12.7).
 WRITERS = {"rm", "rmdir", "mv", "cp", "ln", "tee", "touch", "truncate", "dd", "install", "rsync", "unlink", "xargs",
@@ -141,8 +163,14 @@ def profiles(ws: list[str]) -> list[str]:
     return found
 
 
-def names_baselines(word: str) -> bool:
-    return bool(BASELINES.search(word))
+def iterating(ws: list[str]) -> bool:
+    """Whether a command turns the iteration category on, and not off again."""
+    named = set(profiles(ws))
+    return "soliscode-iterate" in named and not {"!soliscode-iterate", "-soliscode-iterate"} & named
+
+
+def names(word: str, paths: re.Pattern) -> bool:
+    return bool(paths.search(word))
 
 
 def program(ws: list[str]) -> tuple[str, list[str]]:
@@ -180,22 +208,22 @@ def git_subcommand(args: list[str]) -> str:
     return ""
 
 
-def redirects_to_baselines(ws: list[str]) -> bool:
+def redirects_to(ws: list[str], paths: re.Pattern) -> bool:
     for i, w in enumerate(ws):
         m = REDIRECT.search(w)
         if not m:
             continue
         target = m.group(1) or (ws[i + 1] if i + 1 < len(ws) else "")
-        if names_baselines(target):
+        if names(target, paths):
             return True
     return False
 
 
-def writes_baselines(ws: list[str]) -> bool:
-    """Whether a part of a command writes to a path under src/performance/baselines that it names."""
-    if redirects_to_baselines(ws):
+def writes(ws: list[str], paths: re.Pattern) -> bool:
+    """Whether a part of a command writes to a path of the given kind that it names."""
+    if redirects_to(ws, paths):
         return True
-    if not any(names_baselines(w) for w in ws):
+    if not any(names(w, paths) for w in ws):
         return False
     name, args = program(ws)
     if name in WRITERS:
@@ -210,15 +238,15 @@ def writes_baselines(ws: list[str]) -> bool:
     return False
 
 
-def pipes_baselines(command: str) -> bool:
-    """Whether a pipeline hands what a part naming the baselines lists to xargs, parallel or a shell."""
+def pipes(command: str, paths: re.Pattern) -> bool:
+    """Whether a pipeline hands what a part naming such a path lists to xargs, parallel or a shell."""
     for line in re.split(r"\n|;|&&|\|\|", command):
         named = False
         for part in re.split(r"(?<!>)\|", line):
             ws = words(part)
             if named and program(ws)[0] in PIPED:
                 return True
-            named = named or any(names_baselines(w) for w in ws)
+            named = named or any(names(w, paths) for w in ws)
     return False
 
 
@@ -226,6 +254,8 @@ def edit_reasons(tool_input: dict) -> list[str]:
     path = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
     if isinstance(path, str) and BASELINE_FILE.search(path):
         return ["an edit under src/performance/baselines/ changes a performance baseline"]
+    if isinstance(path, str) and EXCLUSIONS.search(path):
+        return [EXCLUSION_REASON]
     return []
 
 
@@ -239,14 +269,16 @@ def reasons(command: str) -> list[str]:
         flag = whole[i + 1]
         if os.path.basename(w) in SHELLS and re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", flag):  # -c, -lc, -ec
             found += reasons(whole[i + 2])
-    if pipes_baselines(command) or any(writes_baselines(words(c)) for c in COMMANDS.split(command)):
-        found.append(BASELINE_SHELL_REASON)
+    for paths, reason in ((BASELINES, BASELINE_SHELL_REASON), (EXCLUSIONS, EXCLUSION_REASON)):
+        if pipes(command, paths) or any(writes(words(c), paths) for c in COMMANDS.split(command)):
+            found.append(reason)
     for part in SEPARATORS.split(command):
         ws = words(part)
         if not ws:
             continue
-        if writes_baselines(ws):
-            found.append(BASELINE_SHELL_REASON)
+        for paths, reason in ((BASELINES, BASELINE_SHELL_REASON), (EXCLUSIONS, EXCLUSION_REASON)):
+            if writes(ws, paths):
+                found.append(reason)
         for w in ws:
             name, eq, value = w.partition("=")
             if eq and name in JVM_OPTIONS and "-D" in value:
@@ -257,6 +289,8 @@ def reasons(command: str) -> list[str]:
         if name == "deploy.sh" or (name in SHELLS and any(DEPLOY_SCRIPT.search(a) for a in args)):
             # Any word after the shell, not the first alone: bash -x, sh -e and bash -o pipefail come before it
             found.append(DEPLOY_REASON)
+        if name == "mutastic" and args[:1] == ["ignore"] and ("--propose" not in args or "--accept" in args):
+            found.append(IGNORE_REASON)
         if not any(RUNS_BUILD.search(w) for w in ws):
             continue
         goals = set(ws)
@@ -266,8 +300,9 @@ def reasons(command: str) -> list[str]:
         for name, value in properties(ws):
             if name in ALWAYS:
                 found.append(ALWAYS[name])
-            elif name == "skipITs" and "soliscode-iterate" in profiles(ws) and not {
-                    "!soliscode-iterate", "-soliscode-iterate"} & set(profiles(ws)):
+            elif name in NOT_ITERATING and not iterating(ws):
+                found.append(NOT_ITERATING[name])
+            elif name == "skipITs" and iterating(ws):
                 pass  # the iteration category runs no integration tests (#43)
             elif name in IN_VERIFY and "verify" in goals:
                 found.append(IN_VERIFY[name])
@@ -281,6 +316,10 @@ def reasons(command: str) -> list[str]:
                 found.append(f"{DEMOTE.search(w).group(0)} turns an ErrorProne check off or demotes it")
             if BASELINE_GOAL.fullmatch(w):
                 found.append(BASELINE_GOAL_REASON)
+            if IGNORE_GOAL.fullmatch(w):
+                given = {n for n, value in properties(ws) if value != "false"}
+                if "mutastic.propose" not in given or "mutastic.accept" in given:
+                    found.append(IGNORE_REASON)
     return list(dict.fromkeys(found))
 
 

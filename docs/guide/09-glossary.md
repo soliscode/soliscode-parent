@@ -54,6 +54,10 @@ The public Maven repository, at `https://repo1.maven.org/maven2/`, from which Ma
 
 Roughly how many more tests a method needs before every branch of every decision has run, as JaCoCo counts it. A method's complexity is 1 plus one for each decision it makes (an `if`, a loop, a `case`, `?:`, `&&`, `||`); a decision whose tests always went one way, or that they never reached, misses 1, and a method no test calls misses all of it. **Since 0.1.9:** the coverage check allows each method at most 3. See [Coverage](03-gates/coverage.md#each-methods-missed-complexity).
 
+## Mutant
+
+**From the next release:** a copy of your code with one small change, such as `+` turned into `-`, made to see whether a test notices. The [mutation gate](03-gates/mutation.md) counts how many your tests catch.
+
 ## Owner
 
 The person who owns the soliscode-parent project. The owner decides on the changes that reach every library (a new managed library, a gate or rule added, changed or removed, a new requirement on libraries) and on when a release is made, on the change's GitHub issue. See [Ground rules and asking for changes](07-ground-rules.md).

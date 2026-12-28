@@ -64,5 +64,11 @@ public final class Square implements Shape {
         public Builder copy() {
             return new Builder().side(side);
         }
+
+        /// {@inheritDoc}
+        @Override
+        public String name() {
+            return "builder of squares";
+        }
     }
 }

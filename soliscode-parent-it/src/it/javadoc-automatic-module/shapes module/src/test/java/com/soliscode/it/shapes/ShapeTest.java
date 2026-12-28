@@ -12,13 +12,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ShapeTest {
 
     @Test
-    void nameIsShapeByDefault() {
+    void copyKeepsTheName() {
         Shape shape = new Shape() {
             @Override
             public Shape copy() {
                 return this;
             }
+
+            @Override
+            public String name() {
+                return "shape";
+            }
         };
-        assertEquals("shape", shape.name());
+        assertEquals("shape", shape.copy().name());
     }
 }

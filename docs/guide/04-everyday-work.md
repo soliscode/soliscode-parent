@@ -10,7 +10,7 @@ Run each from your library's root.
 
 | Command | What it does |
 |---------|--------------|
-| `mvn -B verify` | The whole build, with every [gate](09-glossary.md#gate) (the performance gate has its own command). Run it before you commit. **Since 0.1.19:** the full suite, the [category](09-glossary.md#category) a release runs; before a merge, the merge build below is enough |
+| `mvn -B verify` | The whole build, with every [gate](09-glossary.md#gate) (the performance gate has its own command). Run it before you commit. **Since 0.1.19:** the full suite, the [category](09-glossary.md#category) a release runs; before a merge, the merge build below is enough. **From the next release:** this build measures every [mutant](09-glossary.md#mutant) and can take up to an hour, so use the merge build before a commit too |
 | `mvn -B -P soliscode-iterate verify` | **Since 0.1.19:** a quick build while you code: Checkstyle, ErrorProne and NullAway, and your unit tests ([Lighter builds](#lighter-builds)) |
 | `mvn -B -P soliscode-merge verify` | **Since 0.1.19:** what a branch must pass before you merge it: every gate, and the untagged integration tests |
 | `mvn -B -Dtest='GreeterTest#greetReturnsGreeting' test` | One test class, or one test method, and nothing after the tests |
@@ -39,7 +39,7 @@ mvn -B verify
 [INFO] BUILD SUCCESS
 ```
 
-This is the [verify](09-glossary.md#verify) that counts. A build that stops earlier, at `test` or `compile`, skips the Javadoc gate and the coverage check, the last two above. **Since 0.1.9:** it also skips the [architecture gate](03-gates/architecture.md), which runs at `prepare-package`. [Getting started](02-getting-started.md#the-first-build) shows the whole output, and what each gate's line means.
+This is the [verify](09-glossary.md#verify) that counts. A build that stops earlier, at `test` or `compile`, skips the Javadoc gate and the coverage check, both after the tests. **Since 0.1.9:** it also skips the [architecture gate](03-gates/architecture.md), which runs at `prepare-package`. [Getting started](02-getting-started.md#the-first-build) shows the whole output, and what each gate's line means.
 
 ### Lighter builds
 
@@ -48,7 +48,7 @@ This is the [verify](09-glossary.md#verify) that counts. A build that stops earl
 | Build | When | What runs |
 |-------|------|-----------|
 | `mvn -B -P soliscode-iterate verify` | After each change, while you code | The [enforcer](03-gates/enforcer.md)'s Java and Maven checks, [Checkstyle](03-gates/checkstyle.md), [ErrorProne and NullAway](03-gates/errorprone-nullaway.md), your unit tests, and the [gate guard](09-glossary.md#gate-guard) of those |
-| `mvn -B -P soliscode-merge verify` | Before you merge a branch | Every gate, and the untagged [integration tests](#integration-tests) |
+| `mvn -B -P soliscode-merge verify` | Before you merge a branch | Every gate, and the untagged [integration tests](#integration-tests). **From the next release:** the [mutation gate](03-gates/mutation.md) on the lines you changed alone |
 | `mvn -B verify` | Before a release | Every gate, and every integration test but those tagged `on-demand`; then the performance gate, on its own command, if your library has it |
 
 A green quick build is not a green build for a merge: only the merge build, or the full one, is.
@@ -231,6 +231,7 @@ The parent sets the version of each library below. Name them without a `<version
 | JUnit (`org.junit.jupiter:junit-jupiter` and the rest of JUnit's BOM) | 6.1.3 | test, or compile in a test library |
 | OpenTest4J (`org.opentest4j:opentest4j`) | 1.3.0 | test, or compile in a test library |
 | AssertJ (`org.assertj:assertj-core`) | 3.27.7 | test |
+| Proptastic (`io.proptastic:proptastic`) | **From the next release:** 1.3.0 | test, for [property tests](#property-tests) |
 | ArchUnit (`com.tngtech.archunit:archunit-junit5`, and `archunit`) | **Since 0.1.9:** 1.5.1 | test, for [rules of your own](03-gates/architecture.md#adding-rules-of-your-own) |
 | JMH (`org.openjdk.jmh:jmh-core`, and its annotation processor `jmh-generator-annprocess`) | **Since 0.1.10:** 1.37 | `jmh-core`: test, for [benchmarks](#benchmarks) (compile for benchmarks in main code); the processor goes on the compiler's processor path, not in your dependencies |
 | Jackson (`com.fasterxml.jackson.core:jackson-databind`) | **Since 0.1.11:** 2.23.0 | compile |
@@ -267,6 +268,46 @@ void greetReturnsGreeting() {
     assertThat(new Greeter().greet("Ada")).isEqualTo("Hello, Ada");
 }
 ```
+
+### Property tests
+
+**From the next release:** the parent manages Proptastic, a library for property tests. An ordinary test checks one example. A property test states what must hold for every input, and the library tries many. Add the dependency, without a version:
+
+```xml
+<dependency>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic</artifactId>
+  <scope>test</scope>
+</dependency>
+```
+
+and write the property in an ordinary `@Test` method:
+
+```java
+@Test
+void greetKeepsTheName() {
+    forAll(strings()).check(name -> assertEquals("Hello, " + name, new Greeter().greet(name)));
+}
+```
+
+`forAll` and `strings` are static imports from `io.proptastic.Proptastic`.
+
+- **In a unit test**, a property tries about 100 inputs, or as many as you ask for with `.tries(250)`. They are the same inputs in every build, so a build doesn't fail one day and pass the next.
+- **In an [integration test](#integration-tests)**, a class named `*IT`, the same happens before a merge. Before a release it tries ten times as many, chosen at random. Put your most important properties in such a class too, so that they meet new inputs.
+- **When a property fails, pin the input it found** before you go on: add it to the test with `.example(...)`, after `forAll(...)`. It then runs first in every build. If you only fix the code, nothing checks that input again.
+
+**Searching for a failing input (fuzzing).** For code that reads input from outside, such as a parser, a longer search is worth running before a release. Run the module's tests first, then the search, for as long as you like:
+
+```bash
+mvn -B -P soliscode-iterate verify
+mvn -B -P soliscode-iterate,soliscode-fuzz proptastic:fuzz -Dproptastic.for=30m
+```
+
+It searches the properties in your unit tests. One that is only in an `*IT` class needs a merge build first.
+
+In a library with several modules, add `-pl <module>` to the second command. If that module depends on another of yours, run `mvn -B -DskipTests install` before both commands, so that Maven can find it.
+
+The two profiles go together: the build refuses `soliscode-fuzz` without `soliscode-iterate`. Pin what it finds before you run `mvn clean`, which deletes it.
 
 ### Integration tests
 

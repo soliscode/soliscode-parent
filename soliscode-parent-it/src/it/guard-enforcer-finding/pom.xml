@@ -20,6 +20,7 @@
 
   <properties>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
     <enforcer.skipRules>requireProperty</enforcer.skipRules>
     <enforcer.rules>alwaysPass</enforcer.rules>
   </properties>

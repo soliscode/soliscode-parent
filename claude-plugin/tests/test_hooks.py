@@ -214,6 +214,70 @@ class ApprovalFlags(unittest.TestCase):
         self.assertAsks("mvn -P -performance verify", "-performance")
         self.assertAsks("mvn -Pfoo,!performance verify", "!performance")
 
+    def test_mutation_gate_asks(self):
+        for command, words in [
+            ("mvn -B -Dmutastic.skip=true verify", "mutastic.skip"),
+            ("mvn -B -P soliscode-iterate mutastic:run -Dmutastic.skip", "mutastic.skip"),
+            ("mvn -B -Dmutastic.threshold=0 verify", "mutastic.threshold"),
+            ("mvn -B -Dmutastic.since=HEAD verify", "mutastic.since"),
+            ("mvn -B -P '!soliscode-iterate' -Dmutastic.threshold=0 verify", "mutastic.threshold"),
+            ("mvn -B -Dmutation.minimum.score=0 verify", "mutation.minimum.score"),
+            ("mvn -B -P soliscode-merge -Dsoliscode.mutation.base=HEAD verify", "soliscode.mutation.base"),
+            ("mvn -B -Dmutastic.testsFrom=x verify", "mutation gate"),
+            ("mvn -B -Dmutastic.jdk=/tmp/j verify", "mutation gate"),
+            ("mvn -B -Dmutastic.failOnNew=true verify", "mutation gate"),
+            ("mvn -B -Dmutastic.suite=x verify", "mutation gate"),
+            ("mvn -B -Dmutastic.operators=x verify", "mutation gate"),
+            ("mvn -B -Dmutastic.excludeTests=x verify", "mutation gate"),
+            ("mvn -B -P '!mutation' verify", "!mutation"),
+            ("mvn -B -P soliscode-iterate mutastic:ignore -Dmutastic.mutant=m1 -Dmutastic.reason=x", "leaves a mutant out"),
+            ("mvn io.mutastic:mutastic-maven-plugin:1.5.3:ignore -Dmutastic.mutant=m1", "leaves a mutant out"),
+            ("mvn mutastic:ignore -Dmutastic.accept -Dmutastic.mutant=m1", "leaves a mutant out"),
+            ("mvn mutastic:ignore -Dmutastic.propose=false -Dmutastic.mutant=m1", "leaves a mutant out"),
+            ("mutastic ignore m1 --reason x", "leaves a mutant out"),
+            ("mutastic ignore --accept m1", "leaves a mutant out"),
+            ("echo 'exclude-tests:' >> mutastic.yaml", "mutastic.yaml"),
+            ("cat > core/mutastic.yaml <<'X'\nX", "mutastic.yaml"),
+            ("sed -i '' 's/a/b/' .mutastic/ignores.yaml", "ignores.yaml"),
+            ("git checkout main -- .mutastic/ignores.yaml", "ignores.yaml"),
+            ("rm -r .mutastic", "ignores.yaml"),
+            ("dd if=/tmp/x of=mutastic.yaml", "mutastic.yaml"),
+            ("dd if=/tmp/x of=.mutastic/ignores.yaml", "ignores.yaml"),
+            ("sed -i '' s/a/b/ .mutastic/*.yaml", "ignores.yaml"),
+            ("rm .mutastic/ignores.*", "ignores.yaml"),
+            ("rm mutastic.*", "mutastic.yaml"),
+        ]:
+            with self.subTest(command=command):
+                self.assertAsks(command, words)
+
+    def test_mutation_while_coding_passes(self):
+        for command in [
+            "mvn -B -P soliscode-iterate mutastic:run -Dmutastic.since=main -Dmutastic.threshold=70",
+            "mvn -B -P soliscode-iterate mutastic:verify -Dmutastic.mutant=m1 -pl core",
+            "mvn -B -P soliscode-iterate mutastic:run -Dmutastic.at=Greeter.java:21",
+            "mvn -B -P soliscode-iterate mutastic:ignore -Dmutastic.propose -Dmutastic.mutant=m1 -Dmutastic.reason=x",
+            "mvn -B -P soliscode-merge verify",
+            "mvn -B -P mutation verify",
+            "mutastic ignore m1 --propose --reason x",
+            "cat mutastic.yaml",
+            "rm -rf target/mutastic",
+            "git add .mutastic/ignores.yaml core/mutastic.yaml",
+            "git diff -- .mutastic/ignores.yaml",
+            "grep -rn 'mutastic:ignore' docs",
+        ]:
+            with self.subTest(command=command):
+                self.assertPasses(command)
+
+    def test_edit_of_a_mutation_exclusion_asks(self):
+        for path in ["/repo/mutastic.yaml", "core/mutastic.yaml", "/repo/.mutastic/ignores.yaml"]:
+            with self.subTest(path=path):
+                out = self.edit("Write", path)
+                self.assertIsNotNone(out)
+                self.assertIn("mutastic.yaml", out["permissionDecisionReason"])
+        for path in ["/repo/docs/mutastic.md", "/repo/.proptastic/.gitignore", "/repo/target/mutastic/mutation.json"]:
+            with self.subTest(path=path):
+                self.assertIsNone(self.edit("Edit", path))
+
     def test_other_performance_goals_pass(self):
         for command in [
             "mvn -B soliscode-performance:run",

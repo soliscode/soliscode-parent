@@ -34,7 +34,7 @@ Run every command from the repository root. You need JDK 25 on the `PATH` and Ma
 scripts/verify.sh --iterate             # (since 0.1.19) the iteration category, while you work: the plugin's and scripts' tests, the link check and mvn -P soliscode-iterate verify with the child project passing alone; not recorded
 scripts/verify.sh                       # a merge's verify, recorded: the full one (since 0.1.19, -P soliscode-merge), or (since 0.1.17) only the plugin's and scripts' tests and the guide's link check, where every changed path is on the scoped list
 scripts/verify.sh --full                # (since 0.1.17) the full verify from clean, recorded: every child project but the performance-* ones
-scripts/verify.sh --release             # a release's: the performance-* ones too, where the performance gate's code changed since the last release
+scripts/verify.sh --release             # a release's: the performance-* ones too, where the performance gate's code changed since the last release; (from the next release) every mutant of the performance modules, about half an hour more
 mvn -B verify                           # the full verify's build, not from clean and not recorded; since 0.1.19 the full suite, every child project, and -P soliscode-merge the merge's build
 mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/ (a performance-* one too)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that needs the setup projects (below)
@@ -105,6 +105,10 @@ The twenty-nine `performance-*` child projects test the performance gate itself,
 
 **Since 0.1.11:** `performance-compare` runs `mvn soliscode-performance:compare`. That goal measures a module's JMH benchmarks under two configurations the module declares, in turns, and compares the second's medians with the first's. The project does this twice. `quiet` against `slow`, a configuration that slows a benchmark, must end `FAILED`. `quiet` against `flaky`, whose second launch fails, must end `NOT MEASURED`. Both builds succeed, since a comparison is a report: its verdict never fails the build, and it is not one of the gate's outcomes ([build-and-test.md](../design/reference/build-and-test.md#performance)). The project is a git repository of its own too, so that its check that no run record was written looks in its own `.git`.
 
+**From the next release:** the [mutation gate](03-gates/mutation.md) has its own. `mutation-finding`, `mutation-minimum-finding` and the `guard-mutation-*-finding` projects fail on it. `mutation-merge` and `mutation-merge-finding` build in a git repository of their own, with a branch that changes a line, to show what a merge measures. `mutation-excluded` shows a test left out with a reason. `property-tests` runs [property tests](04-everyday-work.md#property-tests) in each kind of build, then a short fuzzing search, and `guard-fuzz-profile-finding` shows the fuzzing profile refused in any build but the iteration one.
+
+Every child project with main code sets `mutation.minimum.score`, most of them to 0, since they test another gate.
+
 `license-finding`, `license-missing-finding`, `license-spellings`, `license-shipped`, `license-shipped-finding`, `license-shipped-sspl-finding`, `architecture-test-code-finding`, `architecture-config-finding`, `guard-architecture-version-finding`, `guard-performance-finding`, `guard-performance-version-finding` and `guard-performance-fixtures-finding` depend on setup projects. To build one of them alone, name the setup projects too: `-Dinvoker.test='setup-*,license-spellings'`. Without them the build can't find its dependency, or finds one an earlier run left in `soliscode-parent-it/target/it-repo`.
 
 So the invoker's `SUCCESS` next to a `*-finding` project means that project's build failed as it should. Each one says so in its `invoker.properties`, and its `verify.groovy` checks that the failure came from the right gate. From `checkstyle-finding`:
@@ -158,6 +162,8 @@ A release is made only when the [project owner](09-glossary.md#owner) asks for o
    ```
 
    `--trailer` is optional, and may be given more than once; each adds a trailer line to the release commit. The project gives every commit its `Co-Authored-By:` line this way.
+
+**From the next release:** the release's verify is the one run that measures every mutant of the performance modules. `release.sh` and `deploy.sh` need its record, and leave the mutation gate out of their own builds.
 
 The script picks the version (`1.1.N`, one past the highest `v1.1.*` tag, starting at `1.1.0`; the `v0.1.*` tags before it are not counted), builds and installs it from clean with every child project run again, writes its entry in `RELEASES.md`, commits `Release 1.1.N` and tags `v1.1.N`. That commit also sets the plugin's version and marketplace name to the release, a second commit, `Start 1.1-SNAPSHOT after 1.1.N`, sets them back for `main`, and the script pushes the tag. The entry it wrote for 0.1.2 begins:
 

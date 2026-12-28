@@ -5,6 +5,7 @@
 
 package com.soliscode.performance.plugin;
 
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -317,6 +318,15 @@ class MachineTest {
             (command, out) -> 1, java, TestMachine.host("'AC Power'"));
         assertThatThrownBy(() -> failing.write(List.of(), Map.of(), Optional.empty()))
             .isInstanceOf(RunFailureException.class).hasMessageContaining("could not describe its JVM (exit 1)");
+    }
+
+    @Test
+    @DisplayName("The runner's jar is found whether its class loader names the jar or the jar's root")
+    void runnerJarLocation() {
+        Path jar = Path.of("/m2/with space/api.jar");
+        assertThat(HostKeyMojo.HostKeys.file(jar.toUri())).isEqualTo(jar);
+        assertThat(HostKeyMojo.HostKeys.file(URI.create("jar:" + jar.toUri() + "!/"))).isEqualTo(jar);
+        assertThat(HostKeyMojo.HostKeys.file(URI.create("jar:" + jar.toUri()))).isEqualTo(jar);
     }
 
     private static PowerReading power(final long millis, final String source) {

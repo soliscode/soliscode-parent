@@ -176,6 +176,15 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 2. Commit and push the three together, to your default branch, before you publish. GitHub refuses to start an old workflow from the new script, or a new one from the old script, and nothing is deployed.
 3. Everyone who publishes pulls that commit first. If the script says `GitHub refused to start pages.yml on <branch>`, your clone and GitHub may have different versions of these files: pull or push, then run it again. The Javadoc it stored stays stored.
 
+**From the next release:** the parent has a new gate, [Mutation](03-gates/mutation.md). Every library changes for it:
+1. In each module with main code, set `mutation.minimum.score` to `0`, beside `jacoco.minimum.coverage`.
+2. If your default branch is `master`, set `soliscode.mutation.base` to `master` in the root POM.
+3. Run `mvn -B verify`. If the gate stops and names a test it cannot run, ask whoever owns your library whether to [leave it out](03-gates/mutation.md#a-test-the-tool-cannot-run), then run again.
+4. Set each module's minimum two points under the score in its `Score` line ([why](03-gates/mutation.md#setting-the-minimum)).
+5. Before a merge, run `mvn -B -P soliscode-merge verify`, which measures only the lines you changed. If your merge check is a plain `mvn -B verify`, it now measures everything, and can take up to an hour.
+6. Leave the gate on in your release script. The release takes longer for it. [mutation-testing.md](../design/reference/mutation-testing.md#6-what-a-child-does-when-it-moves), step 4, says what must be in place before a script may leave it out.
+7. If you work with Claude Code, add two entries to your `CLAUDE.md`'s approval list: the mutation gate's flags (`-Dmutation.minimum.score`, `-Dsoliscode.mutation.base`, a `-Dmutastic.` property that skips or narrows the gate, `-P '!mutation'`); and leaving out a test or a mutant, in `mutastic.yaml` or `.mutastic/ignores.yaml`, with `mutastic:ignore`, or with `@DoNotMutate`, `@CoverageIgnore` or `@Generated` on code you wrote. The plugin asks before most of these. It cannot see the annotations.
+
 ## A release, not a snapshot
 
 Use a release, such as `1.1.0`, in your `<parent>`.

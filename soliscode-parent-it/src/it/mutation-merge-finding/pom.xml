@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #48: the reactor of mutation-merge, whose branch adds Added with a test that asserts nothing. The pre-merge
+     category fails on it, and, in its second build, on a base branch that is not there. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>mutation-merge-finding</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+
+  <modules>
+    <module>notes</module>
+    <module>core</module>
+  </modules>
+
+  <profiles>
+    <!-- the base branch of a child whose default branch is master, which this repository does not have -->
+    <profile>
+      <id>base-master</id>
+      <properties>
+        <soliscode.mutation.base>master</soliscode.mutation.base>
+      </properties>
+    </profile>
+  </profiles>
+</project>

@@ -1,0 +1,3 @@
+exclude-tests:
+  - test: GreeterModuleTest#greeterIsInItsModule
+    reason: checks the module's name, which a class path run does not have

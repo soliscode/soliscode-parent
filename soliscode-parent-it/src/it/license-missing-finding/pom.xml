@@ -21,6 +21,7 @@
 
   <properties>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
     <!-- The plugin's own switches, which the parent fixes: the gate still runs and still fails -->
     <license.skipAddThirdParty>true</license.skipAddThirdParty>
     <license.failOnBlacklist>false</license.failOnBlacklist>

@@ -7,6 +7,7 @@ package com.soliscode.performance.plugin;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -189,12 +190,23 @@ public final class HostKeyMojo extends AbstractMojo {
             List<String> elements = new ArrayList<>();
             for (final Class<?> type : List.of(Main.class, org.openjdk.jmh.runner.Runner.class)) {
                 try {
-                    elements.add(Path.of(type.getProtectionDomain().getCodeSource().getLocation().toURI()).toString());
+                    elements.add(file(type.getProtectionDomain().getCodeSource().getLocation().toURI()).toString());
                 } catch (final URISyntaxException | RuntimeException e) {
                     throw new RunFailureException(prefix + "the plugin's runner cannot be found: " + e, e);
                 }
             }
             return String.join(File.pathSeparator, elements);
+        }
+
+        /// The jar or directory a class came from. A class loader may name a jar as `jar:file:/x.jar!/`, the address of
+        /// its root, as the mutation gate's does; the path wanted is the jar's own.
+        static Path file(final URI location) {
+            if (!"jar".equals(location.getScheme())) {
+                return Path.of(location);
+            }
+            String jar = location.getRawSchemeSpecificPart();
+            int root = jar.indexOf("!/");
+            return Path.of(URI.create(root < 0 ? jar : jar.substring(0, root)));
         }
     }
 }

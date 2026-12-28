@@ -19,6 +19,7 @@
   <version>1</version>
   <properties>
     <jacoco.minimum.coverage>0.00</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
   </properties>
 
   <dependencies>

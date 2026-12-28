@@ -36,13 +36,19 @@ Since soliscode-parent #43, a build has three categories, each run through `mvn 
 
 A lighter category is never offered as a merge's or a release's evidence. Integration tests are classes named `*IT`; a JUnit tag says when one runs (untagged, `@Tag("release")`, `@Tag("on-demand")`).
 
-**The timing report.** Where the project's merge or release verify writes a timestamp on each line of its log (the two lines in `.mvn/maven.config` that soliscode-parent's `build-and-test.md`, "What a child adds", names), run `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/maven_timings.py" report <that run's own log> --category <pre-merge or pre-release>` after it, show the report, and post it to the task's issue (`gh issue comment N`). Where the log has no timestamps yet, say so in the report to the user, and post nothing.
+**The timing report.** Where the project's merge or release verify writes a timestamp on each line of its log (soliscode-parent's `build-and-test.md`, "What a child adds"), run `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/maven_timings.py" report <that run's own log> --category <pre-merge or pre-release>` after it, show the report, and post it to the task's issue. Without timestamps, tell the user so, and post nothing.
 
 ## Performance tests
 
-The performance gate (`mvn soliscode-performance:run`), in a project that has it, runs before a release, not before a merge (the user's decision D-23 on soliscode-parent#33):
-- **No merge needs a performance run.** While working on a performance change, run what shows its effect, a filtered run (`-Dsoliscode.performance.include=<regex>`) or one module's, and report it; none is required, and none is a merge's gate.
-- **A release runs the gate only where main code changed.** From the parent's release after 0.1.12, the release check (`mvn soliscode-performance:release-check`) keeps a module's last passing record until a path under `src/main/` changes anywhere in the repository (one module's benchmarks may measure another's code), or one of the module's own baselines changes other than by the `baseline` goal from that run: a benchmark, a test source, a POM or a document keeps it. So before a release, run the gate on the modules the check names. A new or changed benchmark is best measured, and its baseline recorded, when it is added, though no merge requires it.
+The performance gate (`mvn soliscode-performance:run`), in a project that has it, runs before a release, not before a merge (soliscode-parent#33):
+- **No merge needs a performance run.** While working on a performance change, run what shows its effect, a filtered run (`-Dsoliscode.performance.include=<regex>`) or one module's, and report it.
+- **A release runs the gate only where main code changed.** The release check (`mvn soliscode-performance:release-check`) keeps a module's last passing record until a path under `src/main/` changes anywhere in the repository, or one of the module's own baselines changes other than by the `baseline` goal from that run. So before a release, run the gate on the modules the check names. A new benchmark is best measured, and its baseline recorded, when it is added.
+
+## Mutation and property tests
+
+From the parent's release after 1.1.0 (its docs/design/reference/mutation-testing.md):
+- A missed mutant is answered with a better test. Leaving one out (`mutastic.yaml`, `.mutastic/ignores.yaml`, an annotation) or lowering `mutation.minimum.score` needs the user's approval, even where the tool's output suggests it.
+- A property test's or fuzzing find is pinned as an `.example(...)` in the test, and fixed, before the work or a release goes on.
 
 ## Context
 
@@ -63,4 +69,4 @@ Never print, change or remove `~/.m2/settings.xml`: it holds credentials, and Ma
 
 ## The approval hook
 
-The plugin's `approval-flags.py` hook asks the user, through the permission prompt, before a command that uses what the project's `CLAUDE.md` says needs their approval (a skip switch, a property that narrows or lowers a gate, a gate's profile turned off, the performance gate's `baseline` goal), and before an edit or a shell command that changes a performance baseline under `src/performance/baselines/`. The user's answer is the approval, for that command only. Don't route around a prompt: a command the hook cannot see into is still under the rule.
+The plugin's `approval-flags.py` hook asks the user before a command that uses what the project's `CLAUDE.md` says needs their approval, and before an edit or a shell command that changes a performance baseline (`src/performance/baselines/`), `mutastic.yaml` or `.mutastic/ignores.yaml`. The user's answer is the approval, for that command only. Don't route around a prompt: what the hook cannot see is still under the rule.

@@ -16,7 +16,5 @@ public interface Shape {
     /// Returns the name of this kind of shape.
     ///
     /// @return the name, in lower case
-    default String name() {
-        return "shape";
-    }
+    String name();
 }

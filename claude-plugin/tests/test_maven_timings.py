@@ -152,7 +152,8 @@ class Boundaries(unittest.TestCase):
                  "default-test": "Unit tests", "soliscode-integration-test": "Integration tests",
                  "soliscode-coverage-check": "Coverage", "soliscode-javadoc": "Javadoc", "soliscode-license": "Licences",
                  "soliscode-license-shipped": "Licences",
-                 "soliscode-architecture": "Architecture", "default-jar": "Other"}
+                 "soliscode-mutation": "Mutation", "soliscode-mutation-minimum": "Mutation",
+                 "soliscode-guard-mutation-full": "Gate guard", "soliscode-architecture": "Architecture", "default-jar": "Other"}
         for execution, name in cases.items():
             self.assertEqual(maven_timings.gate(execution, "x"), name, execution)
         self.assertEqual(maven_timings.gate("integration-test", "invoker"), "Child projects (invoker)")

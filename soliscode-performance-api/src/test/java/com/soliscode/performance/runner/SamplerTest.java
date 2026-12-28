@@ -10,6 +10,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -333,6 +335,30 @@ class SamplerTest {
             }
         }
         assertThat(ticks / before.length / seconds).as("ticks per processor per second").isBetween(90.0, 110.0);
+    }
+
+    @Test
+    @DisplayName("load.json holds the table's rate, the interval, and each sample's and window's figures")
+    void loadJson() {
+        SimulatedTable table = new SimulatedTable(8, Long.SIZE);
+        Sampler sampler = sampler(table);
+        sampler.sample();
+        table.advance(60, 1.5, 0.5);
+        table.use(SimulatedTable.RUNNER, 90);
+        sampler.sample();
+
+        Sampler.Sample first = sampler.samples().getFirst();
+        Sampler.Sample last = sampler.samples().getLast();
+        Sampler.Window window = sampler.windows().getFirst();
+        assertThat(last.wallMillis() - first.wallMillis()).isBetween(60_000L, 60_100L);
+        assertThat(sampler.json()).isEqualTo(Map.of("format", 1, "tickRate", table.tickRate(),
+            "intervalSeconds", Sampler.INTERVAL.toSeconds(),
+            "samples", List.of(
+                Map.of("wallMillis", first.wallMillis(), "attempts", 1, "failure", Optional.empty()),
+                Map.of("wallMillis", last.wallMillis(), "attempts", 1, "failure", Optional.empty())),
+            "windows", List.of(Map.of("startMillis", first.wallMillis(), "endMillis", last.wallMillis(),
+                "seconds", window.seconds(), "systemCores", window.systemCores(), "ownCores", window.ownCores(),
+                "foreignCores", window.foreignCores(), "measured", true, "cause", Optional.empty()))));
     }
 
     @Test

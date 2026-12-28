@@ -15,5 +15,6 @@ class SquareTest {
     void copiesKeepTheSide() {
         Square square = Square.builder().side(2).copy().build();
         assertEquals("square of 2", square.copy().name());
+        assertEquals("builder of squares", Square.builder().name());
     }
 }

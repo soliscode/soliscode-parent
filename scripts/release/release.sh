@@ -94,10 +94,12 @@ recorded=$(sed -n 's/^performance=//p' "$record")   # since #33: ran, not-needed
 # (docs/design/performance/design.md, section 12.8).
 # Since #43 the full suite runs every child project, and -P it-no-performance leaves the performance-* ones out where
 # they are not needed; the lighter categories are turned off, whatever the Maven settings turn on.
-profile=(-P 'it-no-performance,!soliscode-merge,!soliscode-iterate')
+# Since #48 the mutation gate is left out: the pre-release verify on record for this tree, checked above, ran it in full,
+# and it takes too long to run twice (docs/design/reference/mutation-testing.md, section 2).
+profile=(-P 'it-no-performance,!soliscode-merge,!soliscode-iterate,!mutation')
 if since=$(performance_needed "$tree"); then
     [[ "$recorded" == "ran" ]] || die "the performance gate's code changed since $since, and the verify on record for tree $tree did not run the performance-* child projects (${recorded:-no entry}). Run scripts/verify.sh --release on main first."
-    profile=(-P '!soliscode-merge,!soliscode-iterate')
+    profile=(-P '!soliscode-merge,!soliscode-iterate,!mutation')
 fi
 commit=$(git rev-parse HEAD)
 short=$(git rev-parse --short HEAD)
