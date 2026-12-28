@@ -210,7 +210,7 @@ Each release's Javadoc of the rules jar and the performance gate's modules is pu
 
 `scripts/publish-javadoc.sh <version>` builds it on your machine, in a temporary worktree of the release's tag (`mvn -B -Drevision=<version> -DskipTests -Dmaven.test.skip.exec=true package site`). It stores the Javadoc as the asset `javadoc-<version>.zip` of the tag's GitHub release, making the release if the tag has none, and skipping a version stored already. Then it starts the project's one workflow, `.github/workflows/pages.yml`, on GitHub's own runners, whose one job, `pages`, copies the newest stored versions into the site. The script then checks the site as a stranger would. It needs `gh`, logged in. [github.md](../design/reference/github.md#2-the-published-javadoc-on-github-pages) has the design.
 
-**Since 0.1.19:** the script sends the job only the newest three stored versions (`soliscode.javadoc.site.versions`, 3 in this project's `pom.xml`), and older versions stay stored on their releases. The job's work, `scripts/pages-site.sh`, fills `latest/` without copying the newest version, and refuses a site over the Pages cap before it is deployed; the script prints the job's lines, the site's size among them. [Publishing your Javadoc](04-everyday-work.md#how-many-versions-your-site-keeps-and-its-size) has what a library sees.
+**Since 0.1.19:** the job puts only the newest three stored versions into the site (`soliscode.javadoc.site.versions`, 3 in this project's `pom.xml`), and older versions stay stored on their releases. The job's work, `scripts/pages-site.sh`, fills `latest/` without copying the newest version, and refuses a site over the Pages cap before it is deployed; the script prints the job's lines, the site's size among them. [Publishing your Javadoc](04-everyday-work.md#how-many-versions-your-site-keeps-and-its-size) has what a library sees.
 
 **Since 0.1.15:** that build runs no test, since the release ran them all before its tag; [`publish-javadoc-build`](#the-child-projects) shows it.
 
@@ -225,7 +225,7 @@ It prints the repository, its visibility, how Pages is built, the branch the wor
 Each check of the site gives up after 30 seconds, and the wait for the new deployment after two minutes in all, naming the address that did not answer, so a stalled Pages server fails the publish rather than hanging it.
 
 - **A failed publish does not undo the release.** The tag and the installed artifacts stand. Run the script again: it skips the version if it was stored, and deploys again.
-- **Publish from one place at a time.** The script refuses to start the workflow while another run of it is queued or in progress.
+- **From the next release:** two people can publish different versions at the same time. Each run of the workflow reads which versions are stored when its turn comes, so the last run leaves the newest ones on the site. If the script says its run was cancelled, and nobody cancelled it, GitHub dropped it from the queue for a later one: run the script again to check the site.
 - **Nothing is built in CI.** The workflow runs only when the script starts it, never on a push or a pull request, and builds nothing.
 
 The setting it needs was set once, with the owner's approval: Pages, with GitHub Actions as its source (`gh api -X POST repos/soliscode/soliscode-parent/pages -f build_type=workflow`). A library that publishes sets its own up the same way ([github.md](../design/reference/github.md#26-what-a-project-sets-up-once)).

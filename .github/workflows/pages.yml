@@ -5,7 +5,8 @@
 # and stored as an asset of each version's GitHub release, to GitHub Pages. It builds nothing and runs no gate; the
 # gates run locally (docs/design/reference/documentation.md, section 3). Only publish-javadoc.sh starts it
 # (gh workflow run): no push, pull request or schedule does. A child that publishes has a copy, and one of
-# scripts/pages-site.sh, which the job runs, both installed by soliscode:docs from the tag of its parent version.
+# scripts/pages-site.sh and scripts/publish-javadoc.sh, which the job runs and reads, all three installed by
+# soliscode:docs from the tag of its parent version, and committed together.
 name: pages
 # The run's name carries the token publish-javadoc.sh made for this publish, so that it finds its own run.
 run-name: pages ${{ inputs.token }}
@@ -13,8 +14,8 @@ run-name: pages ${{ inputs.token }}
 on:
   workflow_dispatch:
     inputs:
-      versions:
-        description: The stored Javadoc versions to publish, oldest first, separated by spaces; the last is latest/.
+      keep:
+        description: How many of the newest stored Javadoc versions the site keeps; the newest is latest/.
         required: true
         type: string
       token:
@@ -27,7 +28,10 @@ permissions:
   pages: write
   id-token: write
 
-# Two deployments never run at once, and none is cancelled for another, so an older list cannot replace a newer one.
+# Two deployments never run at once, and a running one is never cancelled for another. The group does not promise an
+# order, and GitHub cancels a pending run when another is queued. Neither matters: a run reads the stored versions once
+# it is running, never from its caller, so the last run to go deploys every version whose publish started a run before
+# it did (documentation.md, section 3.2, "Publishers at the same time").
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -43,34 +47,40 @@ jobs:
     # The inputs reach the steps through env: alone, never as an expression inside a script, so that an input cannot
     # inject shell before the check runs.
     env:
-      VERSIONS: ${{ inputs.versions }}
+      KEEP: ${{ inputs.keep }}
     steps:
       # Each action is pinned by its commit, with its version in the comment (dependency-management.md).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-      - name: Check the versions
+      - name: Check K
         shell: bash
         run: |
-          # The pattern in a variable, so that its space is not read as a word break by any bash
-          pattern='^[0-9]+(\.[0-9]+)*( [0-9]+(\.[0-9]+)*)*$'
-          [[ "$VERSIONS" =~ $pattern ]] \
-            || { echo "pages: refused: the versions input ('$VERSIONS') is not a list of versions"; exit 1; }
-      - name: Download the stored versions
+          [[ "$KEEP" =~ ^[1-9][0-9]{0,4}$ ]] && (( KEEP <= 10000 )) \
+            || { echo "pages: refused: the keep input ('$KEEP') is not a whole number from 1 to 10000"; exit 1; }
+      # The list is read here, once this run has the concurrency group, by publish-javadoc.sh's own rule for what is
+      # stored (sourced, it defines its functions and runs nothing).
+      - name: Read and download the stored versions
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          source scripts/publish-javadoc.sh
+          versions=$(newest_stored "$GITHUB_REPOSITORY" "$KEEP")
+          [[ -n "$versions" ]] || { echo "pages: refused: no stored Javadoc version in $GITHUB_REPOSITORY"; exit 1; }
+          printf '%s\n' "$versions" > "$RUNNER_TEMP/versions"
           mkdir -p "$RUNNER_TEMP/javadoc"
-          for version in $VERSIONS; do
+          for version in $versions; do
             gh release download "v$version" --repo "$GITHUB_REPOSITORY" --pattern "javadoc-$version.zip" \
               --dir "$RUNNER_TEMP/javadoc"
           done
       # The site's layout, latest/'s stub pages and the size check: scripts/pages-site.sh, from this checkout.
       - name: Lay out the site
         shell: bash
-        run: sh scripts/pages-site.sh "$RUNNER_TEMP/javadoc" $VERSIONS
+        run: |
+          versions=$(cat "$RUNNER_TEMP/versions")
+          sh scripts/pages-site.sh "$RUNNER_TEMP/javadoc" $versions
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public

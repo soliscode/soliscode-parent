@@ -11,7 +11,8 @@
 # with publish-javadoc.sh and the workflow from the tag of its parent version.
 #
 # Usage: GITHUB_RUN_ID=<run id> sh scripts/pages-site.sh <zip directory> <version>...
-#        (each version's javadoc-<version>.zip in the directory, oldest first; the last is latest/)
+#        (each version's javadoc-<version>.zip in the directory, oldest first; the last is latest/; the workflow gives
+#        the versions stored when its run reads them)
 
 set -eu
 # No path here is a pattern: a version given as * must reach the check below as it is.

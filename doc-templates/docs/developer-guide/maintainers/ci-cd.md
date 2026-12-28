@@ -12,18 +12,18 @@
 flowchart LR
     S[publish-javadoc.sh] --> B[Build the Javadoc from the tag, no tests]
     B --> U[Store javadoc-version.zip on the tag's GitHub release]
-    U --> P[Start the workflow with the versions]
-    P --> J[pages job: unpack each version]
+    U --> P[Start the workflow]
+    P --> J[pages job: read which versions are stored, unpack the newest]
     J --> W[Site: one folder for each version, and latest]
 ```
 
 - The script builds the release's site on your Mac, from its tag, with `mvn -B -Drevision=0.1.N -DskipTests -Dmaven.test.skip.exec=true package site`. It runs no test: not the unit tests, not a suite a module's POM turns on itself, and not the tests the site's Surefire report would run again. The release ran them all, and a flaky test must not fail a publish.
 - The workflow runs on the repository's default branch, the one GitHub names in its settings, and reads `.github/workflows/pages.yml` from there. `scripts/publish-javadoc.sh --check` prints it.
 - The workflow has only `on: workflow_dispatch`: it runs only when started (`gh workflow run`). A push, a pull request or a schedule starts none.
-- Its input `versions` lists the newest stored versions, separated by spaces: three, unless the root `pom.xml` sets `soliscode.javadoc.site.versions` in its own `<properties>` to another number. Older versions stay on their releases; raising the number brings them back at the next publish.
-- The `pages` job runs on GitHub's hosted runner, free for a public repository. It downloads each version's `javadoc-<version>.zip` from its release, and runs `scripts/pages-site.sh`, which comes from the SolisCode templates with the workflow: commit the two together. The script unzips each version into `public/<version>/`, writes `public/index.html`, which lists the versions, and fills `latest/` with small pages that send the reader on to the newest version's same page, without copying it.
+- Its input `keep` is how many of the newest stored versions the site holds: three, unless the root `pom.xml` sets `soliscode.javadoc.site.versions` in its own `<properties>` to another number. Older versions stay on their releases; raising the number brings them back at the next publish.
+- The `pages` job runs on GitHub's hosted runner, free for a public repository. It reads which versions are stored on the releases when it runs, by the rule in `scripts/publish-javadoc.sh`, downloads each one's `javadoc-<version>.zip`, and runs `scripts/pages-site.sh`. The workflow and the two scripts come from the SolisCode templates: commit the three together. `pages-site.sh` unzips each version into `public/<version>/`, writes `public/index.html`, which lists the versions, and fills `latest/` with small pages that send the reader on to the newest version's same page, without copying it.
 - Then the job measures the site. GitHub refuses a Pages site over 1 GB; the job refuses one over 10^9 bytes first, so nothing is deployed and the previous site stays. It warns above 80%. `scripts/publish-javadoc.sh` prints the job's lines, the site's size among them, and when the job refuses, what to change: a smaller `soliscode.javadoc.site.versions`, or more left out of the Javadoc, which shrinks the site from the next release on, since a stored version is never rebuilt.
-- The workflow's concurrency group, `pages`, keeps two deployments from running at once. The script refuses to start one while another run is queued or in progress.
+- The workflow's concurrency group, `pages`, keeps two deployments from running at once. Two people may publish different versions at the same time: each run reads the stored versions when its turn comes, so the last one leaves the newest list on the site, in whatever order they run. When three publish at once, GitHub may cancel a waiting run. Its script says so and fails; the run that took its place deploys its version too.
 - A deployment replaces the whole site, so each one holds every version it lists.
 
 ## The site

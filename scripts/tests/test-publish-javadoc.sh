@@ -7,8 +7,9 @@
 # that the child projects that show the site build run no test build with it (#35); branch_refusal, the branch the
 # workflow runs on (#36); javadoc_versions, which releases hold a stored version; site_versions, the number of
 # versions the site keeps, read from the root POM (#41); and the script itself, against a stub of
-# gh in a scratch repository: the workflow's start (gh workflow run given the default branch from the API and the
-# list), the lookup of its run by the publish's token, the refusal while a run is in progress, the limit on the run,
+# gh in a scratch repository: the workflow's start (gh workflow run given the default branch from the API and K), the
+# lookup of its run by the publish's token, two publishes at the same time (#47), their runs in either order, each run
+# made by the run: steps of .github/workflows/pages.yml itself, the limit on the run,
 # the job's lines from its log and the advice when the job refuses the site, and step 8's reads of the site, against
 # a small HTTP server of the test's own serving sites pages-site.sh lays out, with their timeouts (#38), each read with
 # a query string of its own, and the probes: this deployment's must answer 200 and the previous one's 404.
@@ -110,12 +111,25 @@ if [[ "$got" != "0.1.9 0.1.10 1.0.0 " ]]; then
     failures=$((failures + 1))
 fi
 
+# Versions equal as numbers come in one order, that of their text, not in a set's, which changes from run to run (#47).
+ran=$((ran + 1))
+pages_json=$(for v in 1.1 1.001 1.00001 1.01 1.0001; do
+    printf '[{"tag_name": "v%s", "assets": [{"name": "javadoc-%s.zip"}]}]\n' "$v" "$v"
+done)
+got=$(javadoc_versions <<< "$pages_json" | tr '\n' ' ')
+if [[ "$got" != "1.00001 1.0001 1.001 1.01 1.1 " ]]; then
+    echo "FAIL: javadoc_versions on versions equal as numbers gave '$got'" >&2
+    failures=$((failures + 1))
+fi
+
 # The script itself, run against a stub of gh in a scratch repository whose origin is a GitHub repository whose
 # default branch is release/1.2+docs (#36): the branch GitHub gives reaches gh workflow run, --check prints it, and
 # a repository with none is refused before any run. The version is stored already, so no build runs; without a
 # Pages URL the stub refuses to start the workflow, so the script stops there. The stub is written line by line,
 # not from a here-document. What it is given: STUB_BRANCH (JSON), STUB_VISIBILITY, STUB_HAS_PAGES, STUB_BUILD,
-# STUB_PAGES (the site's URL), STUB_STORED (the versions on releases), STUB_BUSY (the status of a run not finished),
+# STUB_PAGES (the site's URL), STUB_STORED (the versions on releases), STUB_LATER (the versions on them from the
+# workflow's start on), STUB_RUN (this publish's run id, 7 if not set), STUB_RACE (the runs GitHub makes at the
+# workflow's start, in order, each <dispatch file>:<run id>, "mine" for this publish's; none where it is not set),
 # STUB_LOOKUP (other: only another publish's run is listed), STUB_WATCH (hang: the run never ends) and STUB_STATE
 # (the run's conclusion). It records gh workflow run's arguments in dispatch and a cancel in cancelled.
 stubs=$(mktemp -d "${TMPDIR:-/tmp}/test-publish-javadoc-stubs.XXXXXX")
@@ -123,7 +137,7 @@ trap 'rm -rf "$stubs"' EXIT
 mkdir -p "$stubs/bin" "$stubs/repo" "$stubs/no-hooks"
 gh_stub=(
     '#!/usr/bin/env bash'
-    'repo=soliscode/soliscode-market'
+    'repo=soliscode/soliscode-market run=${STUB_RUN:-7}'
     'case "$*" in'
     '    "api repos/$repo")'
     '        printf "{\"visibility\": \"%s\", \"has_pages\": %s, \"default_branch\": %s}\n" "${STUB_VISIBILITY:-public}" "${STUB_HAS_PAGES:-true}" "$STUB_BRANCH" ;;'
@@ -132,22 +146,26 @@ gh_stub=(
     '    "release view v"*" --repo $repo") ;;'
     '    "release upload v"*" --repo $repo") touch "$STUB_DIR/uploaded" ;;'
     '    "api --paginate repos/$repo/releases?per_page=100")'
-    '        list=${STUB_STORED:-0.1.15}; [[ ! -f "$STUB_DIR/uploaded" ]] || list=$STUB_STORED_AFTER'
+    '        list=${STUB_STORED:-0.1.15}; [[ ! -f "$STUB_DIR/later" ]] || list=$(cat "$STUB_DIR/later"); [[ ! -f "$STUB_DIR/uploaded" ]] || list=$STUB_STORED_AFTER'
     '        sep=""; printf "["; for v in $list; do printf "%s{\"tag_name\": \"v%s\", \"assets\": [{\"name\": \"javadoc-%s.zip\", \"state\": \"uploaded\"}]}" "$sep" "$v" "$v"; sep=", "; done; echo "]" ;;'
-    '    "run list --repo $repo --workflow pages.yml --json status --limit 50")'
-    '        echo "[{\"status\": \"${STUB_BUSY:-completed}\"}, {\"status\": \"completed\"}]" ;;'
-    '    "workflow run pages.yml --repo $repo "*) printf "%s\n" "$@" > "$STUB_DIR/dispatch"; [[ -n "$STUB_PAGES" ]] || exit 1 ;;'
+    '    "workflow run pages.yml --repo $repo "*) printf "%s\n" "$@" > "$STUB_DIR/dispatch"; [[ -n "$STUB_PAGES" ]] || exit 1'
+    '        [[ -z "$STUB_LATER" ]] || echo "$STUB_LATER" > "$STUB_DIR/later"'
+    '        for job in $STUB_RACE; do'
+    '            file=${job%%:*}; [[ "$file" != mine ]] || file=$STUB_DIR/dispatch'
+    '            python3 -I "$STUB_DIR/job.py" "$STUB_DIR" "$STUB_WORKFLOW" "$file" "${job#*:}" "${STUB_PAGES##*/}" || exit 1'
+    '        done ;;'
+    '    "release download v"*" --repo $repo --pattern javadoc-"*".zip --dir "*) cp "$STUB_DIR/zips/$7" "$9/" ;;'
     '    "run list --repo $repo --workflow pages.yml --event workflow_dispatch --json databaseId,displayTitle --limit 50")'
     '        token=$(sed -n "s/^token=//p" "$STUB_DIR/dispatch")'
     '        if [[ "$STUB_LOOKUP" == other ]]; then echo "[{\"databaseId\": 5, \"displayTitle\": \"pages 0123456789abcdef\"}]"'
-    '        else echo "[{\"databaseId\": 5, \"displayTitle\": \"pages 0123456789abcdef\"}, {\"databaseId\": 7, \"displayTitle\": \"pages $token\"}]"; fi ;;'
-    '    "run watch 7 --repo $repo --exit-status --interval "*)'
+    '        else echo "[{\"databaseId\": 5, \"displayTitle\": \"pages 0123456789abcdef\"}, {\"databaseId\": $run, \"displayTitle\": \"pages $token\"}]"; fi ;;'
+    '    "run watch $run --repo $repo --exit-status --interval "*)'
     '        [[ "$STUB_WATCH" != hang ]] || exec sleep 30'
     '        [[ "${STUB_STATE:-success}" == success ]] ;;'
-    '    "run view 7 --repo $repo --json status,conclusion,url") echo "{\"status\": \"completed\", \"conclusion\": \"${STUB_STATE:-success}\", \"url\": \"stub\"}" ;;'
-    '    "run view 7 --repo $repo --json status --jq .status") [[ "$STUB_WATCH" == hang ]] && echo in_progress || echo completed ;;'
-    '    "run view 7 --repo $repo --log") [[ -f "$STUB_DIR/log" ]] && cat "$STUB_DIR/log" || exit 1 ;;'
-    '    "run cancel 7 --repo $repo") touch "$STUB_DIR/cancelled" ;;'
+    '    "run view $run --repo $repo --json status,conclusion,url") echo "{\"status\": \"completed\", \"conclusion\": \"${STUB_STATE:-success}\", \"url\": \"stub\"}" ;;'
+    '    "run view $run --repo $repo --json status --jq .status") [[ "$STUB_WATCH" == hang ]] && echo in_progress || echo completed ;;'
+    '    "run view $run --repo $repo --log") [[ -f "$STUB_DIR/log" ]] && cat "$STUB_DIR/log" || exit 1 ;;'
+    '    "run cancel $run --repo $repo") touch "$STUB_DIR/cancelled" ;;'
     '    *) echo "gh stub: unexpected $*" >&2; exit 1 ;;'
     'esac'
 )
@@ -156,6 +174,58 @@ printf '#!/usr/bin/env bash\nmkdir -p target/site/en/apidocs && echo "<html/>" >
     > "$stubs/bin/mvn"
 printf '#!/usr/bin/env bash\nexit 1\n' > "$stubs/bin/pgrep"
 chmod +x "$stubs/bin/gh" "$stubs/bin/mvn" "$stubs/bin/pgrep"
+# A run of the workflow (#47), as GitHub makes it: job.py <stubs> <pages.yml> <dispatch> <run id> <site> runs the run:
+# steps of the workflow file, each in a bash of its own as GitHub starts one, in a fresh checkout with this
+# repository's scripts, with the env: values that are an input (from the dispatch) or the token, and puts the site
+# they lay out in place of $stubs/site/<site>. With --steps <pages.yml> it prints the steps' names instead, and with
+# --step <pages.yml> <name> it runs that one alone, in the environment it is given. The stub of gh calls it at the
+# workflow's start. Written line by line, not from a here-document.
+workflow_file=$root/.github/workflows/pages.yml
+job_py=(
+    'import os, re, shutil, subprocess, sys, tempfile'
+    'def steps(path):'
+    '    found, name, block, indent = [], None, None, 0'
+    '    for line in open(path).read().split("\n"):'
+    '        if block is not None:'
+    '            if not line.strip() or len(line) - len(line.lstrip()) > indent:'
+    '                block.append(line)'
+    '                continue'
+    '            block = None'
+    '        if re.match(r"      - ", line):'
+    '            name = None'
+    '        match = re.match(r"      - name: (.*)", line)'
+    '        if match:'
+    '            name = match.group(1)'
+    '        match = re.match(r"( +)run: (.*)", line)'
+    '        if match:'
+    '            indent = len(match.group(1))'
+    '            block = [] if match.group(2) == "|" else [match.group(2)]'
+    '            found.append((name, block))'
+    '    return [(name, "\n".join(lines)) for name, lines in found]'
+    'def bash(text, **options):'
+    '    return subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", text], **options).returncode'
+    'if sys.argv[1] == "--steps":'
+    '    print("|".join(str(name) for name, _ in steps(sys.argv[2])))'
+    '    sys.exit(0)'
+    'if sys.argv[1] == "--step":'
+    '    sys.exit(bash(dict(steps(sys.argv[2]))[sys.argv[3]]))'
+    'stubs, workflow, dispatch, run, site = sys.argv[1:]'
+    'inputs = dict(line.split("=", 1) for line in open(dispatch).read().split("\n") if "=" in line)'
+    'work = tempfile.mkdtemp(dir=stubs)'
+    'os.symlink(os.path.join(stubs, "scripts"), os.path.join(work, "scripts"))'
+    'env = dict(os.environ, GITHUB_REPOSITORY="soliscode/soliscode-market", GITHUB_RUN_ID=run, RUNNER_TEMP=os.path.join(work, "temp"))'
+    'os.mkdir(env["RUNNER_TEMP"])'
+    'for name, value in re.findall(r"^ +([A-Z_]+): \$\{\{ inputs\.(\w+) \}\}$", open(workflow).read(), re.M):'
+    '    env[name] = inputs[value]'
+    'for name, text in steps(workflow):'
+    '    if bash(text, cwd=work, env=env, stdout=subprocess.DEVNULL) != 0:'
+    '        sys.exit("job.py: the step %s of run %s failed" % (name, run))'
+    'target = os.path.join(stubs, "site", site)'
+    'shutil.rmtree(target, ignore_errors=True)'
+    'os.rename(os.path.join(work, "public"), target)'
+)
+printf '%s\n' "${job_py[@]}" > "$stubs/job.py"
+ln -s "$root/scripts" "$stubs/scripts"
 # The scratch repository is on trunk, a branch GitHub's answer does not name, so that the branch the run is started on
 # can only come from GitHub's default_branch, not from the local checkout.
 git -C "$stubs/repo" init -q
@@ -164,6 +234,7 @@ git -C "$stubs/repo" symbolic-ref HEAD refs/heads/trunk
 git -C "$stubs/repo" -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false \
     -c core.hooksPath="$stubs/no-hooks" commit -q --allow-empty -m test
 git -C "$stubs/repo" -c tag.gpgSign=false tag v0.1.15
+git -C "$stubs/repo" -c tag.gpgSign=false tag v0.1.14
 git -C "$stubs/repo" -c tag.gpgSign=false tag v0.1.12
 # The scratch repository's root POM, which site_versions reads from the working copy (#41): K is set by stub_keep.
 stub_keep() {
@@ -190,31 +261,32 @@ except subprocess.TimeoutExpired:
 run_stubbed() {
     local branch=$1
     shift
-    rm -f "$stubs/dispatch" "$stubs/cancelled" "$stubs/uploaded"
+    rm -f "$stubs/dispatch" "$stubs/cancelled" "$stubs/uploaded" "$stubs/later"
     (cd "$stubs/repo" && "${stub_limit[@]}" env -u MAVEN_ARGS -u MAVEN_OPTS -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS -u JDK_JAVA_OPTIONS \
         PATH="$stubs/bin:$PATH" STUB_DIR="$stubs" STUB_BRANCH="$branch" STUB_VISIBILITY="${STUB_VISIBILITY:-}" \
         STUB_HAS_PAGES="${STUB_HAS_PAGES:-}" STUB_BUILD="${STUB_BUILD:-}" STUB_PAGES="${STUB_PAGES:-}" \
         STUB_STORED="${STUB_STORED:-}" STUB_STORED_AFTER="${STUB_STORED_AFTER:-}" STUB_TAG_SHA="${STUB_TAG_SHA:-}" \
-        STUB_BUSY="${STUB_BUSY:-}" STUB_LOOKUP="${STUB_LOOKUP:-}" \
+        STUB_LATER="${STUB_LATER:-}" STUB_RUN="${STUB_RUN:-}" STUB_RACE="${STUB_RACE:-}" STUB_WORKFLOW="$workflow_file" \
+        STUB_LOOKUP="${STUB_LOOKUP:-}" \
         STUB_WATCH="${STUB_WATCH:-}" STUB_STATE="${STUB_STATE:-}" STUB_RUN_LIMIT="${STUB_RUN_LIMIT:-20}" \
         bash -c 'source "$1"; shift
             site_connect_timeout=1 site_max_time=2 site_poll_limit=4 site_poll_interval=1
             run_poll_interval=0 run_lookup_tries=3 run_limit=$STUB_RUN_LIMIT
             main "$@"' publish-javadoc "$root/scripts/publish-javadoc.sh" "$@") > "$stubs/out" 2>&1 || true
 }
-# Whether gh workflow run was given --ref $1 and the versions $2, and a token of 16 hex digits.
+# Whether gh workflow run was given --ref $1 and K, $2, no list of versions (#47), and a token of 16 hex digits.
 dispatched() {
     [[ -f "$stubs/dispatch" ]] && python3 -I -c '
 import re, sys
 args = open(sys.argv[1]).read().split("\n")[:-1]
-ok = args[args.index("--ref") + 1] == sys.argv[2] and "versions=" + sys.argv[3] in args
+ok = args[args.index("--ref") + 1] == sys.argv[2] and "keep=" + sys.argv[3] in args and not any(a.startswith("versions=") for a in args)
 ok = ok and any(re.fullmatch(r"token=[0-9a-f]{16}", a) for a in args)
 sys.exit(0 if ok else 1)' "$stubs/dispatch" "$1" "$2"
 }
 ran=$((ran + 1))
 run_stubbed '"release/1.2+docs"' 0.1.15
-if ! dispatched "release/1.2+docs" 0.1.15; then
-    echo "FAIL: a publish on release/1.2+docs did not start the workflow there with 0.1.15:" \
+if ! dispatched "release/1.2+docs" 3; then
+    echo "FAIL: a publish on release/1.2+docs did not start the workflow there with K, 3:" \
         "$(cat "$stubs/dispatch" 2> /dev/null) $(tail -3 "$stubs/out")" >&2
     failures=$((failures + 1))
 fi
@@ -264,13 +336,13 @@ for v in 0.1.13 0.1.14 0.1.15; do
     printf '<html>classes of %s</html>\n' "$v" > "$stubs/javadoc-$v/allclasses-index.html"
     (cd "$stubs/javadoc-$v" && zip -qr "$stubs/zips/javadoc-$v.zip" .)
 done
-# Lays out the site of the versions $2... as $stubs/site/$1.
+# Lays out the site of the versions $2... as $stubs/site/$1, deployed by run LAYOUT_RUN, 7 if it is not set.
 lay_out() {
     local base=$1
     shift
     rm -rf "$stubs/layout"
     mkdir -p "$stubs/layout" "$stubs/site"
-    (cd "$stubs/layout" && GITHUB_RUN_ID=7 GITHUB_REPOSITORY=soliscode/soliscode-market \
+    (cd "$stubs/layout" && GITHUB_RUN_ID=${LAYOUT_RUN:-7} GITHUB_REPOSITORY=soliscode/soliscode-market \
         sh "$root/scripts/pages-site.sh" "$stubs/zips" "$@" > /dev/null) \
         || { echo "test-publish-javadoc.sh: pages-site.sh could not lay out $base" >&2; exit 1; }
     mv "$stubs/layout/public" "$stubs/site/$base"
@@ -278,7 +350,13 @@ lay_out() {
 for base in ok twice post late version list; do lay_out "$base" 0.1.15; done
 lay_out flip-two 0.1.14 0.1.15
 lay_out flip-three 0.1.13 0.1.14 0.1.15
-for variant in wrong elsewhere version noprobe oldprobe; do cp -R "$stubs/site/flip-two" "$stubs/site/flip-$variant"; done
+lay_out flip-short 0.1.15
+# Another publish's sites (#47): one deployed by run 8 that misses 0.1.15, and the two that swap serves.
+LAYOUT_RUN=8 lay_out flip-behind 0.1.13 0.1.14
+LAYOUT_RUN=6 lay_out unreplaced 0.1.14 0.1.15
+lay_out swap 0.1.13 0.1.14
+LAYOUT_RUN=8 lay_out swap-after 0.1.14 0.1.15
+for variant in wrong elsewhere version noprobe oldprobe late; do cp -R "$stubs/site/flip-two" "$stubs/site/flip-$variant"; done
 sed 's#\.\./0\.1\.15/#../0.1.14/#g' "$stubs/site/flip-two/latest/allclasses-index.html" > "$stubs/site/flip-wrong/latest/allclasses-index.html"
 sed 's#\.\./0\.1\.15/#../0.1.14/#g' "$stubs/site/flip-two/latest/index.html" > "$stubs/site/flip-elsewhere/latest/index.html"
 printf '0.1.14\n' > "$stubs/site/flip-version/latest/VERSION"
@@ -292,6 +370,8 @@ printf 'oops\n' > "$stubs/site/bad/deployment.txt"
 # error answers 503, redirect 302, stall and stallwait stall every request, twice stalls the first two requests to
 # each of its paths, late every request after the first, post stalls on index.html, version on latest/VERSION and
 # list on versions.txt; flip-* answers its first deployment.txt with 6, a previous deployment's id, and 7 after it.
+# swap does so too, and serves swap-after from the first request for its latest/VERSION on, as when another publish's
+# deployment replaces the site while it is read (#47).
 # A directory is served as Pages serves one: without its slash, a 301 to it; with it, its index.html. A stall lasts
 # 15 seconds, well above the cut timeouts, then answers a body no assertion takes, so a timeout removed fails the
 # test instead of hanging it. The query string is not part of the path; every request but /count/ is logged, with
@@ -333,7 +413,11 @@ server_py=(
     '            return self.answer(503, b"unavailable")'
     '        if base == "redirect":'
     '            return self.answer(302, b"", "https://github.com/login")'
-    '        if base.startswith("flip") and rest == "deployment.txt" and count == 1:'
+    '        if base == "swap" and rest != "latest/VERSION" and not seen.get("/swap/latest/VERSION"):'
+    '            pass'
+    '        elif base == "swap":'
+    '            base = "swap-after"'
+    '        if base.startswith(("flip", "swap")) and path_only.startswith(("/flip", "/swap/")) and rest == "deployment.txt" and count == 1:'
     '            return self.answer(200, b"6\n")'
     '        path = os.path.join(root, base, rest)'
     '        if os.path.isdir(path) and not path_only.endswith("/"):'
@@ -395,8 +479,8 @@ site_cases=(
     "previous 503|previous_deployment $site/error|fail|$site/error/deployment.txt answered 503"
     "previous redirect|previous_deployment $site/redirect|fail|$site/redirect/deployment.txt answered 302"
     "previous stalled|previous_deployment $site/stall|fail|$site/stall/deployment.txt did not answer: it timed out"
-    "await served|await_deployment $site/ok 7|0|"
-    "await stalled twice|await_deployment $site/twice 7|0|"
+    "await served|await_deployment $site/ok 7|0|7"
+    "await stalled twice|await_deployment $site/twice 7|0|7"
 )
 for row in "${site_cases[@]}"; do
     split_row "$row"
@@ -466,16 +550,8 @@ for row in "${publish_cases[@]}"; do
     fi
 done
 
-# The run (github.md, section 2.3, step 7): refused while another is in progress, before any run is started; not
-# found where only another publish's run is listed (its token differs), and never taken for it; and cancelled on
-# the script's limit.
-ran=$((ran + 1))
-STUB_BUSY=in_progress STUB_PAGES="$site/ok" run_stubbed '"main"' 0.1.15
-if ! grep -qF "a run of pages.yml in soliscode/soliscode-market is in_progress; wait for it to finish" "$stubs/out" \
-    || [[ -f "$stubs/dispatch" ]]; then
-    echo "FAIL: a publish while a run is in progress was not refused before its own: $(cat "$stubs/out")" >&2
-    failures=$((failures + 1))
-fi
+# The run (documentation.md, section 3.2, step 7): not found where only another publish's run is listed (its token
+# differs), and never taken for it; and cancelled on the script's limit.
 ran=$((ran + 1))
 STUB_LOOKUP=other STUB_PAGES="$site/ok" run_stubbed '"main"' 0.1.15
 if ! grep -qF "the run of pages.yml named 'pages " "$stubs/out" || ! grep -qF "did not appear" "$stubs/out" \
@@ -546,7 +622,7 @@ for row in "${build_cases[@]}"; do
     case "$comes" in
         none) [[ ! -f "$stubs/uploaded" && ! -f "$stubs/dispatch" ]] || ok=false ;;
         uploaded) [[ -f "$stubs/uploaded" && ! -f "$stubs/dispatch" ]] || ok=false ;;
-        dispatched) dispatched main "0.1.12 0.1.15" || ok=false ;;
+        dispatched) dispatched main 3 || ok=false ;;
     esac
     if [[ "$ok" != true ]]; then
         echo "FAIL: the build path, $name: wanted '$want' ($comes): $(cat "$stubs/out")" >&2
@@ -554,9 +630,9 @@ for row in "${build_cases[@]}"; do
     fi
 done
 
-# The list the run is given (#41): the newest K of the stored versions. The stub refuses to start the workflow
-# without STUB_PAGES, so the publish stops there. name|K in the root POM|the version published|the list the run must
-# be given|words the output holds
+# K, which the run is given, and the list the run then reads by it (#41, #47): the newest K of the stored versions. The
+# stub refuses to start the workflow without STUB_PAGES, so the publish stops there; job.py then makes the run from
+# its dispatch. name|K in the root POM|the version published|the list the run must deploy|words the output holds
 stored_five="0.1.11 0.1.12 0.1.13 0.1.14 0.1.15"
 retention_cases=(
     "the default, 3||0.1.15|0.1.13 0.1.14 0.1.15|site versions: 3 (the default)"
@@ -568,7 +644,11 @@ for row in "${retention_cases[@]}"; do
     stub_keep "$keep"
     ran=$((ran + 1))
     STUB_STORED=$stored_five run_stubbed '"main"' "$version"
-    if ! dispatched main "$want_list" || ! grep -qF "$want" "$stubs/out"; then
+    rm -rf "$stubs/site/kept"
+    PATH="$stubs/bin:$PATH" STUB_DIR="$stubs" STUB_BRANCH='""' STUB_STORED=$stored_five \
+        python3 -I "$stubs/job.py" "$stubs" "$workflow_file" "$stubs/dispatch" 9 kept >> "$stubs/out" 2>&1 || true
+    if ! dispatched main "${keep:-3}" || ! grep -qF "$want" "$stubs/out" \
+        || [[ "$(tr '\n' ' ' < "$stubs/site/kept/versions.txt")" != "$want_list " ]]; then
         echo "FAIL: retention, $name: wanted '$want_list' and '$want': $(cat "$stubs/dispatch" 2> /dev/null) $(cat "$stubs/out")" >&2
         failures=$((failures + 1))
     fi
@@ -594,7 +674,9 @@ printf '%s\r\n' $'\xef\xbb\xbfpages\tLay out the site\t2026-11-26T10:00:00.00000
     > "$stubs/log-pass"
 whole_cases=(
     "two versions served for K at 2|2|flip-two|published: $site/flip-two/latest/"
-    "three versions served for K at 2|2|flip-three|the site holds 0.1.13 0.1.14 0.1.15 but the releases 0.1.14 0.1.15"
+    "three versions served for K at 2|2|flip-three|it holds 0.1.13 0.1.14 0.1.15, not 0.1.14 0.1.15, the newest 2 stored"
+    "one version served for K at 2|2|flip-short|it holds 0.1.15, not 0.1.14 0.1.15, the newest 2 stored"
+    "another publish's site that misses this version|2|flip-behind|does not hold run 7's deployment after 4 seconds (the last read held '8', another run's: it holds 0.1.13 0.1.14, not 0.1.14 0.1.15, the newest 2 stored)"
     "a deep link under latest/ to the wrong version|2|flip-wrong|latest/allclasses-index.html does not send the reader to ../0.1.15/allclasses-index.html"
     "latest/ sending the reader to another version|2|flip-elsewhere|latest/ does not send the reader to ../0.1.15/index.html"
     "latest/VERSION naming another version|2|flip-version|latest/VERSION holds '0.1.14', not 0.1.15"
@@ -616,25 +698,151 @@ for row in "${whole_cases[@]}"; do
 done
 rm -f "$stubs/log"
 
+# Two publishers at the same time (#47): A stores 0.1.14 and reads the stored versions, B stores 0.1.15 before A's run
+# starts, and GitHub makes their runs, A's 7 and B's 8, in either order. Each publisher's own publish is run in full,
+# the other's workflow start being one the script itself made, with what was stored when the other read it. Whichever
+# goes last, the site must hold both versions with latest/ at the newest, and the publish must pass.
+# name|the version published|its run|stored when it reads|the runs in order
+stub_keep 3
+race_a="0.1.13 0.1.14" race_all="0.1.13 0.1.14 0.1.15"
+STUB_STORED=$race_a run_stubbed '"main"' 0.1.14
+mv "$stubs/dispatch" "$stubs/dispatch-a"
+STUB_STORED=$race_all run_stubbed '"main"' 0.1.15
+mv "$stubs/dispatch" "$stubs/dispatch-b"
+race_cases=(
+    "A's publish, B's run then A's|0.1.14|7|$race_a|$stubs/dispatch-b:8 mine:7"
+    "A's publish, A's run then B's|0.1.14|7|$race_a|mine:7 $stubs/dispatch-b:8"
+    "B's publish, B's run then A's|0.1.15|8|$race_all|mine:8 $stubs/dispatch-a:7"
+    "B's publish, A's run then B's|0.1.15|8|$race_all|$stubs/dispatch-a:7 mine:8"
+)
+for row in "${race_cases[@]}"; do
+    IFS='|' read -r name version run before order <<< "$row"
+    ran=$((ran + 1))
+    # A site of the case's own, so that every read of the test is of a URL of its own.
+    base=race-$ran
+    LAYOUT_RUN=6 lay_out "$base" 0.1.13
+    STUB_STORED=$before STUB_LATER=$race_all STUB_RUN=$run STUB_RACE=$order STUB_PAGES="$site/$base" \
+        run_stubbed '"main"' "$version"
+    if [[ "$(tr '\n' ' ' < "$stubs/site/$base/versions.txt")" != "$race_all " \
+        || "$(cat "$stubs/site/$base/latest/VERSION")" != 0.1.15 ]] \
+        || ! grep -qF "published: $site/$base/latest/ (versions: $race_all;" "$stubs/out"; then
+        echo "FAIL: two publishers, $name: the site holds $(tr '\n' ' ' < "$stubs/site/$base/versions.txt")and" \
+            "latest/ $(cat "$stubs/site/$base/latest/VERSION"): $(cat "$stubs/out")" >&2
+        failures=$((failures + 1))
+    fi
+done
+# Another publish's deployment replaces the site between two reads: the checks start again on it, and pass, with the
+# first failure's message held.
+stub_keep 2
+ran=$((ran + 1))
+STUB_STORED=$race_a STUB_LATER=$race_all STUB_PAGES="$site/swap" run_stubbed '"main"' 0.1.14
+if ! grep -qF "run 8's deployment replaced run 7's while the site was read; checking it again" "$stubs/out" \
+    || ! grep -qF "published: $site/swap/latest/ (versions: 0.1.14 0.1.15;" "$stubs/out" \
+    || grep -qF "latest/VERSION holds" "$stubs/out"; then
+    echo "FAIL: a site replaced while it was read was not checked again: $(cat "$stubs/out")" >&2
+    failures=$((failures + 1))
+fi
+# Pages serves the previous deployment, 6, throughout: its list is complete, and still it is never taken for a
+# deployment that came after this publish's run.
+ran=$((ran + 1))
+STUB_STORED="0.1.14 0.1.15" STUB_PAGES="$site/unreplaced" run_stubbed '"main"' 0.1.15
+if ! grep -qF "does not hold run 7's deployment after 4 seconds (the last read held '6')" "$stubs/out" \
+    || grep -qF "published:" "$stubs/out"; then
+    echo "FAIL: the previous deployment, served still, was taken for a new one: $(cat "$stubs/out")" >&2
+    failures=$((failures + 1))
+fi
+# A version stored after the run read the list, by a publish whose own run is still to come, is said and fails nothing.
+ran=$((ran + 1))
+STUB_STORED="0.1.14 0.1.15" STUB_LATER="0.1.14 0.1.15 0.1.16" STUB_PAGES="$site/flip-late" run_stubbed '"main"' 0.1.15
+if ! grep -qF "on the site after the next run: 0.1.16" "$stubs/out" || ! grep -qF "published: " "$stubs/out"; then
+    echo "FAIL: a version stored after the run read the list was not said, or failed the publish: $(cat "$stubs/out")" >&2
+    failures=$((failures + 1))
+fi
+# A run that ended cancelled: the queue is named, since GitHub cancels a pending run when another is queued.
+ran=$((ran + 1))
+STUB_STATE=cancelled STUB_PAGES="$site/ok" run_stubbed '"main"' 0.1.15
+if ! grep -qF "run 7 was cancelled: stub. If nobody cancelled it, GitHub dropped it from the queue" "$stubs/out" \
+    || grep -qF "published:" "$stubs/out"; then
+    echo "FAIL: a run dropped from the queue was not said to be: $(cat "$stubs/out")" >&2
+    failures=$((failures + 1))
+fi
+
+# list_problem. name|the site's list|stored before the run|stored now|K|expected: none, or words of the problem
+list_cases=(
+    "the newest K|2 3|1 2 3|1 2 3|2|none"
+    "fewer stored than K|1 2|1 2|1 2|3|none"
+    "a version stored before is missed|1 2|1 2 3|1 2 3|2|it holds 1 2, not 2 3, the newest 2 stored"
+    "another publisher's version is there|2 3|1 2|1 2 3|2|none"
+    "another publisher's version is not there yet|1 2|1 2|1 2 3|2|none"
+    "a version deleted before the run read|2 3|1 2 3|2 3|3|none"
+    "a version deleted since|1 2 3|1 2 3|2 3|3|it holds 1, which is not stored now"
+    "more than K|1 2 3|1 2 3|1 2 3|2|it holds 1 2 3, not 2 3, the newest 2 stored"
+    "sorted as numbers|1.9 1.10|1.9 1.10|1.9 1.10|2|none"
+    "equal as numbers|1.00001 1.0001 1.001 1.01 1.1|1.00001 1.0001 1.001 1.01 1.1|1.00001 1.0001 1.001 1.01 1.1|5|none"
+    "out of order|1.10 1.9|1.9 1.10|1.9 1.10|2|not 1.9 1.10"
+    "no list||1|1|2|holds no list of versions"
+    "not a list|not found|1|1|2|holds no list of versions"
+)
+for row in "${list_cases[@]}"; do
+    split_row "$row"
+    name=${fields[0]} want=${fields[5]}
+    ran=$((ran + 1))
+    got=$(list_problem "${fields[1]// /$'\n'}" "${fields[2]// /$'\n'}" "${fields[3]// /$'\n'}" "${fields[4]}")
+    if [[ "$want" == none && -n "$got" ]] || [[ "$want" != none && "$got" != *"$want"* ]]; then
+        echo "FAIL: list_problem, $name: expected '$want', got '$got'" >&2
+        failures=$((failures + 1))
+    fi
+done
+
+# The workflow file (#47): job.py found the run: steps there are, so that none is skipped in silence; the concurrency
+# group that the guarantee rests on, which no stub shows; and the check of K, the script's own bound.
+ran=$((ran + 1))
+got=$(python3 -I "$stubs/job.py" --steps "$workflow_file")
+if [[ "$got" != "Check K|Read and download the stored versions|Lay out the site" ]] \
+    || [[ "$(grep -cE '^ +run:' "$workflow_file")" != 3 ]]; then
+    echo "FAIL: the workflow's run: steps are not the three expected: '$got'" >&2
+    failures=$((failures + 1))
+fi
+ran=$((ran + 1))
+if [[ "$(grep -A 2 '^concurrency:' "$workflow_file")" != $'concurrency:\n  group: pages\n  cancel-in-progress: false' ]]; then
+    echo "FAIL: the workflow has not the concurrency group pages with cancel-in-progress: false" >&2
+    failures=$((failures + 1))
+fi
+# K|pass or refuse
+k_cases=("1|pass" "3|pass" "10000|pass" "0|refuse" "03|refuse" "10001|refuse" "99999|refuse" "|refuse" "two|refuse" "3 4|refuse" '$(id)|refuse')
+for row in "${k_cases[@]}"; do
+    split_row "$row"
+    ran=$((ran + 1))
+    got=pass
+    KEEP=${fields[0]:-} python3 -I "$stubs/job.py" --step "$workflow_file" "Check K" > "$stubs/out" 2>&1 || got=refuse
+    if [[ "$got" != "${fields[1]}" ]] \
+        || { [[ "$got" == refuse ]] && ! grep -qF "pages: refused: the keep input" "$stubs/out"; }; then
+        echo "FAIL: the workflow's check of K '${fields[0]:-}': expected ${fields[1]}, got $got: $(cat "$stubs/out")" >&2
+        failures=$((failures + 1))
+    fi
+done
+
 # The job refused the site: the publish ends with the job's line and the advice, which names K, and says a smaller
 # one helps only where the site of the newest alone is within the cap and K is above 1.
-# name|K|the versions stored|the refusal's end|the advice
+# The versions are counted in the refusal, since the run read the list, not the script (#47).
+# name|K|the versions stored|the versions refused|the refusal's end|the advice
 refused_cases=(
-    "a smaller K helps|3|$stored_five|within the cap|lower soliscode.javadoc.site.versions (now 3, soliscode.javadoc.site.versions in pom.xml) in the root pom.xml, below the 3 versions deployed"
-    "the newest alone over|3|$stored_five|also over the cap|no smaller soliscode.javadoc.site.versions helps (now 3"
-    "K at 1 already|1|$stored_five|within the cap|no smaller soliscode.javadoc.site.versions helps (now 1"
-    "one version stored, K at 3|3|0.1.15|within the cap|no smaller soliscode.javadoc.site.versions helps (now 3"
+    "a smaller K helps|3|$stored_five|0.1.13 0.1.14 0.1.15|within the cap|lower soliscode.javadoc.site.versions (now 3, soliscode.javadoc.site.versions in pom.xml) in the root pom.xml, below the 3 versions it had"
+    "a smaller K helps, a version stored since|3|0.1.15|0.1.15 0.1.16|within the cap|lower soliscode.javadoc.site.versions (now 3, soliscode.javadoc.site.versions in pom.xml) in the root pom.xml, below the 2 versions it had"
+    "the newest alone over|3|$stored_five|0.1.13 0.1.14 0.1.15|also over the cap|no smaller soliscode.javadoc.site.versions helps (now 3"
+    "K at 1 already|1|$stored_five|0.1.15|within the cap|no smaller soliscode.javadoc.site.versions helps (now 1"
+    "one version stored, K at 3|3|0.1.15|0.1.15|within the cap|no smaller soliscode.javadoc.site.versions helps (now 3"
 )
 for row in "${refused_cases[@]}"; do
-    IFS='|' read -r name keep stored_list fits want <<< "$row"
+    IFS='|' read -r name keep stored_list refused_list fits want <<< "$row"
     stub_keep "$keep"
     printf '%s\r\n' $'pages\tLay out the site\t2026-11-26T10:00:00Z ##[group]Run sh scripts/pages-site.sh "$RUNNER_TEMP/javadoc" $VERSIONS' \
-        $'pages\tLay out the site\t2026-11-26T10:00:01Z pages-site.sh: refused: the site of versions 0.1.15 is 9 bytes, over GitHub Pages\' cap of 5 bytes; a site of the newest, 0.1.15, alone would be 9 bytes, '"$fits" \
+        $'pages\tLay out the site\t2026-11-26T10:00:01Z pages-site.sh: refused: the site of versions '"$refused_list"$' is 9 bytes, over GitHub Pages\' cap of 5 bytes; a site of the newest, 0.1.15, alone would be 9 bytes, '"$fits" \
         > "$stubs/log"
     ran=$((ran + 1))
     STUB_STATE=failure STUB_STORED=$stored_list STUB_PAGES="$site/ok" run_stubbed '"main"' 0.1.15
     if ! grep -qF "$want" "$stubs/out" || ! grep -qF 'from the next release on' "$stubs/out" \
-        || ! grep -q '^pages-site.sh: refused: the site of versions 0.1.15 ' "$stubs/out" || grep -qF 'published:' "$stubs/out"; then
+        || ! grep -q "^pages-site.sh: refused: the site of versions $refused_list is " "$stubs/out" || grep -qF 'published:' "$stubs/out"; then
         echo "FAIL: the refusal, $name: wanted '$want': $(cat "$stubs/out")" >&2
         failures=$((failures + 1))
     fi
@@ -657,9 +865,10 @@ if bare or twice or len(lines) < 50:
     failures=$((failures + 1))
 fi
 
-expected_count=$(( ${#refusal_cases[@]} + 2 + ${#branch_cases[@]} + 1 + 3 + 2 * ${#settings_cases[@]} \
-    + ${#site_cases[@]} + 2 + 1 + ${#publish_cases[@]} + 3 \
-    + ${#keep_cases[@]} + 1 + ${#build_cases[@]} + ${#retention_cases[@]} + 3 + ${#whole_cases[@]} + ${#refused_cases[@]} + 1 ))
+expected_count=$(( ${#refusal_cases[@]} + 2 + ${#branch_cases[@]} + 2 + 3 + 2 * ${#settings_cases[@]} \
+    + ${#site_cases[@]} + 2 + 1 + ${#publish_cases[@]} + 2 \
+    + ${#keep_cases[@]} + 1 + ${#build_cases[@]} + ${#retention_cases[@]} + 3 + ${#whole_cases[@]} \
+    + ${#race_cases[@]} + 4 + ${#list_cases[@]} + 2 + ${#k_cases[@]} + ${#refused_cases[@]} + 1 ))
 if (( ran != expected_count || ran == 0 )); then
     echo "test-publish-javadoc.sh: ran $ran of $expected_count cases" >&2
     exit 1

@@ -23,17 +23,20 @@ set -euo pipefail
 site_build=(-DskipTests -Dmaven.test.skip.exec=true package site)
 
 # The limits on reading the Pages site (#38), in seconds: each read's connect and total timeout, and the wait for
-# this run's deployment, retried every interval up to the limit in all. And the workflow's run: how often its list is
-# read, and how many times, while the script looks for the run it started, and how long it may take in all (on the
-# limit it is cancelled). Globals, not environment variables, so that the test, sourcing this file, cuts them and a
+# this run's deployment, retried every interval up to the limit in all; and how many times the site is checked, where
+# another publish's deployment replaces it while it is read (#47). And the workflow's run: how often its list is read,
+# and how many times, while the script looks for the run it started, and how long it may take in all (on the limit it
+# is cancelled): the workflow's own ten minutes for a run ahead of it in the queue, ten for itself, and five for the
+# waits for a runner. Globals, not environment variables, so that the test, sourcing this file, cuts them and a
 # publisher's shell cannot.
 site_connect_timeout=10
 site_max_time=30
 site_poll_limit=120
 site_poll_interval=10
+site_check_tries=3
 run_poll_interval=5
 run_lookup_tries=12
-run_limit=600
+run_limit=1500
 
 # How many of the newest stored versions the site keeps when the root POM sets no soliscode.javadoc.site.versions:
 # the parent's own value, which the test checks against the parent's pom.xml (#41; documentation.md, section 3.8).
@@ -82,7 +85,8 @@ print("" if v is None else json.dumps(v) if isinstance(v, bool) else v)' "$1"
 
 # The stored versions, sorted, one per line, from gh's paginated list of releases (one JSON array per page, one after
 # the other): each release, not a draft, whose tag is v<version> and which has an uploaded asset named exactly
-# javadoc-<version>.zip.
+# javadoc-<version>.zip. Versions equal as numbers (1.1.1 and 1.1.01) are in the order of their text, here and in
+# list_problem, so that a list has one order.
 javadoc_versions() {
     python3 -I -c '
 import json, re, sys
@@ -100,9 +104,46 @@ while True:
         name = "javadoc-%s.zip" % match.group(1)
         if any(a.get("name") == name and a.get("state", "uploaded") == "uploaded" for a in release.get("assets") or []):
             found.add(match.group(1))
-for version in sorted(found, key=lambda v: [int(part) for part in v.split(".")]):
+for version in sorted(found, key=lambda v: ([int(part) for part in v.split(".")], v)):
     print(version)
 '
+}
+
+# The stored versions of repository $1, as GitHub lists them now, sorted, one per line; within $2 seconds if given.
+# Returns non-zero if GitHub did not give the whole list.
+stored_versions() {
+    local listing=(gh api --paginate "repos/$1/releases?per_page=100")
+    [[ -z "${2:-}" ]] || listing=(limited "$2" "${listing[@]}")
+    "${listing[@]}" | javadoc_versions
+}
+
+# The newest $2 stored versions of repository $1: the list the site holds. The workflow's run calls it, sourcing this
+# file, once it has the concurrency group (.github/workflows/pages.yml), so that no list read earlier is deployed (#47).
+newest_stored() {
+    local all
+    all=$(stored_versions "$1") || return 1
+    tail -n "$2" <<< "$all"
+}
+
+# What is wrong with the list a site holds, or nothing (#47). Arguments, each list one version per line: the site's
+# versions.txt, the versions stored before this publish started its run, those stored now, and K. The site must hold
+# only versions stored now, and be the newest K of itself and of the versions stored both before and now: a version
+# stored before that it misses is a problem; one another publisher stored since, on the site or not, is none, nor is
+# one whose asset was deleted meanwhile.
+list_problem() {
+    python3 -I -c '
+import re, sys
+site, before, now = (argument.split() for argument in sys.argv[1:4])
+keep = int(sys.argv[4])
+if not site or not all(re.fullmatch(r"[0-9]+([.][0-9]+)*", v) for v in site):
+    print("its versions.txt holds no list of versions")
+    sys.exit(0)
+gone = [v for v in site if v not in now]
+want = sorted(set(site) | (set(before) & set(now)), key=lambda v: ([int(part) for part in v.split(".")], v))[-keep:]
+if gone:
+    print("it holds %s, which is not stored now" % " ".join(gone))
+elif site != want:
+    print("it holds %s, not %s, the newest %d stored" % (" ".join(site), " ".join(want), keep))' "$@"
 }
 
 # K, the number of the newest stored versions the site keeps, from the root POM $1, with where it came from: "<K> pom"
@@ -164,13 +205,13 @@ except subprocess.TimeoutExpired:
 }
 
 # The EXIT trap, set once at the start, whatever ends the script (a refusal, a failure, Ctrl-C): removes a build's
-# worktree and the read counter, and cancels a run of the workflow that has not finished, so that it does not
-# deploy after the script has given up on it.
+# worktree, the read counter and a check's held message, and cancels a run of the workflow that has not finished, so
+# that it does not deploy after the script has given up on it.
 pending_repo=""
 pending_run=""
 on_exit() {
     remove_worktree
-    [[ -z "$read_count_file" ]] || rm -f "$read_count_file"
+    [[ -z "$read_count_file" ]] || rm -f "$read_count_file" "$read_count_file.failure"
     if [[ -n "$pending_run" ]]; then
         [[ "$(run_status "$pending_repo" "$pending_run")" == completed ]] || cancel_run "$pending_repo" "$pending_run"
     fi
@@ -204,16 +245,6 @@ run_status() {
 cancel_run() {
     gh run cancel "$2" --repo "$1" > /dev/null 2>&1 \
         || say "could not cancel run $2; cancel it in GitHub (gh run cancel $2 --repo $1)"
-}
-
-# The status of the first run of the workflow in repository $1 that has not finished, or nothing.
-busy_run() {
-    local listed
-    listed=$(gh run list --repo "$1" --workflow "$workflow" --json status --limit 50) \
-        || die "gh could not list the runs of $workflow: is it on the default branch?"
-    python3 -I -c '
-import json, sys
-print(next((r["status"] for r in json.load(sys.stdin) if r.get("status") != "completed"), ""))' <<< "$listed"
 }
 
 # The id of the workflow's run in repository $1 named "pages $2", the token this publish gave it: gh workflow run
@@ -311,10 +342,16 @@ previous_deployment() {
     fi
 }
 
-# Waits until the site at $1 serves the deployment of run $2, since Pages may serve the previous one for a while:
-# read every site_poll_interval seconds up to site_poll_limit in all, a deadline, so that the wait ends within it
-# whatever the server does. Each read's total timeout is cut to the time left, and with none left it fails without
-# reading (curl takes --max-time 0 as no limit). A read that times out or fails counts as a try.
+# Waits until the site at $1 serves the deployment of run $2, since Pages may serve the previous one for a while, and
+# prints the id of the run it serves: read every site_poll_interval seconds up to site_poll_limit in all, a deadline,
+# so that the wait ends within it whatever the server does. Each read's total timeout is cut to the time left, and with
+# none left it fails without reading (curl takes --max-time 0 as no limit). A read that times out or fails counts as a
+# try.
+#
+# Another publish's run may have deployed after this one (#47), so its site is accepted too, where $3 to $6 are given:
+# the previous deployment's id (or empty), which is never accepted, the repository, the versions stored before this
+# publish's run, and K. It is accepted for its list (list_problem), not its id: GitHub numbers runs as they are
+# started, and does not promise that they deploy in that order.
 await_deployment() {
     local deadline=$((SECONDS + site_poll_limit)) left got status last=""
     while true; do
@@ -329,14 +366,35 @@ await_deployment() {
         elif (( status != 0 )); then
             last="failed, curl exit $status"
         elif [[ "$got" == "$2" ]]; then
+            echo "$got"
             return 0
         else
             last="held '${got:0:40}'"
+            if [[ -n "${4:-}" && "$got" =~ ^[0-9]+$ && "$got" != "$3" ]]; then
+                local problem
+                problem=$(other_site_problem "$1" "$deadline" "$4" "$5" "$6")
+                [[ -n "$problem" ]] || { echo "$got"; return 0; }
+                last+=", another run's: $problem"
+            fi
         fi
         left=$((deadline - SECONDS))
         (( left < site_poll_interval )) || left=$site_poll_interval
         (( left <= 0 )) || sleep "$left"
     done
+}
+
+# Why the site at $1, which another publish's run deployed, does not do for this one, or nothing. $2 is the wait's
+# deadline, which both reads stay within, $3 the repository, $4 the versions stored before this publish's run, $5 K.
+other_site_problem() {
+    local left list now
+    left=$(($2 - SECONDS))
+    (( left > 0 )) || { echo "no time was left to read its list"; return 0; }
+    (( left < site_max_time )) || left=$site_max_time
+    list=$(site_curl "$left" "$1/versions.txt") || { echo "its versions.txt could not be read"; return 0; }
+    left=$(($2 - SECONDS))
+    (( left > 0 )) || { echo "no time was left to read the releases"; return 0; }
+    now=$(stored_versions "$3" "$left" 2> /dev/null) || { echo "gh could not list the releases of $3"; return 0; }
+    list_problem "$list" "$4" "$now" "$5" || echo "its list could not be checked"
 }
 
 # That the page $2 under the site $1 is a stub that sends the reader to $3, relative to it: it answers 200, and its
@@ -364,6 +422,41 @@ latest_check() {
     stub_check "$url" latest/allclasses-index.html "../$newest/allclasses-index.html"
     code=$(http_code "$url/$newest/allclasses-index.html") || exit 1
     [[ "$code" == 200 ]] || die "$url/$newest/allclasses-index.html answered $code, not 200"
+}
+
+# Reads the site at $1 as a stranger would (step 8), and prints the versions it serves on the first line, then what
+# there is to say. $2 is the run whose deployment it serves, $3 the previous deployment's id or empty, $4 the
+# repository, $5 the versions stored before this publish's run, $6 K. A check that fails says why on standard error and
+# exits: main calls it in a subshell, and may call it again (#47). So every command here that can fail ends in || die
+# or || exit 1, since a caller's if turns set -e off.
+site_checks() {
+    local url=$1 run=$2 previous=$3 repo=$4 before=$5 keep=$6 deployed now problem newest version code late
+    # The list first: what the job deployed, against what the releases held before the run and hold now.
+    deployed=$(site_text "$url/versions.txt") || exit 1
+    now=$(stored_versions "$repo") || die "gh could not list the releases of $repo"
+    problem=$(list_problem "$deployed" "$before" "$now" "$keep") || die "the site's list could not be checked"
+    [[ -z "$problem" ]] || die "the site is not what the releases hold: $problem; run this again"
+    # The newest version, latest/, and the older versions, which show that the redeploy kept them.
+    newest=$(tail -1 <<< "$deployed")
+    code=$(http_code "$url/$newest/index.html") || exit 1
+    [[ "$code" == 200 ]] || die "$url/$newest/index.html answered $code, not 200"
+    latest_check "$url" "$newest"
+    for version in $deployed; do
+        code=$(http_code "$url/$version/index.html") || exit 1
+        [[ "$code" == 200 ]] || die "$url/$version/index.html answered $code, not 200"
+    done
+    # A deployment replaces the site: this one's probe is served (the probes are still written), the previous one's
+    # is gone.
+    code=$(http_code "$url/deployment-$run.txt") || exit 1
+    [[ "$code" == 200 ]] || die "this deployment's probe file, deployment-$run.txt, answered $code, not 200"
+    if [[ -n "$previous" && "$previous" != "$run" ]]; then
+        code=$(http_code "$url/deployment-$previous.txt") || exit 1
+        [[ "$code" == 404 ]] || die "the previous deployment's probe answered $code: the site was not replaced"
+    fi
+    echo "$deployed" | tr '\n' ' ' | sed 's/ *$//'
+    echo
+    late=$(tail -n "$keep" <<< "$now" | grep -vxF "$deployed" | tr '\n' ' ' | sed 's/ *$//' || true)
+    [[ -z "$late" ]] || say "stored since the site's run read the list, and on the site after the next run: $late"
 }
 
 main() {
@@ -427,8 +520,7 @@ main() {
     done
 
     local stored
-    stored=$(gh api --paginate "repos/$repo/releases?per_page=100" | javadoc_versions) \
-        || die "gh could not list the releases of $repo"
+    stored=$(stored_versions "$repo") || die "gh could not list the releases of $repo"
     if grep -qxF "$version" <<< "$stored"; then
         say "javadoc $version is stored already; deploying the stored versions"
     else
@@ -468,24 +560,20 @@ main() {
         say "stored javadoc $version ($(du -h "$asset" | cut -f1)) on the release v$version"
         # GitHub's list again, not this script's: a draft release takes the upload, but javadoc_versions leaves a
         # draft out, so the version would be stored and yet never deployed (Codex's review of #45).
-        stored=$(gh api --paginate "repos/$repo/releases?per_page=100" | javadoc_versions) \
-            || die "gh could not list the releases of $repo"
+        stored=$(stored_versions "$repo") || die "gh could not list the releases of $repo"
         grep -qxF "$version" <<< "$stored" \
             || die "javadoc $version was uploaded, but GitHub does not list it as stored: the release v$version is a draft, or not listed yet. Publish the release on GitHub if it is a draft, then run this again"
     fi
     [[ "$store_only" == false ]] || { say "stored; no workflow started (--store-only)"; return 0; }
-    # The site keeps the newest K stored versions; older ones stay on their releases (#41).
-    local deployed_list versions
-    deployed_list=$(tail -n "$keep" <<< "$stored")
-    versions=$(tr '\n' ' ' <<< "$deployed_list" | sed 's/ *$//')
-    grep -qxF "$version" <<< "$deployed_list" \
-        || say "javadoc $version is stored, but is not among the newest $keep ($versions); the site keeps those"
-
-    # A deployment with an older list must not finish after one with a newer list (the workflow's concurrency group
-    # runs them one at a time; this keeps a stale list from being queued).
-    local busy
-    busy=$(busy_run "$repo")
-    [[ -z "$busy" ]] || die "a run of $workflow in $repo is $busy; wait for it to finish"
+    # The site keeps the newest K stored versions; older ones stay on their releases (#41). The run is given K, not
+    # this list: it reads the versions itself when its turn comes, so another publish going on now is no reason to
+    # wait, and whichever run goes last deploys the newest list. GitHub has listed this publish's version as stored by
+    # here, before its run starts, which that rests on (#47; documentation.md, section 3.2, "Publishers at the same
+    # time").
+    local newest
+    newest=$(tail -n "$keep" <<< "$stored")
+    grep -qxF "$version" <<< "$newest" \
+        || say "javadoc $version is stored, but is not among the newest $keep ($(tr '\n' ' ' <<< "$newest" | sed 's/ *$//')); the site keeps those"
 
     # The previous deployment's id, whose probe file must be gone once this one is live (step 8).
     local token previous
@@ -494,14 +582,14 @@ main() {
     read_count_file=$(mktemp "${TMPDIR:-/tmp}/publish-javadoc-reads.XXXXXX")
     previous=$(previous_deployment "$url") || exit 1
 
-    gh workflow run "$workflow" --repo "$repo" --ref "$branch" -f versions="$versions" -f token="$token" > /dev/null \
+    gh workflow run "$workflow" --repo "$repo" --ref "$branch" -f keep="$keep" -f token="$token" > /dev/null \
         || die "GitHub refused to start $workflow on $branch"
     local run
     run=$(find_run "$repo" "$token") || die "the run of $workflow named 'pages $token' did not appear in" \
         "$((run_lookup_tries * run_poll_interval)) seconds; if it starts later, cancel it in GitHub"
     pending_repo=$repo
     pending_run=$run
-    say "run $run of $workflow on $branch deploys javadoc $versions"
+    say "run $run of $workflow on $branch deploys the newest stored versions, $keep at most"
 
     # The run, within the script's own limit: on it, the trap cancels the run.
     local watched=0 answer state conclusion run_url
@@ -524,13 +612,13 @@ main() {
         say "GitHub gave no log of run $run, so its lines are not shown"
     fi
     if [[ -n "$refusal_line" ]]; then
-        # A smaller K helps only where the site of the newest alone fits and more than one version was deployed: K
-        # above the number stored deploys the same list (#41).
+        # A smaller K helps only where the site of the newest alone fits and the site had more than one version: K
+        # above the number stored deploys the same list (#41). The run read the list, so its own line has the count.
         local advice deployed_count
-        deployed_count=$(wc -l <<< "$deployed_list" | tr -d ' ')
+        deployed_count=$(sed -E 's/^.*the site of versions ([0-9. ]+) is .*$/\1/' <<< "$refusal_line" | wc -w | tr -d ' ')
         if [[ "$refusal_line" == *", within the cap" && "$deployed_count" -gt 1 ]]; then
             advice="lower soliscode.javadoc.site.versions (now $keep, $keep_source) in the root pom.xml, below the"
-            advice+=" $deployed_count versions deployed"
+            advice+=" $deployed_count versions it had"
         else
             advice="no smaller soliscode.javadoc.site.versions helps (now $keep, $keep_source)"
         fi
@@ -538,38 +626,33 @@ main() {
             "Javadoc (soliscode.javadoc.site.excludePackageNames, soliscode.javadoc.site.skippedModules), which" \
             "shrinks the site from the next release on, since a stored version is never rebuilt"
     fi
+    [[ "$conclusion" != cancelled ]] || die "run $run was cancelled: $run_url. If nobody cancelled it, GitHub dropped it" \
+        "from the queue for a later publish's run, which deploys every version stored by then, $version among them if" \
+        "it is one of the newest $keep; or it ran past the workflow's time limit. Run this again to see the site right"
     [[ "$conclusion" == success ]] || die "run $run ended $conclusion: $run_url"
 
-    # A green run alone does not show the site works: read it as a stranger would. The deployment first, retried,
-    # since Pages may serve the previous one for a while; then the newest version, latest/, and the older versions,
-    # which show that the redeploy kept them. Every read from here carries the run's id in its query string.
+    # A green run alone does not show the site works: wait for its deployment, or a later publish's, and read the site
+    # as a stranger would. Another publish's deployment may replace the site between two reads, so a check that fails
+    # is final only if the same deployment is still served; else the site is checked again (#47). Every read from here
+    # carries the run's id in its query string.
     [[ -n "$url" ]] || die "GitHub gave no URL for the Pages site"
     read_tag=$run
-    local newest code page deployed now
-    newest=$(tail -1 <<< "$deployed_list")
-    await_deployment "$url" "$run"
-    code=$(http_code "$url/$newest/index.html") || exit 1
-    [[ "$code" == 200 ]] || die "$url/$newest/index.html answered $code, not 200"
-    latest_check "$url" "$newest"
-    for page in $(sed 's#[^ ]*#&/index.html#g' <<< "$versions"); do
-        code=$(http_code "$url/$page") || exit 1
-        [[ "$code" == 200 ]] || die "$url/$page answered $code, not 200"
+    local served serving checked tries
+    for ((tries = 1; ; tries++)); do
+        served=$(await_deployment "$url" "$run" "$previous" "$repo" "$stored" "$keep") || exit 1
+        if checked=$(site_checks "$url" "$served" "$previous" "$repo" "$stored" "$keep" 2> "$read_count_file.failure"); then
+            break
+        fi
+        serving=$(site_text "$url/deployment.txt" 2> /dev/null) || serving=$served
+        if (( tries >= site_check_tries )) || [[ ! "$serving" =~ ^[0-9]+$ || "$serving" == "$served" ]]; then
+            cat "$read_count_file.failure" >&2
+            exit 1
+        fi
+        say "run $serving's deployment replaced run $served's while the site was read; checking it again"
     done
-    # The whole site: what the job deployed must be what the releases hold now, so that no list taken before the
-    # concurrency group's turn stays deployed; and a deployment replaces the site, so this one's probe is served (the
-    # probes are still written) and the previous one's is gone.
-    deployed=$(site_text "$url/versions.txt") || exit 1
-    now=$(gh api --paginate "repos/$repo/releases?per_page=100" | javadoc_versions | tail -n "$keep") \
-        || die "gh could not list the releases of $repo"
-    [[ "$deployed" == "$now" ]] \
-        || die "the site holds $(tr '\n' ' ' <<< "$deployed")but the releases $(tr '\n' ' ' <<< "$now")(another publish?); run again"
-    code=$(http_code "$url/deployment-$run.txt") || exit 1
-    [[ "$code" == 200 ]] || die "this deployment's probe file, deployment-$run.txt, answered $code, not 200"
-    if [[ -n "$previous" && "$previous" != "$run" ]]; then
-        code=$(http_code "$url/deployment-$previous.txt") || exit 1
-        [[ "$code" == 404 ]] || die "the previous deployment's probe answered $code: the site was not replaced"
-    fi
-    say "published: $url/latest/ (versions: $versions; each answered 200 without credentials)"
+    [[ "$served" == "$run" ]] || say "the site served now is another publish's, deployed by run $served"
+    [[ "$checked" != *$'\n'* ]] || printf '%s\n' "${checked#*$'\n'}"
+    say "published: $url/latest/ (versions: ${checked%%$'\n'*}; each answered 200 without credentials)"
 }
 
 if [[ "${BASH_SOURCE[0]:-}" == "$0" ]]; then

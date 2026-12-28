@@ -36,6 +36,8 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **Two publishes of the Javadoc at the same time are safe (T-0047).** For a library that publishes: the Pages workflow's run reads the stored versions itself when its turn comes, so the site ends with the newest `soliscode.javadoc.site.versions` of them and `latest/` at the newest, in whatever order the runs go. Before, two publishers at once could leave the site on the older list. `scripts/publish-javadoc.sh` no longer refuses while another run is going, and accepts another publish's deployment that has its versions. The workflow's input is `keep`, a number, in place of `versions`. **What a child that publishes must do** when it moves its `<parent>`: copy `scripts/publish-javadoc.sh`, `scripts/pages-site.sh` and `.github/workflows/pages.yml` again (`soliscode:docs` does it), and commit the three together to its default branch before its next publish. GitHub refuses a script and a workflow from either side of the change, with nothing deployed. A child with a `pages.yml` of its own takes the `keep` input and the step that reads the versions into it. Nothing changes in a build.
+
 ## 1.1.0 — 2026-12-19
 
 Commit `9c23da2`. Full verify: 138 child projects, all as expected, the performance-* ones included.

@@ -169,6 +169,13 @@ The Javadoc gate names its output directory, `target/reports/apidocs`, from whic
 
 Your library can now deploy itself to Central too, by hand, with the parent's profile `soliscode-publish` ([Deploying to Maven Central](04-everyday-work.md#deploying-to-maven-central)). Nothing makes it: a library that does not deploy changes nothing more.
 
+## Moving from 1.1.0 to the next release
+
+**From the next release:** if you publish your Javadoc, three files change together: `scripts/publish-javadoc.sh`, `scripts/pages-site.sh` and `.github/workflows/pages.yml`. With them, two people can publish at the same time ([Everyday work](04-everyday-work.md#two-people-publishing-at-the-same-time)). A library that does not publish its Javadoc changes nothing.
+1. Ask Claude to update your documentation ([above](#your-documentation-templates)). It copies the three files again. If you have changed `pages.yml` yourself, it shows you the difference to take in.
+2. Commit and push the three together, to your default branch, before you publish. GitHub refuses to start an old workflow from the new script, or a new one from the old script, and nothing is deployed.
+3. Everyone who publishes pulls that commit first. If the script says `GitHub refused to start pages.yml on <branch>`, your clone and GitHub may have different versions of these files: pull or push, then run it again. The Javadoc it stored stays stored.
+
 ## A release, not a snapshot
 
 Use a release, such as `1.1.0`, in your `<parent>`.

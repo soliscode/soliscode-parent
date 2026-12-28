@@ -43,6 +43,8 @@ On the GitHub release of its tag, as the asset `javadoc-<version>.zip`. `publish
 
 ### 2.3 `scripts/publish-javadoc.sh`
 
+Section 2 is #45's design. Since #47 the workflow's input is `keep` (K) in place of `versions`: its run reads the stored versions itself, and the script no longer refuses while another run is going, whatever sections 2.1, 2.3, 2.4 and 2.7 say ([documentation.md](documentation.md), sections 3.2 and 3.3, which describe what is built).
+
 `scripts/publish-javadoc.sh [--check | --store-only] <version>`; `--register-runner` is removed. Its steps keep their numbers where they keep their meaning:
 1. The same refusals (the version `0.1.N` or `N.N.N`, its tag, no `-D` in the environment, no other Maven build).
 2. Finds the repository from `origin` (SSH or HTTPS on `github.com`), and reads it with `gh api repos/<repo>`: `visibility`, `default_branch`, `has_pages`; and `gh api repos/<repo>/pages`: `build_type` and `html_url`. `exposure_refusal <visibility> <pages build type>` refuses a repository that is not public (GitHub Free serves Pages only for public ones, and a private site would need plans this project does not have; a library's Javadoc is never readable more widely than its code), Pages not set up, or set up from a branch (`build_type` `legacy`) rather than from Actions, and any value it does not know. `branch_refusal` as before, on `default_branch`. There is no audience: the site is public, so every check of step 8 runs. `--check` stops here, printing the repository, the values, the branch and the verdict.

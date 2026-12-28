@@ -673,7 +673,13 @@ The script reads it from your working copy each time it runs, so a change takes 
 
 A stored version is never rebuilt, and deleting one does not shrink it: the next publish of that version rebuilds it from its own tag, with that tag's `pom.xml`.
 
-Commit and push `.github/workflows/pages.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the workflow runs the script from there, and fails without it.
+Commit and push `.github/workflows/pages.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the workflow runs the script from there, and fails without it. **From the next release:** commit `scripts/publish-javadoc.sh` with them too: the workflow uses its code to find which versions are stored on your GitHub releases.
+
+#### Two people publishing at the same time
+
+**From the next release:** two people can publish different versions at the same time. Each run of the workflow reads which versions are stored when its turn comes, so your site ends with the newest ones, and `latest/` at the newest, in whatever order the runs go. The second script waits for the first one's run, and may report that the site it checked is the other publish's: that is a success. If a publish fails, run it again: until then, your site stays as the last successful run left it. If the script says its run was cancelled, and nobody cancelled it, a third publish took its place in the queue: run the script again to check your site.
+
+On 1.1.0, publish from one place at a time. The script refuses while another run is queued or in progress: wait for it to finish, then run the script again. Two started at the same moment can still leave the site without the newest version; running the script again puts it right.
 
 ## Deploying to Maven Central
 
