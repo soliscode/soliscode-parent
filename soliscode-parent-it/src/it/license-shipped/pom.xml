@@ -64,4 +64,27 @@
       <scope>provided</scope>
     </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Added in #50: the artifacts here for the licence gate alone -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-dependency-analysis</id>
+            <configuration>
+              <usedDependencies>
+                <usedDependency>com.soliscode.it:license-cpe</usedDependency>
+                <usedDependency>com.soliscode.it:license-dual</usedDependency>
+                <usedDependency>com.soliscode.it:license-gpl</usedDependency>
+                <usedDependency>com.soliscode.it:license-agpl</usedDependency>
+              </usedDependencies>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

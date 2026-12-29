@@ -38,6 +38,8 @@ final class ModuleCompare {
     /// The comparisons' directory, in the gate's.
     static final String DIRECTORY = "compare";
 
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private static final DateTimeFormatter START = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
         .withZone(ZoneOffset.UTC);
 
@@ -105,7 +107,7 @@ final class ModuleCompare {
         }
         Instant start = Instant.now();
         String id = properties.a() + "-vs-" + properties.b() + "-" + START.format(start) + "-"
-            + HexFormat.of().toHexDigits((short) new SecureRandom().nextInt());
+            + HexFormat.of().toHexDigits((short) RANDOM.nextInt());
         Path directory = module.buildDirectory().resolve(ModuleRun.GATE).resolve(DIRECTORY).resolve(id);
         String classpath = ModuleRun.classpath(module);
         String classA = configurations.getOrDefault(properties.a(), "");

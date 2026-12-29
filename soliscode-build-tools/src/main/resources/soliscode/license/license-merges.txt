@@ -42,7 +42,7 @@ Unlicense|The Unlicense|Unlicense License
 Zlib|zlib License|The zlib License|zlib/libpng License
 PostgreSQL|PostgreSQL License|The PostgreSQL License
 EUPL-1.2|European Union Public License 1.2|European Union Public Licence 1.2|EUPL 1.2
-LGPL-2.1-only|LGPL-2.1|GNU Lesser General Public License v2.1 only|GNU Lesser General Public License, version 2.1
+LGPL-2.1-only|LGPL-2.1|GNU Lesser General Public License v2.1 only|GNU Lesser General Public License, version 2.1|GNU LESSER GENERAL PUBLIC LICENSE, Version 2.1
 LGPL-2.1-or-later|LGPL-2.1+|GNU Lesser General Public License v2.1 or later
 LGPL-3.0-only|LGPL-3.0|GNU Lesser General Public License v3.0 only|GNU Lesser General Public License, version 3
 LGPL-3.0-or-later|LGPL-3.0+|GNU Lesser General Public License v3.0 or later

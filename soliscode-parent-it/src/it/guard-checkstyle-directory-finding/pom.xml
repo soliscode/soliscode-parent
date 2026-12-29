@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #50: a property that would hide a file soliscode/checkstyle.xml from the Checkstyle guard, which looks for one
+     in the directories these name. The guard refuses each, in a module with tests alone, which has no SpotBugs guard. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>guard-checkstyle-directory-finding</artifactId>
+  <version>1</version>
+
+  <profiles>
+    <profile>
+      <id>start</id>
+      <properties>
+        <user.dir>/tmp</user.dir>
+      </properties>
+    </profile>
+    <profile>
+      <id>parent</id>
+      <properties>
+        <project.parent.basedir>/tmp</project.parent.basedir>
+      </properties>
+    </profile>
+  </profiles>
+</project>

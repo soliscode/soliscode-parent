@@ -20,6 +20,8 @@ import java.util.function.Predicate;
 
 import com.soliscode.performance.PerformanceScenario;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+
 /// Finds a module's scenarios and runs each point of each, every repeat in a fresh JVM of its own, on the module's
 /// test class path with its declared JVM options (design.md, section 4.3).
 final class ScenarioRunner {
@@ -133,6 +135,8 @@ final class ScenarioRunner {
         return results;
     }
 
+    @SuppressFBWarnings(value = "COMMAND_INJECTION",
+        justification = "Starts this JVM's own java with a list of arguments, no shell")
     private void runOnce(final PlannedScenario scenario, final Path pointFile, final String result)
         throws MeasurementException {
         Path scratch = raw.resolve(result + ".scratch");

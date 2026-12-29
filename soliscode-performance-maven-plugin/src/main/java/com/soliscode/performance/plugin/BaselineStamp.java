@@ -88,7 +88,7 @@ record BaselineStamp(String run, Map<String, String> blobs) {
     /// Writes the stamp through a temporary file moved into place, as a record is written.
     private Path write(final Path directory) throws IOException {
         Files.createDirectories(directory);
-        Path temporary = Files.createTempFile(directory, run + "-", ".tmp");
+        Path temporary = Files.createTempFile(directory, "stamp-", ".tmp");
         try {
             Map<String, Object> json = new LinkedHashMap<>();
             json.put("format", FORMAT);

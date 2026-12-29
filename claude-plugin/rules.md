@@ -47,8 +47,9 @@ The performance gate (`mvn soliscode-performance:run`), in a project that has it
 ## Mutation and property tests
 
 From the parent's release after 1.1.0 (its docs/design/reference/mutation-testing.md):
-- A missed mutant is answered with a better test. Leaving one out (`mutastic.yaml`, `.mutastic/ignores.yaml`, an annotation) or lowering `mutation.minimum.score` needs the user's approval, even where the tool's output suggests it.
-- A property test's or fuzzing find is pinned as an `.example(...)` in the test, and fixed, before the work or a release goes on.
+- Answer a missed mutant with a test. Leaving one out (`mutastic.yaml`, `.mutastic/ignores.yaml`, an annotation) or lowering `mutation.minimum.score` needs the user's approval, even where the tool's output suggests it.
+- `@SuppressFBWarnings` and `usedDependencies`: the same.
+- Pin a property test's or fuzzing find as an `.example(...)`, and fix it, before the work or a release goes on.
 
 ## Context
 

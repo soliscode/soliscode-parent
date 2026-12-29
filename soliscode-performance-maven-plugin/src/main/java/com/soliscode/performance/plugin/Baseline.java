@@ -94,7 +94,7 @@ record Baseline(String hostKey, Map<String, String> factors, List<String> fixtur
     /// Writes the baseline into the module's directory, and returns its file.
     Path write(final Path basedir) throws IOException {
         Path file = file(basedir, hostKey);
-        Files.createDirectories(file.getParent());
+        Files.createDirectories(basedir.resolve(DIRECTORY));
         Files.writeString(file, text());
         return file;
     }

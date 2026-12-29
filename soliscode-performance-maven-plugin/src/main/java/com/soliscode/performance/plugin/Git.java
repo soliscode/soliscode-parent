@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+
 /// Git, as the gate runs it: in a directory, its output as it is, or empty where git failed or is not there.
 final class Git {
 
@@ -26,6 +28,8 @@ final class Git {
     }
 
     /// Runs git in the directory with the environment added, and returns its output, or empty if it failed.
+    @SuppressFBWarnings(value = "COMMAND_INJECTION",
+        justification = "Runs git with a list of arguments, no shell")
     static Optional<String> run(final Path directory, final Map<String, String> environment,
                                 final String... arguments) {
         List<String> command = new ArrayList<>(List.of("git", "-C", directory.toString()));

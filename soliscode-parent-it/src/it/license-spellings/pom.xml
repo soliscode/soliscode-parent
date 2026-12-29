@@ -63,4 +63,27 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Added in #50: the artifacts here for the licence gate alone -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-dependency-analysis</id>
+            <configuration>
+              <usedDependencies>
+                <usedDependency>com.soliscode.it:license-apache</usedDependency>
+                <usedDependency>com.soliscode.it:license-go</usedDependency>
+                <usedDependency>com.soliscode.it:license-jmh</usedDependency>
+                <usedDependency>com.soliscode.it:license-oshi</usedDependency>
+              </usedDependencies>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

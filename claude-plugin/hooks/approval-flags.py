@@ -6,7 +6,8 @@ CLAUDE.md lists what is never used without the user's approval in the current se
 switch, a property that narrows or lowers a gate, a gate's profile turned off, an ErrorProne option
 that demotes a check, a property passed to Maven through the JVM's options, and since #30 the performance
 gate's baselines (its `baseline` goal, an edit under src/performance/baselines/, a shell command that writes
-there), and since #48 the mutation gate's: what skips, narrows or lowers it, and its exclusion files. This
+there), since #48 the mutation gate's (what skips, narrows or lowers it, and its exclusion files), and
+since #50 the bug pattern gate's properties and profile and the dependency analysis's properties. This
 hook spots those in a command that runs Maven or the project's scripts, in an edit, or in a command that
 writes to a baseline or an exclusion file, and returns "ask", so that Claude Code's permission
 prompt puts the command, and the rule, to the user; their answer is the approval, for that command
@@ -53,6 +54,15 @@ ALWAYS = {
     "mutastic.suite": "a property that narrows or changes the mutation gate",
     "mutastic.operators": "a property that narrows or changes the mutation gate",
     "mutastic.excludeTests": "a property that narrows or changes the mutation gate",
+    # Added in #50 (the user's decision): the dependency analysis, whose other properties are in PREFIXES
+    "failOnWarning": "-DfailOnWarning is never used: it would demote the dependency analysis",
+    "ignoreNonCompile": "a property that narrows the dependency analysis",
+    "ignoreUnusedRuntime": "a property that narrows the dependency analysis",
+}
+# Properties that need approval by how their name starts, whatever the goal (#50).
+PREFIXES = {
+    "spotbugs.": "a spotbugs. property skips or narrows the bug pattern gate",
+    "mdep.analyze.": "an mdep.analyze. property skips or narrows the dependency analysis",
 }
 # Properties that need approval only in a verify: fine in a child's install gate.
 IN_VERIFY = {
@@ -72,7 +82,7 @@ NOT_ITERATING = {
 }
 GATE_PROFILES = {
     "error-prone", "checkstyle-main", "checkstyle-test", "coverage", "license-main", "license-test", "architecture",
-    "performance", "mutation",
+    "performance", "mutation", "spotbugs",
     # Added in #43 (the user's decision): not a gate's, but the integration tests', which -DskipITs also skips
     "soliscode-integration-test",
 }
@@ -300,6 +310,8 @@ def reasons(command: str) -> list[str]:
         for name, value in properties(ws):
             if name in ALWAYS:
                 found.append(ALWAYS[name])
+            elif any(name.startswith(prefix) for prefix in PREFIXES):
+                found.extend(reason for prefix, reason in PREFIXES.items() if name.startswith(prefix))
             elif name in NOT_ITERATING and not iterating(ws):
                 found.append(NOT_ITERATING[name])
             elif name == "skipITs" and iterating(ws):

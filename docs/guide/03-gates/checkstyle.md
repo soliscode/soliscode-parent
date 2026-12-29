@@ -20,6 +20,7 @@ It runs at `validate`, before anything compiles, in each module that has `src/ma
 | Imports | No star imports, static ones included; no unused or redundant imports; groups in the order `java`, `javax`, `jakarta`, `net`, `org`, `com`, then others, a blank line between groups, static imports last |
 | Code | `final` on method, constructor, catch and for-each parameters; braces on every `if`, `else`, `for`, `while` and `do`; no assignment inside an expression; declarations in order (fields, then constructors, then methods); no field hidden by a parameter or local variable, in constructors and setters too, so `this.name = name` is a finding; no `System.out` or `System.err`; no `Thread.sleep` in test code; no `FIXME:`, `HACK:` or `XXX:` comments (`TODO` is allowed); no `main` method except in a class whose name ends in `Main` or `Application` |
 | Copyright header | **Since 0.1.13:** every file starts with a copyright header, any holder and any licence ([below](#the-copyright-header)) |
+| Suppressed bug patterns | **From the next release:** a `@SuppressFBWarnings` names each pattern in full and says why ([SpotBugs](spotbugs.md#a-finding-that-is-wrong)); any other annotation whose name ends in `SuppressWarnings` or `SuppressFBWarnings` is refused, but Java's own `@SuppressWarnings` |
 | Complexity and length | **Since 0.1.9:** a method's cyclomatic complexity at most 15, its NPath complexity at most 500, and its length at most 200 lines ([below](#complexity-and-method-length)) |
 | Classes | One top-level class per file, named as the file; a class with only private constructors is `final`; a class of static methods has a private constructor; no interface of constants only; no public fields other than constants |
 
@@ -238,6 +239,7 @@ On those releases there is no way round it: an `excludes` of your own is refused
 | `LineLength` | Break the line at 120 characters |
 | `CyclomaticComplexity`, `NPathComplexity`, `MethodLength` | Split the method ([above](#complexity-and-method-length)) |
 | `CopyrightHeader` | Add the copyright header at the top of the file ([above](#the-copyright-header)) |
+| `SuppressedBugPattern`, `SuppressedBugPatternName`, `SuppressedBugPatternImport` | Name the pattern in full, with a justification, using SpotBugs's `@SuppressFBWarnings` ([SpotBugs](spotbugs.md#a-finding-that-is-wrong)) |
 
 Run the gate alone, without compiling, with:
 
@@ -252,6 +254,17 @@ In a library with several modules, use `mvn -B compile` ([Troubleshooting](../06
 The parent fixes Checkstyle's switches in its own configuration, so its `skip`, `skipExec`, `failOnViolation` and `maxAllowedViolations` switches, given as `-Dcheckstyle.skip=true` or as a property in your POM, change nothing: the `checkstyle-finding` project sets all four and still fails. Settings that would narrow the check, such as an `excludes` pattern or a suppressions file of your own, are on the list of what never to do, and the build refuses them (below). On 0.1.3 and earlier they narrowed the gate for your library alone.
 
 **Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard) fails the build on those settings, wherever your POM sets them, and on a Checkstyle version or engine version of your library's own, or a rules file in the gate's execution ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). The gate's execution is now called `soliscode-checkstyle` (`validate` on 0.1.3 and earlier). A Checkstyle execution of your own, with its own id and rules file, runs beside the gate. A rule that is wrong for every library is a change to the rule file, asked for in [soliscode-parent](https://github.com/soliscode/soliscode-parent/issues) ([Ground rules](../07-ground-rules.md)).
+
+**From the next release:** the guard also refuses a file `soliscode/checkstyle.xml` in your library's root or in a module. Checkstyle's plugin looks there first, so on 1.1.0 and earlier that file took the place of the shared rules. From the `guard-checkstyle-file-finding` project:
+
+```
+[ERROR] A file soliscode/checkstyle.xml in this module, in a parent project's directory or where Maven was started would replace the Checkstyle gate's shared rules. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
+[ERROR] Some files should not exist:
+[ERROR] …/soliscode/checkstyle.xml
+[ERROR] …/soliscode/checkstyle.xml
+```
+
+The same file can be listed more than once.
 
 ## See also
 

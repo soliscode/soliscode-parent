@@ -185,6 +185,12 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 6. Leave the gate on in your release script. The release takes longer for it. [mutation-testing.md](../design/reference/mutation-testing.md#6-what-a-child-does-when-it-moves), step 4, says what must be in place before a script may leave it out.
 7. If you work with Claude Code, add two entries to your `CLAUDE.md`'s approval list: the mutation gate's flags (`-Dmutation.minimum.score`, `-Dsoliscode.mutation.base`, a `-Dmutastic.` property that skips or narrows the gate, `-P '!mutation'`); and leaving out a test or a mutant, in `mutastic.yaml` or `.mutastic/ignores.yaml`, with `mutastic:ignore`, or with `@DoNotMutate`, `@CoverageIgnore` or `@Generated` on code you wrote. The plugin asks before most of these. It cannot see the annotations.
 
+**From the next release:** two more gates, [SpotBugs](03-gates/spotbugs.md) and the [dependency analysis](03-gates/dependency-analysis.md). What to do:
+1. Remove from your root and your modules any file `soliscode/checkstyle.xml` or `soliscode/spotbugs-exclude.xml`, every `spotbugs.` property, and any list but `usedDependencies` that you gave the dependency plugin for `dependency:analyze`. The build refuses these, or ignores a list the parent sets itself. The Checkstyle file took the place of the shared rules without a word.
+2. If you have ArchUnit rules of your own, name `archunit` and `archunit-junit5-api` in place of `archunit-junit5` ([Adding rules of your own](03-gates/architecture.md#adding-rules-of-your-own)). In a module with tests alone, keep `archunit-junit5` too, and list it in `usedDependencies`: without it nothing runs your rules.
+3. Run `mvn -B -fae -P soliscode-merge verify`. A module stops at its first gate that fails, and the modules that use it are skipped, so fix the dependencies first, then run it again for SpotBugs, until it passes. Then run `mvn -B verify`. Expect some work: SpotBugs found 146 places in soliscode-test and 20 in soliscode-common.
+4. If you work with Claude Code, add to your `CLAUDE.md`'s approval list: a `-Dspotbugs.` or `-Dmdep.analyze.` property, `-P '!spotbugs'`, `@SuppressFBWarnings`, and an entry in `usedDependencies`. The plugin cannot see the last two.
+
 ## A release, not a snapshot
 
 Use a release, such as `1.1.0`, in your `<parent>`.

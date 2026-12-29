@@ -126,7 +126,7 @@ record RunRecord(String id, Instant start, Instant end, String path, String host
     /// half of one, and returns its file.
     Path write(final Path directory) throws IOException {
         Files.createDirectories(directory);
-        Path temporary = Files.createTempFile(directory, id + "-", ".tmp");
+        Path temporary = Files.createTempFile(directory, "record-", ".tmp");
         try {
             Files.writeString(temporary, JSON.writeValueAsString(json()) + "\n");
             Path file = directory.resolve(id + SUFFIX);
@@ -146,7 +146,7 @@ record RunRecord(String id, Instant start, Instant end, String path, String host
         List<RunRecord> records = new ArrayList<>();
         try (Stream<Path> files = Files.list(directory)) {
             for (final Path file : files.filter(Files::isRegularFile)
-                .filter(file -> file.getFileName().toString().endsWith(SUFFIX)).sorted().toList()) {
+                .filter(file -> file.toString().endsWith(SUFFIX)).sorted().toList()) {
                 records.add(parse(file));
             }
         } catch (final IOException e) {

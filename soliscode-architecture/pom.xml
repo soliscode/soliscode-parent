@@ -37,6 +37,15 @@
       <groupId>com.tngtech.archunit</groupId>
       <artifactId>archunit-junit5</artifactId>
     </dependency>
+    <!-- Added in #50: the classes the rules use, which archunit-junit5 brings -->
+    <dependency>
+      <groupId>com.tngtech.archunit</groupId>
+      <artifactId>archunit</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.tngtech.archunit</groupId>
+      <artifactId>archunit-junit5-api</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
@@ -118,6 +127,56 @@
           </execution>
         </executions>
       </plugin>
+      <!-- Added in #50: archunit-junit5 has no classes of its own: it brings the engine a child's gate runs on -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-dependency-analysis</id>
+            <configuration>
+              <usedDependencies>
+                <usedDependency>com.tngtech.archunit:archunit-junit5</usedDependency>
+              </usedDependencies>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Added in #50: the bug pattern gate, which the spotbugs profile gives a module with src/main/java, with the
+           parent's settings (docs/design/reference/bug-patterns-and-dependencies.md, section 5) -->
+      <plugin>
+        <groupId>com.github.spotbugs</groupId>
+        <artifactId>spotbugs-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-architecture-spotbugs</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>spotbugs</goal>
+              <goal>verify</goal>
+            </goals>
+            <configuration>
+              <skip>false</skip>
+              <effort>Max</effort>
+              <threshold>Medium</threshold>
+              <failOnError>true</failOnError>
+              <failThreshold>Low</failThreshold>
+              <maxAllowedViolations>0</maxAllowedViolations>
+              <includeTests>false</includeTests>
+              <nested>false</nested>
+              <noClassOk>false</noClassOk>
+              <excludeFilterFile>soliscode/spotbugs-exclude.xml</excludeFilterFile>
+              <plugins>
+                <plugin>
+                  <groupId>com.h3xstream.findsecbugs</groupId>
+                  <artifactId>findsecbugs-plugin</artifactId>
+                  <version>${findsecbugs-plugin.version}</version>
+                </plugin>
+              </plugins>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <!-- Added in #32: the licence and the notice in the jar's META-INF, as Apache 2.0 asks of a redistributed
            work; copied from the root, in this module's POM and not the parent's, which a child inherits
            (docs/design/reference/licensing.md, "The shipped jars") -->
@@ -166,6 +225,16 @@
               </execution>
               <execution>
                 <id>soliscode-architecture-coverage-check</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>com.github.spotbugs</groupId>
+            <artifactId>spotbugs-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-architecture-spotbugs</id>
                 <phase>none</phase>
               </execution>
             </executions>

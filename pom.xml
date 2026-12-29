@@ -161,6 +161,14 @@
     <!-- Added in #31: HdrHistogram, on which soliscode-test's performance library records its histograms, at
          compile scope there and so at test scope in a child that uses it (D-17; the current release on 2026-11-19) -->
     <hdrhistogram.version>2.2.2</hdrhistogram.version>
+    <!-- Added in #50: @SuppressFBWarnings, at provided scope, at SpotBugs's version. Not spotbugs.version: the gate's
+         guard refuses every property whose name starts so -->
+    <spotbugs-annotations.version>4.10.5</spotbugs-annotations.version>
+    <!-- Added in #50: what the performance gate's plugin uses of Maven's libraries beside maven-core, at the versions
+         maven-core 3.10.1 brings -->
+    <plexus-utils.version>3.6.2</plexus-utils.version>
+    <sisu.version>1.1.2</sisu.version>
+    <javax.inject.version>1</javax.inject.version>
 
     <!-- test dependency versions -->
     <assertj-core.version>3.27.7</assertj-core.version>
@@ -201,6 +209,10 @@
     <flatten-maven-plugin.version>1.8.0</flatten-maven-plugin.version>
     <maven-surefire-junit5-tree-reporter.version>2.2.0</maven-surefire-junit5-tree-reporter.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
+    <!-- Added in #50: the bug pattern gate (bug-patterns-and-dependencies.md): the plugin, whose version starts with
+         SpotBugs's own, and FindSecBugs, which SpotBugs loads -->
+    <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
+    <findsecbugs-plugin.version>1.14.0</findsecbugs-plugin.version>
     <!-- Added in #48: the mutation gate (mutation-testing.md) -->
     <mutastic-maven-plugin.version>1.5.3</mutastic-maven-plugin.version>
     <dependency-check.version>13.0.0</dependency-check.version>
@@ -313,6 +325,50 @@
         <groupId>org.apache.maven.plugin-tools</groupId>
         <artifactId>maven-plugin-annotations</artifactId>
         <version>${maven-plugin-tools.version}</version>
+      </dependency>
+      <!-- Added in #50: declared where they are used, as the dependency gate asks; each is already on the class path at
+           this version, through an artifact above (dependency-management.md) -->
+      <dependency>
+        <groupId>com.tngtech.archunit</groupId>
+        <artifactId>archunit-junit5-api</artifactId>
+        <version>${archunit.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-core</artifactId>
+        <version>${jackson.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.maven</groupId>
+        <artifactId>maven-model</artifactId>
+        <version>${maven-core.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.maven</groupId>
+        <artifactId>maven-artifact</artifactId>
+        <version>${maven-core.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.codehaus.plexus</groupId>
+        <artifactId>plexus-utils</artifactId>
+        <version>${plexus-utils.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.eclipse.sisu</groupId>
+        <artifactId>org.eclipse.sisu.plexus</artifactId>
+        <version>${sisu.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>javax.inject</groupId>
+        <artifactId>javax.inject</artifactId>
+        <version>${javax.inject.version}</version>
+      </dependency>
+      <!-- Added in #50: @SuppressFBWarnings, for a finding left out of the bug pattern gate, at provided scope
+           (bug-patterns-and-dependencies.md, section 1) -->
+      <dependency>
+        <groupId>com.github.spotbugs</groupId>
+        <artifactId>spotbugs-annotations</artifactId>
+        <version>${spotbugs-annotations.version}</version>
       </dependency>
       <!-- Added in #31: HdrHistogram, for soliscode-test's performance library (design.md, section 16) -->
       <dependency>
@@ -573,22 +629,6 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-dependency-plugin</artifactId>
           <version>${maven-dependency-plugin.version}</version>
-          <configuration>
-            <!-- junit-jupiter brings the engine, which the tests need only at run time; a test library
-                 (soliscode-test, quant-test) carries the parameterized-test API at compile scope for its users -->
-            <ignoredUnusedDeclaredDependencies>
-              <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter</ignoredUnusedDeclaredDependency>
-              <!-- Added in #17: the architecture gate's rules, which its execution runs and the module's code
-                   does not use -->
-              <ignoredUnusedDeclaredDependency>com.soliscode:soliscode-architecture</ignoredUnusedDeclaredDependency>
-              <!-- Added in #25: the performance gate's API jar, which the performance profile adds for the runner;
-                   a module whose benchmarks use none of its annotations does not use it -->
-              <ignoredUnusedDeclaredDependency>com.soliscode:soliscode-performance-api</ignoredUnusedDeclaredDependency>
-            </ignoredUnusedDeclaredDependencies>
-            <ignoredNonTestScopedDependencies>
-              <ignoredNonTestScopedDependency>org.junit.jupiter:junit-jupiter-params</ignoredNonTestScopedDependency>
-            </ignoredNonTestScopedDependencies>
-          </configuration>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -616,6 +656,19 @@
           <groupId>org.jacoco</groupId>
           <artifactId>jacoco-maven-plugin</artifactId>
           <version>${jacoco-maven-plugin.version}</version>
+        </plugin>
+        <!-- Added in #50: the bug pattern gate, with the filter in soliscode-build-tools -->
+        <plugin>
+          <groupId>com.github.spotbugs</groupId>
+          <artifactId>spotbugs-maven-plugin</artifactId>
+          <version>${spotbugs-maven-plugin.version}</version>
+          <dependencies>
+            <dependency>
+              <groupId>com.soliscode</groupId>
+              <artifactId>soliscode-build-tools</artifactId>
+              <version>${revision}</version>
+            </dependency>
+          </dependencies>
         </plugin>
         <!-- Added in #48: the mutation gate. Here, so that its goals, run by hand while coding, have the version too
              (mutation-testing.md, section 2). -->
@@ -793,6 +846,70 @@
                   <property>session.systemProperties</property>
                   <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:enforcer\.skipRules|enforcer\.rules|rules|excludePackageNames|maven\.javadoc\.skippedModules|subpackages|sourcepath|doclet|docletArtifact|docletArtifacts|docletPath|javadocExecutable|additionalJOption)=).*]]></regex>
                   <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the enforcer or Javadoc gate: soliscode-parent refuses enforcer.skipRules, enforcer.rules, rules, excludePackageNames, maven.javadoc.skippedModules, subpackages, sourcepath, doclet, docletArtifact, docletArtifacts, docletPath, javadocExecutable, additionalJOption. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+              </rules>
+            </configuration>
+          </execution>
+          <!-- Added in #50: the gate guard for the dependency gate, in every module (bug-patterns-and-dependencies.md, section 4) -->
+          <execution>
+            <id>soliscode-guard-dependency-analysis</id>
+            <phase>validate</phase>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                   child turns the guard off (architecture.md, section 5) -->
+              <skip>false</skip>
+              <fail>true</fail>
+              <rulesToSkip combine.self="override"/>
+              <rulesToExecute combine.self="override"/>
+              <commandLineRules combine.self="override"/>
+              <rules>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-dependency-plugin).version</property>
+                  <regex><![CDATA[\Q\E\Q${maven-dependency-plugin.version}\E]]></regex>
+                  <regexMessage><![CDATA[The dependency gate's plugin version was changed: soliscode-parent sets maven-dependency-plugin \Q\E\Q${maven-dependency-plugin.version}\E, and this build has ${project.build.pluginsAsMap(org.apache.maven.plugins:maven-dependency-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-dependency-plugin).dependencies</property>
+                  <regex><![CDATA[\[\]]]></regex>
+                  <regexMessage><![CDATA[The dependency gate's plugin dependencies were changed: soliscode-parent gives maven-dependency-plugin no dependencies, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-dependency-plugin).executionsAsMap(soliscode-dependency-analysis).phase</property>
+                  <regex><![CDATA[verify]]></regex>
+                  <regexMessage><![CDATA[The dependency gate's execution soliscode-dependency-analysis was moved out of its phase by this project's POM: soliscode-parent binds it to verify. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-dependency-plugin).executionsAsMap(soliscode-dependency-analysis).goals</property>
+                  <regex><![CDATA[\[analyze-only\]]]></regex>
+                  <regexMessage><![CDATA[The dependency gate's execution soliscode-dependency-analysis has other goals than soliscode-parent's: analyze-only alone. Remove the goals this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-dependency-plugin).executionsAsMap(soliscode-dependency-analysis).configuration</property>
+                  <regex><![CDATA[(?s)(?=.*<skip>false</skip>)(?=.*<failOnWarning>true</failOnWarning>)(?=.*<analyzer>default</analyzer>)(?=.*<ignoreNonCompile>false</ignoreNonCompile>)(?=.*<ignoreUnusedRuntime>false</ignoreUnusedRuntime>)(?=.*<ignoreAllNonTestScoped>true</ignoreAllNonTestScoped>)(?=.*<ignoredUnusedDeclaredDependencies>\s*<ignoredUnusedDeclaredDependency>org\.junit\.jupiter:junit\-jupiter</ignoredUnusedDeclaredDependency>\s*<ignoredUnusedDeclaredDependency>com\.soliscode:soliscode\-architecture</ignoredUnusedDeclaredDependency>\s*<ignoredUnusedDeclaredDependency>com\.soliscode:soliscode\-performance\-api</ignoredUnusedDeclaredDependency>\s*</ignoredUnusedDeclaredDependencies>)(?=.*<ignoredUsedUndeclaredDependencies>\s*<ignoredUsedUndeclaredDependency>org\.junit\.jupiter:junit\-jupiter\-api</ignoredUsedUndeclaredDependency>\s*<ignoredUsedUndeclaredDependency>org\.junit\.jupiter:junit\-jupiter\-params</ignoredUsedUndeclaredDependency>\s*</ignoredUsedUndeclaredDependencies>)(?!.*<(?:ignoredDependencies|ignoredPackagings|excludedClasses)[ >/]).*]]></regex>
+                  <regexMessage><![CDATA[The dependency gate's execution soliscode-dependency-analysis was changed by this project's configuration of maven-dependency-plugin: soliscode-parent fixes skip, failOnWarning, analyzer, ignoreNonCompile, ignoreUnusedRuntime, ignoreAllNonTestScoped and the lists ignoredUnusedDeclaredDependencies, ignoredUsedUndeclaredDependencies there, and refuses ignoredDependencies, ignoredPackagings and excludedClasses. Remove this project's setting, at plugin level or in an execution of that id; a dependency the analysis cannot see used goes in usedDependencies, with the maintainer's approval (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.build.pluginsAsMap(org.apache.maven.plugins:maven-dependency-plugin).executionsAsMap(soliscode-dependency-analysis).configuration</property>
+                  <regex><![CDATA[(?s)(?!.*<(skip|failOnWarning|analyzer|ignoreNonCompile|ignoreUnusedRuntime|ignoreAllNonTestScoped|ignoredUnusedDeclaredDependencies|ignoredUsedUndeclaredDependencies)[ >/].*<\1[ >/]).*]]></regex>
+                  <regexMessage><![CDATA[The dependency gate's execution soliscode-dependency-analysis repeats a setting soliscode-parent fixes there: one of skip, failOnWarning, analyzer, ignoreNonCompile, ignoreUnusedRuntime, ignoreAllNonTestScoped, ignoredUnusedDeclaredDependencies, ignoredUsedUndeclaredDependencies appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>project.properties</property>
+                  <regex><![CDATA[(?s)(?!.*(?:\{|, )mdep\.analyze\.excludedClasses=).*]]></regex>
+                  <regexMessage><![CDATA[A property set in this project's POM properties changes the dependency gate: soliscode-parent refuses mdep.analyze.excludedClasses. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>session.userProperties</property>
+                  <regex><![CDATA[(?s)(?!.*(?:\{|, )mdep\.analyze\.excludedClasses=).*]]></regex>
+                  <regexMessage><![CDATA[A property set in the command line (-D) changes the dependency gate: soliscode-parent refuses mdep.analyze.excludedClasses. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                </requireProperty>
+                <requireProperty>
+                  <property>session.systemProperties</property>
+                  <regex><![CDATA[(?s)(?!.*(?:\{|, )mdep\.analyze\.excludedClasses=).*]]></regex>
+                  <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the dependency gate: soliscode-parent refuses mdep.analyze.excludedClasses. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                 </requireProperty>
               </rules>
             </configuration>
@@ -1002,6 +1119,43 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-dependency-plugin</artifactId>
         <executions>
+          <!-- Added in #50: the dependency gate, in every module (bug-patterns-and-dependencies.md, section 2): a
+               dependency declared and not used, or used and not declared. A pom
+               project has nothing to analyse. The lists were at plugin level until #50. -->
+          <execution>
+            <id>soliscode-dependency-analysis</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>analyze-only</goal>
+            </goals>
+            <configuration>
+              <!-- literal, so that no -D or property of the same name turns the gate off or narrows it -->
+              <skip>false</skip>
+              <failOnWarning>true</failOnWarning>
+              <analyzer>default</analyzer>
+              <ignoreNonCompile>false</ignoreNonCompile>
+              <ignoreUnusedRuntime>false</ignoreUnusedRuntime>
+              <!-- the plugin's third check, off: it refuses compile scope for a dependency that only tests use, though
+                   a library the main code uses needs it there too; at test scope the main code may not compile, and
+                   the shipped licence gate no longer sees it (child project dependency-used) -->
+              <ignoreAllNonTestScoped>true</ignoreAllNonTestScoped>
+              <ignoredUnusedDeclaredDependencies>
+                <!-- brings the engine, which the tests need only at run time -->
+                <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter</ignoredUnusedDeclaredDependency>
+                <!-- Added in #17: the architecture gate's rules, which its execution runs and the module's code
+                     does not use -->
+                <ignoredUnusedDeclaredDependency>com.soliscode:soliscode-architecture</ignoredUnusedDeclaredDependency>
+                <!-- Added in #25: the performance gate's API jar, which the performance profile adds for the runner;
+                     a module whose benchmarks use none of its annotations does not use it -->
+                <ignoredUnusedDeclaredDependency>com.soliscode:soliscode-performance-api</ignoredUnusedDeclaredDependency>
+              </ignoredUnusedDeclaredDependencies>
+              <!-- what junit-jupiter brings, which every test uses (the user's decision on #50) -->
+              <ignoredUsedUndeclaredDependencies>
+                <ignoredUsedUndeclaredDependency>org.junit.jupiter:junit-jupiter-api</ignoredUsedUndeclaredDependency>
+                <ignoredUsedUndeclaredDependency>org.junit.jupiter:junit-jupiter-params</ignoredUsedUndeclaredDependency>
+              </ignoredUsedUndeclaredDependencies>
+            </configuration>
+          </execution>
           <execution>
             <id>unpack-build-tools</id>
             <phase>pre-site</phase>
@@ -1028,6 +1182,9 @@
         <configuration>
           <updatePomFile>true</updatePomFile>
           <flattenMode>resolveCiFriendliesOnly</flattenMode>
+          <!-- Added in #50: a literal, so that the property of this name cannot move the project's POM file, beside which
+               SpotBugs, and Checkstyle in the modules under it, look for a rules file before their class path -->
+          <flattenedPomFilename>.flattened-pom.xml</flattenedPomFilename>
         </configuration>
         <executions>
           <execution>
@@ -1197,19 +1354,33 @@
                     </requireProperty>
                     <requireProperty>
                       <property>project.properties</property>
-                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
-                      <regexMessage><![CDATA[A property set in this project's POM properties changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore|user\.dir|project\.parent\.[\w.]*basedir)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore, and user.dir and project.parent.basedir (or a further parent's), which would hide a rules file from the guard. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <requireProperty>
                       <property>session.userProperties</property>
-                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
-                      <regexMessage><![CDATA[A property set in the command line (-D) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore|user\.dir|project\.parent\.[\w.]*basedir)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore, and user.dir and project.parent.basedir (or a further parent's), which would hide a rules file from the guard. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <requireProperty>
                       <property>session.systemProperties</property>
-                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
-                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore|project\.parent\.[\w.]*basedir)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore, and project.parent.basedir (or a further parent's), which would hide a rules file from the guard. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
+                    <!-- Added in #50: the plugin looks in the module's directory before its class path, so this file would
+                         replace the shared rules -->
+                    <requireFilesDontExist>
+                      <message>A file soliscode/checkstyle.xml in this module, in a parent project's directory or where Maven was started would replace the Checkstyle gate's shared rules. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").</message>
+                      <files>
+                        <!-- where the plugin looks before its class path: the start directory, the module's and each
+                             parent project's; one that has no directory names no file -->
+                        <file>${user.dir}/soliscode/checkstyle.xml</file>
+                        <file>${project.basedir}/soliscode/checkstyle.xml</file>
+                        <file>${project.parent.basedir}/soliscode/checkstyle.xml</file>
+                        <file>${project.parent.parent.basedir}/soliscode/checkstyle.xml</file>
+                        <file>${project.parent.parent.parent.basedir}/soliscode/checkstyle.xml</file>
+                      </files>
+                    </requireFilesDontExist>
                   </rules>
                 </configuration>
               </execution>
@@ -1307,19 +1478,33 @@
                     </requireProperty>
                     <requireProperty>
                       <property>project.properties</property>
-                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
-                      <regexMessage><![CDATA[A property set in this project's POM properties changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore|user\.dir|project\.parent\.[\w.]*basedir)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore, and user.dir and project.parent.basedir (or a further parent's), which would hide a rules file from the guard. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <requireProperty>
                       <property>session.userProperties</property>
-                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
-                      <regexMessage><![CDATA[A property set in the command line (-D) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore|user\.dir|project\.parent\.[\w.]*basedir)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore, and user.dir and project.parent.basedir (or a further parent's), which would hide a rules file from the guard. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
                     <requireProperty>
                       <property>session.systemProperties</property>
-                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore)=).*]]></regex>
-                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:checkstyle\.includes|checkstyle\.excludes|checkstyle\.suppressions\.location|checkstyle\.suppression\.expression|checkstyle\.violation\.ignore|project\.parent\.[\w.]*basedir)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the Checkstyle gate: soliscode-parent refuses checkstyle.includes, checkstyle.excludes, checkstyle.suppressions.location, checkstyle.suppression.expression, checkstyle.violation.ignore, and project.parent.basedir (or a further parent's), which would hide a rules file from the guard. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
                     </requireProperty>
+                    <!-- Added in #50: the plugin looks in the module's directory before its class path, so this file would
+                         replace the shared rules -->
+                    <requireFilesDontExist>
+                      <message>A file soliscode/checkstyle.xml in this module, in a parent project's directory or where Maven was started would replace the Checkstyle gate's shared rules. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").</message>
+                      <files>
+                        <!-- where the plugin looks before its class path: the start directory, the module's and each
+                             parent project's; one that has no directory names no file -->
+                        <file>${user.dir}/soliscode/checkstyle.xml</file>
+                        <file>${project.basedir}/soliscode/checkstyle.xml</file>
+                        <file>${project.parent.basedir}/soliscode/checkstyle.xml</file>
+                        <file>${project.parent.parent.basedir}/soliscode/checkstyle.xml</file>
+                        <file>${project.parent.parent.parent.basedir}/soliscode/checkstyle.xml</file>
+                      </files>
+                    </requireFilesDontExist>
                   </rules>
                 </configuration>
               </execution>
@@ -2201,6 +2386,135 @@
       </build>
     </profile>
 
+    <!-- Added in #50: the bug pattern gate, in each module with main code (bug-patterns-and-dependencies.md, section 1):
+         SpotBugs with FindSecBugs on the compiled classes. Declared before mutation, whose run is the long one. -->
+    <profile>
+      <id>spotbugs</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/main/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <!-- The gate guard for the bug pattern gate (bug-patterns-and-dependencies.md, section 4) -->
+              <execution>
+                <id>soliscode-guard-spotbugs</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.spotbugs:spotbugs-maven-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${spotbugs-maven-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The bug pattern gate's plugin version was changed: soliscode-parent sets spotbugs-maven-plugin \Q\E\Q${spotbugs-maven-plugin.version}\E, and this build has ${project.build.pluginsAsMap(com.github.spotbugs:spotbugs-maven-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.spotbugs:spotbugs-maven-plugin).dependencies</property>
+                      <regex><![CDATA[\[Dependency \{groupId=com\.soliscode, artifactId=soliscode-build-tools, version=\Q${revision}\E, type=jar\}\]]]></regex>
+                      <regexMessage><![CDATA[The bug pattern gate's plugin dependencies were changed: soliscode-parent gives spotbugs-maven-plugin soliscode-build-tools alone, and this build gives it others, or other versions. Remove the dependencies this project adds to the plugin, or their versions (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.spotbugs:spotbugs-maven-plugin).executionsAsMap(soliscode-spotbugs).phase</property>
+                      <regex><![CDATA[verify]]></regex>
+                      <regexMessage><![CDATA[The bug pattern gate's execution soliscode-spotbugs was moved out of its phase by this project's POM: soliscode-parent binds it to verify. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.spotbugs:spotbugs-maven-plugin).executionsAsMap(soliscode-spotbugs).goals</property>
+                      <regex><![CDATA[\[spotbugs, verify\]]]></regex>
+                      <regexMessage><![CDATA[The bug pattern gate's execution soliscode-spotbugs has other goals than soliscode-parent's, or another order: spotbugs, which analyses, then verify, which fails the build on what it found. Remove the goals this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.spotbugs:spotbugs-maven-plugin).executionsAsMap(soliscode-spotbugs).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<skip>false</skip>)(?=.*<effort>Max</effort>)(?=.*<threshold>Medium</threshold>)(?=.*<failOnError>true</failOnError>)(?=.*<failThreshold>Low</failThreshold>)(?=.*<maxAllowedViolations>0</maxAllowedViolations>)(?=.*<includeTests>false</includeTests>)(?=.*<nested>false</nested>)(?=.*<noClassOk>false</noClassOk>)(?=.*<excludeFilterFile>soliscode/spotbugs\-exclude\.xml</excludeFilterFile>)(?=.*<plugins>\s*<plugin>\s*<groupId>com\.h3xstream\.findsecbugs</groupId>\s*<artifactId>findsecbugs-plugin</artifactId>\s*<version>\Q\E\Q${findsecbugs-plugin.version}\E</version>\s*</plugin>\s*</plugins>)(?!.*<(?:onlyAnalyze|visitors|omitVisitors|chooseVisitors|includeFilterFile|includeFilterFiles|excludeFilterFiles|excludeBugsFile|excludeBugsFiles|maxRank|userPrefs|pluginList|relaxed|jvmArgs|systemPropertyVariables|classFilesDirectory|timeout|spotbugsXmlOutputDirectory|spotbugsXmlOutputFilename)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The bug pattern gate's execution soliscode-spotbugs was changed by this project's configuration of spotbugs-maven-plugin: soliscode-parent fixes skip, effort, threshold, failOnError, failThreshold, maxAllowedViolations, includeTests, nested, noClassOk, excludeFilterFile and plugins there, and refuses onlyAnalyze, visitors, omitVisitors, chooseVisitors, includeFilterFile, includeFilterFiles, excludeFilterFiles, excludeBugsFile, excludeBugsFiles, maxRank, userPrefs, pluginList, relaxed, jvmArgs, systemPropertyVariables, classFilesDirectory, timeout, spotbugsXmlOutputDirectory, spotbugsXmlOutputFilename. Remove this project's setting, at plugin level or in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.spotbugs:spotbugs-maven-plugin).executionsAsMap(soliscode-spotbugs).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(skip|effort|threshold|failOnError|failThreshold|maxAllowedViolations|includeTests|nested|noClassOk|excludeFilterFile|plugins)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The bug pattern gate's execution soliscode-spotbugs repeats a setting soliscode-parent fixes there: one of skip, effort, threshold, failOnError, failThreshold, maxAllowedViolations, includeTests, nested, noClassOk, excludeFilterFile, plugins appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.properties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:spotbugs\.[^=,}]*|user\.dir)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the bug pattern gate: soliscode-parent refuses every spotbugs.* property, and user.dir, which would hide a filter file where Maven was started. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.userProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:spotbugs\.[^=,}]*|user\.dir)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the bug pattern gate: soliscode-parent refuses every spotbugs.* property, and user.dir, which would hide a filter file where Maven was started. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.systemProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )spotbugs\.[^=,}]*=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the bug pattern gate: soliscode-parent refuses every spotbugs.* property. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <!-- the plugin looks in the module's directory before its class path, so this file would replace the parent's -->
+                    <requireFilesDontExist>
+                      <message>A file soliscode/spotbugs-exclude.xml in this module or where Maven was started would replace the bug pattern gate's own list of what it leaves out. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").</message>
+                      <files>
+                        <!-- where the plugin looks before its class path: the start directory and the module's -->
+                        <file>${user.dir}/soliscode/spotbugs-exclude.xml</file>
+                        <file>${project.basedir}/soliscode/spotbugs-exclude.xml</file>
+                      </files>
+                    </requireFilesDontExist>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>com.github.spotbugs</groupId>
+            <artifactId>spotbugs-maven-plugin</artifactId>
+            <executions>
+              <!-- Two goals, not check, which forks the analysis under an id of its own: these settings would not reach
+                   it, and it would pass on its defaults -->
+              <execution>
+                <id>soliscode-spotbugs</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>spotbugs</goal>
+                  <goal>verify</goal>
+                </goals>
+                <configuration>
+                  <skip>false</skip>
+                  <effort>Max</effort>
+                  <threshold>Medium</threshold>
+                  <failOnError>true</failOnError>
+                  <failThreshold>Low</failThreshold>
+                  <maxAllowedViolations>0</maxAllowedViolations>
+                  <includeTests>false</includeTests>
+                  <nested>false</nested>
+                  <noClassOk>false</noClassOk>
+                  <excludeFilterFile>soliscode/spotbugs-exclude.xml</excludeFilterFile>
+                  <plugins>
+                    <plugin>
+                      <groupId>com.h3xstream.findsecbugs</groupId>
+                      <artifactId>findsecbugs-plugin</artifactId>
+                      <version>${findsecbugs-plugin.version}</version>
+                    </plugin>
+                  </plugins>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
     <!-- Added in #48: the mutation gate, in each module with main code (mutation-testing.md): Mutastic changes the
          code a piece at a time and runs the unit tests against each change; the share they catch is at least the
          module's mutation.minimum.score. Declared after architecture, so that at verify every other gate has its say
@@ -3024,6 +3338,15 @@
                 <id>soliscode-guard-architecture</id>
                 <phase>none</phase>
               </execution>
+              <!-- Added in #50 -->
+              <execution>
+                <id>soliscode-guard-dependency-analysis</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-guard-spotbugs</id>
+                <phase>none</phase>
+              </execution>
               <execution>
                 <id>soliscode-guard-mutation</id>
                 <phase>none</phase>
@@ -3222,6 +3545,27 @@
             <executions>
               <execution>
                 <id>soliscode-architecture</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- Added in #50: the dependency and bug pattern gates -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-dependency-analysis</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>com.github.spotbugs</groupId>
+            <artifactId>spotbugs-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-spotbugs</id>
                 <phase>none</phase>
               </execution>
             </executions>

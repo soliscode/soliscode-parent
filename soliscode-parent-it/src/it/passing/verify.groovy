@@ -17,6 +17,10 @@ assert new File(basedir, 'target/reports/apidocs/index.html').exists() : 'Javado
 def mutation = log.indexOf('(soliscode-mutation) @ passing ---')
 assert mutation > log.indexOf('All coverage checks have been met.') : 'the mutation gate did not run, or not last'
 assert log.contains('mutastic: PASS') && log.contains('score 100.0% (threshold 100)') : 'the mutation gate did not pass at 100'
+// Added in #50: the dependency and the bug pattern gates ran, and passed
+assert log.contains('(soliscode-dependency-analysis) @ passing ---') && log.contains('No dependency problems found') : 'the dependency gate did not run, or not pass'
+assert log.contains('(soliscode-spotbugs) @ passing ---') && log.contains('BugInstance size is 0') : 'the bug pattern gate did not run, or not pass'
+assert new File(basedir, 'target/spotbugsXml.xml').text.contains('com.h3xstream.findsecbugs') : 'SpotBugs ran without FindSecBugs'
 assert new File(basedir, 'target/site/en/checkstyle.html').exists() : 'the site has no Checkstyle report'
 assert log.contains('BUILD SUCCESS')
 

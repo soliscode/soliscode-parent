@@ -109,6 +109,8 @@ The twenty-nine `performance-*` child projects test the performance gate itself,
 
 Every child project with main code sets `mutation.minimum.score`, most of them to 0, since they test another gate.
 
+**From the next release:** [SpotBugs](03-gates/spotbugs.md) and the [dependency analysis](03-gates/dependency-analysis.md) have theirs: `spotbugs-*`, `suppression-finding`, `dependency-*`, and the `guard-spotbugs-*`, `guard-dependency-analysis-*` and `guard-checkstyle-*file-finding` projects. The dependency analysis runs in every child project, and before the profiles' gates at `verify`. So a project that shows another gate there fail must declare just what it uses, or it fails for the wrong reason.
+
 `license-finding`, `license-missing-finding`, `license-spellings`, `license-shipped`, `license-shipped-finding`, `license-shipped-sspl-finding`, `architecture-test-code-finding`, `architecture-config-finding`, `guard-architecture-version-finding`, `guard-performance-finding`, `guard-performance-version-finding` and `guard-performance-fixtures-finding` depend on setup projects. To build one of them alone, name the setup projects too: `-Dinvoker.test='setup-*,license-spellings'`. Without them the build can't find its dependency, or finds one an earlier run left in `soliscode-parent-it/target/it-repo`.
 
 So the invoker's `SUCCESS` next to a `*-finding` project means that project's build failed as it should. Each one says so in its `invoker.properties`, and its `verify.groovy` checks that the failure came from the right gate. From `checkstyle-finding`:

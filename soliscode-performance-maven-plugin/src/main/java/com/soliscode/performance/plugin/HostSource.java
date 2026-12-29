@@ -17,6 +17,8 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+
 /// What the host key, the recorded values and the power are read from: commands, files and directories, so that their
 /// readers run in the tests against captured outputs of each platform (design.md, sections 8.1 and 12.4, R-64).
 interface HostSource {
@@ -119,6 +121,8 @@ interface HostSource {
             }
         }
 
+        @SuppressFBWarnings(value = "COMMAND_INJECTION",
+            justification = "Runs the gate's own commands with a list of arguments, no shell")
         private static Optional<Output> run(final String[] command, final Path out, final Path err) {
             Process process;
             try {

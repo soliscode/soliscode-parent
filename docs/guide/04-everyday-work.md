@@ -232,10 +232,12 @@ The parent sets the version of each library below. Name them without a `<version
 | OpenTest4J (`org.opentest4j:opentest4j`) | 1.3.0 | test, or compile in a test library |
 | AssertJ (`org.assertj:assertj-core`) | 3.27.7 | test |
 | Proptastic (`io.proptastic:proptastic`) | **From the next release:** 1.3.0 | test, for [property tests](#property-tests) |
-| ArchUnit (`com.tngtech.archunit:archunit-junit5`, and `archunit`) | **Since 0.1.9:** 1.5.1 | test, for [rules of your own](03-gates/architecture.md#adding-rules-of-your-own) |
+| ArchUnit (`com.tngtech.archunit:archunit`, `archunit-junit5` and, from the next release, `archunit-junit5-api`) | **Since 0.1.9:** 1.5.1 | test, for [rules of your own](03-gates/architecture.md#adding-rules-of-your-own) |
 | JMH (`org.openjdk.jmh:jmh-core`, and its annotation processor `jmh-generator-annprocess`) | **Since 0.1.10:** 1.37 | `jmh-core`: test, for [benchmarks](#benchmarks) (compile for benchmarks in main code); the processor goes on the compiler's processor path, not in your dependencies |
-| Jackson (`com.fasterxml.jackson.core:jackson-databind`) | **Since 0.1.11:** 2.23.0 | compile |
-| Maven's plugin API (`org.apache.maven:maven-plugin-api` and `maven-core`, and `org.apache.maven.plugin-tools:maven-plugin-annotations`) | **Since 0.1.11:** 3.10.1, and 3.16.0 for the annotations | provided, in a Maven plugin of your own; the parent also manages `maven-plugin-plugin` at 3.16.0, so name it without a version |
+| Jackson (`com.fasterxml.jackson.core:jackson-databind` and, from the next release, `jackson-core`) | **Since 0.1.11:** 2.23.0 | compile |
+| Maven's plugin API (`org.apache.maven:maven-plugin-api` and `maven-core`, from the next release `maven-model` and `maven-artifact`, and `org.apache.maven.plugin-tools:maven-plugin-annotations`) | **Since 0.1.11:** 3.10.1, and 3.16.0 for the annotations | provided, in a Maven plugin of your own; the parent also manages `maven-plugin-plugin` at 3.16.0, so name it without a version |
+| Plexus Utils, Sisu's Plexus shim and `javax.inject` (`org.codehaus.plexus:plexus-utils`, `org.eclipse.sisu:org.eclipse.sisu.plexus`, `javax.inject:javax.inject`) | **From the next release:** 3.6.2, 1.1.2 and 1 | provided, in a Maven plugin of your own |
+| SpotBugs's annotations (`com.github.spotbugs:spotbugs-annotations`) | **From the next release:** 4.10.5 | provided, to [leave a finding out](03-gates/spotbugs.md#a-finding-that-is-wrong) |
 | HdrHistogram (`org.hdrhistogram:HdrHistogram`) | **Since 0.1.12:** 2.2.2 | test, or compile in a test library |
 
 A test library, such as soliscode-test, ships test code to its users, so it uses JUnit and OpenTest4J at compile scope. **Since 0.1.12:** a test library with performance support uses HdrHistogram at compile scope too.

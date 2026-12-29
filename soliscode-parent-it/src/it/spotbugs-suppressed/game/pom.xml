@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Uses the first module, without the annotation jar on its class path -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode.it</groupId>
+    <artifactId>spotbugs-suppressed</artifactId>
+    <version>1</version>
+  </parent>
+
+  <artifactId>game</artifactId>
+
+  <properties>
+    <jacoco.minimum.coverage>0</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.soliscode.it</groupId>
+      <artifactId>dice</artifactId>
+    </dependency>
+  </dependencies>
+</project>

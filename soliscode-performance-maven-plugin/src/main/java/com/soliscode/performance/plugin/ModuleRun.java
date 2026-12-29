@@ -578,12 +578,12 @@ final class ModuleRun {
             power.add(reading);
         }
 
-        void ended(final Path raw, final boolean sleptThrough) {
+        synchronized void ended(final Path raw, final boolean sleptThrough) {
             raws.add(raw);
             slept |= sleptThrough;
         }
 
-        List<Path> raws() {
+        synchronized List<Path> raws() {
             return List.copyOf(raws);
         }
 
@@ -591,7 +591,7 @@ final class ModuleRun {
             return power.stream().sorted(Comparator.comparing(PowerReading::time)).toList();
         }
 
-        boolean slept() {
+        synchronized boolean slept() {
             return slept;
         }
     }

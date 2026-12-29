@@ -32,7 +32,13 @@
     </dependency>
     <dependency>
       <groupId>com.tngtech.archunit</groupId>
-      <artifactId>archunit-junit5</artifactId>
+      <artifactId>archunit</artifactId>
+      <!-- at the version the parent manages -->
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.tngtech.archunit</groupId>
+      <artifactId>archunit-junit5-api</artifactId>
       <!-- at the version the parent manages -->
       <scope>test</scope>
     </dependency>

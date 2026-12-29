@@ -22,6 +22,8 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 | `maven-surefire-plugin … (soliscode-architecture)` | `prepare-package` | **Since 0.1.9:** [An architecture rule is broken](#an-architecture-rule-is-broken), [no class to check](#an-architecture-rule-failed-to-check-any-classes), [the gate cannot check this module](#the-architecture-gate-cannot-check-this-module) |
 | `maven-javadoc-plugin` | `verify` | [No comment](#javadoc-warning-no-comment), `@inheritDoc used but … does not override` ([a module named in its jar's manifest](03-gates/javadoc.md#a-module-named-in-its-jars-manifest)) |
 | `jacoco-maven-plugin … (soliscode-coverage-check)` (`check` on 0.1.3 and earlier) | `verify` | [Coverage below the minimum](#coverage-checks-have-not-been-met), **Since 0.1.9:** [a method misses too much complexity](#a-method-misses-too-much-complexity) |
+| `maven-dependency-plugin … (soliscode-dependency-analysis)` | `verify` | **From the next release:** `Dependency problems found` ([Dependency analysis](03-gates/dependency-analysis.md#how-to-fix-it)) |
+| `spotbugs-maven-plugin … (soliscode-spotbugs)` | `verify` | **From the next release:** `failed with <n> bugs` ([SpotBugs](03-gates/spotbugs.md#how-to-fix-it)) |
 | `mutastic-maven-plugin … (soliscode-mutation)` | `verify` | **From the next release:** `the mutation score is below the threshold` ([Mutation](03-gates/mutation.md#how-to-fix-it)); `mutastic run stopped` ([a test it cannot run](03-gates/mutation.md#a-test-the-tool-cannot-run), or no `main` or `master` branch to [compare with](03-gates/mutation.md#what-each-build-measures), or [a path with a space](03-gates/mutation.md#a-path-with-a-space)) |
 | Anything else | | The gate's page in [The gates](03-gates/README.md) |
 

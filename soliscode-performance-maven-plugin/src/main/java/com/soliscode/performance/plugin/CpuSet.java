@@ -5,6 +5,7 @@
 
 package com.soliscode.performance.plugin;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.SortedSet;
@@ -26,7 +27,7 @@ record CpuSet(Optional<String> configured, boolean applied, Optional<String> why
     /// No set configured.
     static final CpuSet UNPINNED = new CpuSet(Optional.empty(), false, Optional.empty());
 
-    private static final Pattern LIST = Pattern.compile("\\d{1,4}(-\\d{1,4})?(,\\d{1,4}(-\\d{1,4})?)*");
+    private static final Pattern RANGE = Pattern.compile("\\d{1,4}(-\\d{1,4})?");
 
     private static final Pattern COMMA = Pattern.compile(",");
 
@@ -40,7 +41,7 @@ record CpuSet(Optional<String> configured, boolean applied, Optional<String> why
             return UNPINNED;
         }
         String set = configured.get().strip();
-        if (!LIST.matcher(set).matches()) {
+        if (!isList(set)) {
             throw new GateException("the cpuSet " + set + " is not a CPU list as taskset -c takes it, such as 2-5 or "
                 + "0,2,4-7");
         }
@@ -58,11 +59,16 @@ record CpuSet(Optional<String> configured, boolean applied, Optional<String> why
                 + "range from high to low, or a taskset that timed out");
         }
         String allowed = probe.get().text().replaceFirst("(?s)^\\s*Cpus_allowed_list:\\s*", "").strip();
-        if (!LIST.matcher(allowed).matches() || !cpus(allowed).equals(cpus(set))) {
+        if (!isList(allowed) || !cpus(allowed).equals(cpus(set))) {
             throw new GateException("the cpuSet " + set + " cannot be applied whole: a process pinned to it may run on "
                 + allowed + " alone (a cgroup allows only those), so the key would name CPUs the run did not have");
         }
         return new CpuSet(Optional.of(set), true, Optional.empty());
+    }
+
+    /// Whether the text is a CPU list: single CPUs and ranges, separated by commas.
+    private static boolean isList(final String text) {
+        return Arrays.stream(COMMA.split(text, -1)).allMatch(range -> RANGE.matcher(range).matches());
     }
 
     /// Expands a CPU list to its CPUs.

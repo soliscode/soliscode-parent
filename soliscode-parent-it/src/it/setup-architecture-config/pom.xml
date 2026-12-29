@@ -29,5 +29,10 @@
       <groupId>org.junit.platform</groupId>
       <artifactId>junit-platform-launcher</artifactId>
     </dependency>
+    <!-- Added in #50: the filter's interface comes from it -->
+    <dependency>
+      <groupId>org.junit.platform</groupId>
+      <artifactId>junit-platform-engine</artifactId>
+    </dependency>
   </dependencies>
 </project>

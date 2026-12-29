@@ -52,7 +52,7 @@ final class StaleModules {
             return false;
         }
         boolean tests = under(file.get(), module.testOutputDirectory())
-            || file.get().getFileName().toString().endsWith("-tests.jar");
+            || file.get().toString().endsWith("-tests.jar");
         return tests ? !olderThanSources(module.testSourceRoots(), module.testOutputDirectory())
             : !olderThanSources(module.sourceRoots(), module.outputDirectory());
     }
@@ -79,7 +79,7 @@ final class StaleModules {
             if (Files.isDirectory(root)) {
                 try (Stream<Path> files = Files.walk(root)) {
                     for (final Path file : files.filter(Files::isRegularFile)
-                        .filter(file -> file.getFileName().toString().endsWith(suffix)).toList()) {
+                        .filter(file -> file.toString().endsWith(suffix)).toList()) {
                         FileTime modified = Files.getLastModifiedTime(file);
                         newest = modified.compareTo(newest) > 0 ? modified : newest;
                     }

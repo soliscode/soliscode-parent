@@ -111,6 +111,8 @@ class StaleModulesTest {
 
         assertThat(find(reactor, Set.of("g:lib"), Map.of("g:lib", Optional.of(testClasses))))
             .containsExactly("g:lib");
+        assertThat(find(reactor, Set.of("g:lib"), Map.of(
+            "g:lib", Optional.of(root.resolve("lib/target/lib-1-tests.jar"))))).containsExactly("g:lib");
         assertThat(find(reactor, Set.of("g:lib"), Map.of("g:lib", Optional.of(root.resolve("lib/target/classes")))))
             .isEmpty();
     }

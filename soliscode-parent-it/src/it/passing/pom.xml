@@ -68,4 +68,30 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Added in #50: the libraries here for the licence gate alone -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-dependency-analysis</id>
+            <configuration>
+              <usedDependencies>
+                <usedDependency>org.apache.commons:commons-lang3</usedDependency>
+                <usedDependency>org.apache.commons:commons-math3</usedDependency>
+                <usedDependency>one.util:streamex</usedDependency>
+                <usedDependency>org.jspecify:jspecify</usedDependency>
+                <usedDependency>org.assertj:assertj-core</usedDependency>
+                <usedDependency>org.opentest4j:opentest4j</usedDependency>
+                <usedDependency>org.hdrhistogram:HdrHistogram</usedDependency>
+              </usedDependencies>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

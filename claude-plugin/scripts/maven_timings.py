@@ -56,6 +56,8 @@ GATES = [
     ("Coverage", lambda e, p: e in ("soliscode-prepare-agent", "soliscode-coverage-minimum", "soliscode-coverage-report",
                                     "soliscode-coverage-check") or e.startswith("soliscode-architecture-coverage")),
     ("Javadoc", lambda e, p: e == "soliscode-javadoc"),
+    ("Dependencies", lambda e, p: e == "soliscode-dependency-analysis"),
+    ("Bug patterns", lambda e, p: e in ("soliscode-spotbugs", "soliscode-architecture-spotbugs")),
     ("Mutation", lambda e, p: e in ("soliscode-mutation", "soliscode-mutation-minimum")),
     ("Child projects (invoker)", lambda e, p: p == "invoker"),
 ]

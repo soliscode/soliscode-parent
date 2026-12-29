@@ -15,7 +15,8 @@ assert iterate.contains('BUILD SUCCESS') : 'the iteration category failed'
 ['soliscode-guard', 'soliscode-enforcer', 'soliscode-guard-coverage', 'soliscode-coverage-minimum',
  'soliscode-coverage-report', 'soliscode-coverage-check', 'soliscode-guard-license', 'soliscode-license',
  'soliscode-license-shipped', 'soliscode-guard-mutation', 'soliscode-guard-mutation-full',
- 'soliscode-mutation-minimum', 'soliscode-mutation',
+ 'soliscode-mutation-minimum', 'soliscode-mutation', 'soliscode-guard-dependency-analysis',
+ 'soliscode-dependency-analysis', 'soliscode-guard-spotbugs', 'soliscode-spotbugs',
  'soliscode-guard-architecture', 'soliscode-architecture', 'soliscode-guard-javadoc-classpath', 'soliscode-javadoc',
  'soliscode-integration-test'].each {
   assert !ran(iterate, it) : "the iteration category ran ${it}"

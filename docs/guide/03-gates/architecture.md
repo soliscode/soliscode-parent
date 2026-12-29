@@ -98,15 +98,24 @@ The full message is also in `target/surefire-reports/`, in the file for `SolisCo
 
 ## Adding rules of your own
 
-Rules that only your library has, such as its layers, are ordinary tests in `src/test/java`. Add ArchUnit's JUnit 5 engine as a test dependency, with no version (the parent manages it):
+Rules that only your library has, such as its layers, are ordinary tests in `src/test/java`. Add ArchUnit as two test dependencies, with no version (the parent manages them).
+
+On 1.1.0 and earlier, name one instead, `archunit-junit5`. **From the next release:** it is these two, since `archunit-junit5` holds no classes and the [dependency analysis](dependency-analysis.md) reports it as unused:
 
 ```xml
 <dependency>
   <groupId>com.tngtech.archunit</groupId>
-  <artifactId>archunit-junit5</artifactId>
+  <artifactId>archunit</artifactId>
+  <scope>test</scope>
+</dependency>
+<dependency>
+  <groupId>com.tngtech.archunit</groupId>
+  <artifactId>archunit-junit5-api</artifactId>
   <scope>test</scope>
 </dependency>
 ```
+
+The parent brings the engine that runs the rules, in a module with `src/main/java`. In a module with tests alone, name `archunit-junit5` as well, and list it in [`usedDependencies`](dependency-analysis.md#a-library-that-only-looks-unused). Without it nothing runs your rules.
 
 Then write a test class (from the `architecture-own-rule` [child project](../09-glossary.md#child-project)):
 

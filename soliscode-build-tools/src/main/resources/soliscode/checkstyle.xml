@@ -200,6 +200,38 @@
         <!-- No wildcard imports -->
         <module name="AvoidStarImport"/>
 
+        <!-- =================================================================
+             SUPPRESSED BUG PATTERNS (Added in #50, the user's decision: the parent's
+             docs/design/reference/bug-patterns-and-dependencies.md, section 1)
+             ================================================================= -->
+
+        <!-- @SuppressFBWarnings names full patterns and says why. SpotBugs takes a missing, empty or partial value as
+             a prefix of many patterns, or all; matchType makes a consumer's compile warn. The text is as the source has
+             it, so a reason's escapes are left out before looking for a character: "\t" is blank; and only strings joined with + are
+             read, since a computed reason could be blank. The names after the shape
+             are the real patterns that do not have it, and those refused are categories and an
+             abbreviation, which SpotBugs matches too. -->
+        <module name="MatchXpath">
+            <property name="id" value="SuppressedBugPattern"/>
+            <property name="query" value="//ANNOTATION[(IDENT | DOT/IDENT[last()])[@text = 'SuppressFBWarnings']][not(ANNOTATION_MEMBER_VALUE_PAIR[IDENT[@text = 'value']]) or not(ANNOTATION_MEMBER_VALUE_PAIR[IDENT[@text = 'justification']]/EXPR[not(.//*[not(self::STRING_LITERAL or self::PLUS)])]//STRING_LITERAL[matches(replace(@text, '\\(u+[0-9A-Fa-f]{4}|[0-7]{1,3}|.)', ''), '\S')]) or ANNOTATION_MEMBER_VALUE_PAIR[IDENT[@text = 'matchType']] or ANNOTATION_MEMBER_VALUE_PAIR[IDENT[@text = 'value']][not(EXPR/STRING_LITERAL | ANNOTATION_ARRAY_INIT/EXPR/STRING_LITERAL) or (EXPR | ANNOTATION_ARRAY_INIT/EXPR)[not(STRING_LITERAL[matches(@text, '^([A-Z][A-Z0-9]*(_[A-Z0-9]+)+|REDOS|ESync_EMPTY_SYNC|RpC_REPEATED_CONDITIONAL_TEST)$') and not(@text = ('BAD_PRACTICE', 'MT_CORRECTNESS', 'MALICIOUS_CODE', 'USELESS_STRING'))])]]]"/>
+            <message key="matchxpath.match"
+                     value="@SuppressFBWarnings must name each bug pattern in full, as string literals, with a justification and no matchType: @SuppressFBWarnings(value = &quot;DM_EXIT&quot;, justification = &quot;why&quot;)."/>
+        </module>
+
+        <!-- SpotBugs honours any annotation whose name ends so, whatever it says -->
+        <module name="MatchXpath">
+            <property name="id" value="SuppressedBugPatternName"/>
+            <property name="query" value="//ANNOTATION[(IDENT | DOT/IDENT[last()])[matches(@text, '(SuppressWarnings|SuppressFBWarnings)$')][not(@text = ('SuppressWarnings', 'SuppressFBWarnings'))]] | //ANNOTATION[DOT[IDENT[last()][@text = 'SuppressWarnings']][not(DOT[IDENT[@text = 'java']][IDENT[@text = 'lang']])]] | //ANNOTATION_DEF[IDENT[matches(@text, '(SuppressWarnings|SuppressFBWarnings)$')]]"/>
+            <message key="matchxpath.match"
+                     value="SpotBugs takes any annotation whose name ends in SuppressWarnings or SuppressFBWarnings as a suppression of everything: use @SuppressFBWarnings from edu.umd.cs.findbugs.annotations."/>
+        </module>
+        <module name="IllegalImport">
+            <property name="id" value="SuppressedBugPatternImport"/>
+            <property name="regexp" value="true"/>
+            <property name="illegalPkgs" value="^edu\.umd\.cs\.findbugs\.annotations$"/>
+            <property name="illegalClasses" value="^edu\.umd\.cs\.findbugs\.annotations\.(SuppressMatchType|\*)$|^(?!java\.lang\.).*\.SuppressWarnings$"/>
+        </module>
+
         <!-- No unused imports -->
         <module name="UnusedImports"/>
 

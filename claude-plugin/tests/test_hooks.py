@@ -250,6 +250,34 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertAsks(command, words)
 
+    def test_bug_patterns_and_dependencies_ask(self):
+        for command, words in [
+            ("mvn -B -Dspotbugs.skip=true verify", "bug pattern gate"),
+            ("mvn -B -Dspotbugs.onlyAnalyze=com.x.Y verify", "bug pattern gate"),
+            ("MAVEN_OPTS=-Dspotbugs.skip=true mvn -B verify", ""),
+            ("mvn -B -P '!spotbugs' verify", "!spotbugs"),
+            ("mvn -B -P soliscode-merge,-spotbugs verify", "-spotbugs"),
+            ("mvn -B -Dmdep.analyze.skip=true verify", "dependency analysis"),
+            ("mvn -B -Dmdep.analyze.excludedClasses=x verify", "dependency analysis"),
+            ("mvn -B -DfailOnWarning=false verify", "dependency analysis"),
+            ("mvn -B -DignoreNonCompile verify", "dependency analysis"),
+            ("mvn -B -DignoreUnusedRuntime=true verify", "dependency analysis"),
+            ("scripts/verify.sh -Dspotbugs.skip=true", "bug pattern gate"),
+        ]:
+            with self.subTest(command=command):
+                self.assertAsks(command, words)
+
+    def test_bug_patterns_and_dependencies_pass(self):
+        for command in [
+            "mvn -B test-compile dependency:analyze-only@soliscode-dependency-analysis",
+            "mvn -B -P spotbugs verify",
+            "mvn dependency:tree -Dincludes=com.github.spotbugs",
+            "mvn -B -Dspotbugs=x -DmdepX=1 verify",
+            "grep -rn 'spotbugs.skip' docs",
+        ]:
+            with self.subTest(command=command):
+                self.assertPasses(command)
+
     def test_mutation_while_coding_passes(self):
         for command in [
             "mvn -B -P soliscode-iterate mutastic:run -Dmutastic.since=main -Dmutastic.threshold=70",

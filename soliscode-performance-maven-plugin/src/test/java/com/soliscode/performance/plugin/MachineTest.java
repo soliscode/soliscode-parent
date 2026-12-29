@@ -119,6 +119,8 @@ class MachineTest {
         assertThat(CpuSet.UNPINNED.recorded()).isEqualTo(CpuSet.NONE);
         assertThatThrownBy(() -> CpuSet.of(Optional.of("two"), linux(Map.of())))
             .hasMessageContaining("the cpuSet two is not a CPU list");
+        assertThatThrownBy(() -> CpuSet.of(Optional.of("2-5,x"), linux(Map.of())))
+            .hasMessageContaining("the cpuSet 2-5,x is not a CPU list");
 
         CpuSet mac = CpuSet.of(Optional.of("2-5"), TestMachine.host("'AC Power'"));
         assertThat(mac.applied()).isFalse();
@@ -143,6 +145,9 @@ class MachineTest {
         assertThatThrownBy(() -> CpuSet.of(Optional.of("0,2-3"), linux(Map.of(probe,
             HostSource.Output.of(0, "Cpus_allowed_list:\t2-3\n")))))
             .hasMessageContaining("may run on 2-3 alone");
+        assertThatThrownBy(() -> CpuSet.of(Optional.of("0,2-3"), linux(Map.of(probe,
+            HostSource.Output.of(0, "no such line\n")))))
+            .isInstanceOf(GateException.class).hasMessageContaining("may run on no such line alone");
         assertThat(CpuSet.cpus("0,2,4-7")).containsExactly(0, 2, 4, 5, 6, 7);
     }
 

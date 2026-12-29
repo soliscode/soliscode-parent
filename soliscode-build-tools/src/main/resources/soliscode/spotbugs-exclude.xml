@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What the parent's bug pattern gate (SpotBugs with FindSecBugs) leaves out in every child
+     (docs/design/reference/bug-patterns-and-dependencies.md, section 1). A change here is the user's decision. -->
+<FindBugsFilter>
+  <!-- They object to ordinary library design: a mutable object stored or returned, a constructor that throws (#50) -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2,CT_CONSTRUCTOR_THROW"/>
+  </Match>
+  <!-- Generated code, in the packages the coverage gate leaves out -->
+  <Match>
+    <Package name="~(.*\.)?(generated|artiogen|jmh_generated)(\..*)?"/>
+  </Match>
+</FindBugsFilter>
