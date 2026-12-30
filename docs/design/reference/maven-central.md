@@ -5,6 +5,7 @@ How soliscode-parent's artifacts reach Maven Central, by hand, and the version s
 ## 1. Decisions
 
 The user's, on #45 (2026-12-18):
+
 1. **What is published.** The five artifacts a child uses, always together and at one version: `com.soliscode:soliscode-parent` (pom), `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` (jars) and `soliscode-performance-maven-plugin` (maven-plugin). A child with main code resolves the parent, build-tools (Checkstyle's rules, the licence gate's lists) and the rules jar in every build, and the performance modules when it has benchmarks or a `.performance` file, so a fresh clone with no local repository needs all five. `soliscode-performance-fixtures` and `soliscode-parent-it` are this project's own test fixtures and are never deployed.
 2. **The version scheme.** The series on Central starts at **1.1.0**, not 1.0.0: the tags `v1.0.0` to `v1.0.5` belong to the old `org.soliscode:soliscode-parent` and stay. `main` is `1.1-SNAPSHOT`; a release is `1.1.N`, one past the highest `v1.1.*` tag, from `1.1.0`, tagged `v1.1.N`; on the tag the plugin is `1.1.N` and its marketplace `soliscode-1.1.N`. The `v0.1.*` tags and their releases stay as history, never deployed.
 3. **How publishing is turned on.** An inherited profile of the parent, `soliscode-publish`, off by default and turned on only by name for a deploy (`-P soliscode-publish`). A child that publishes turns it on the same way. It holds no gate, and the gate guard does not look at its plugins.
@@ -12,7 +13,7 @@ The user's, on #45 (2026-12-18):
 
 ## 2. What is already in place
 
-- The Central Portal account, at https://central.sonatype.com, with the namespace `com.soliscode` verified on 2026-12-18 (a DNS TXT record on soliscode.com).
+- The Central Portal account, at <https://central.sonatype.com>, with the namespace `com.soliscode` verified on 2026-12-18 (a DNS TXT record on soliscode.com).
 - The maintainer's Maven settings hold a server with the id `central` (the Portal's user token) and an active profile that sets the property `env.GPG_KEY_ID` to the signing key's fingerprint. Nothing here reads, prints or edits that file (`CLAUDE.md`): the POM names the server id `central` and the property `${env.GPG_KEY_ID}`, and nothing else.
 - The signing key's public half on a key server Central reads (keys.openpgp.org, keyserver.ubuntu.com), as for the old `org.soliscode:soliscode-test` 1.0.x, which published the same way.
 
@@ -47,6 +48,7 @@ The profile adds no gate and changes none; the Javadoc gate gains only the liter
 ## 4. The metadata Central requires
 
 Central refuses a component whose POM lacks a name, a description, a URL, licences, developers or SCM; it reads them with inheritance from the parent, which is part of the same deployment. The parent's are:
+
 - `<url>` `https://github.com/soliscode/soliscode-parent`, with `child.project.url.inherit.append.path="false"` on `<project>`, so that a module, and a child, inherits it as it is rather than with its artifactId appended. (Today's `https://soliscode.com` stays the organization's URL.)
 - `<scm>` with `<connection>` and `<developerConnection>` `scm:git:git@github.com:soliscode/soliscode-parent.git`, as #45's acceptance list says, and `<url>` `https://github.com/soliscode/soliscode-parent`, its three `child.scm.*.inherit.append.path` attributes `false` for the same reason; and `<tag>` `HEAD`, which a release's flattened POM keeps (the tag is not resolved, as Maven's release plugin would, since `release.sh` does not use it). The repository moved from GitLab to GitHub (the user's decision on #45, 2026-12-18), so the URLs are GitHub's.
 - `<licenses>` (Apache 2.0) and `<developers>` as today, with the developer's `<url>` on `https`.
@@ -59,7 +61,7 @@ Each of the four module POMs has its own `<name>` and `<description>` today; it 
 ## 5. The version and the release
 
 - `revision` becomes `1.1-SNAPSHOT`. Every `0.1-SNAPSHOT` in the build, its scripts, the child projects, the plugin's tests and the docs that name `main`'s version becomes `1.1-SNAPSHOT`; the history (`RELEASES.md`'s entries, the guide's "Since 0.1.N" marks) stays.
-- `release.sh` counts `v1.1.<digits>` tags: the first release is `1.1.0`, each next one past the highest. `v0.1.*` and `v1.0.*` are not counted. Its fallback for an entry with no `## Unreleased` above it matches any release heading, `^## \d+\.\d+\.\d+ `, so that the first 1.1 entry goes above the 0.1 ones. The commit back to `main` is `Start 1.1-SNAPSHOT after 1.1.N`.
+- `release.sh` counts `v1.1.<digits>` tags: the first release is `1.1.0`, each next one past the highest. `v0.1.*` and `v1.0.*` are not counted. Its fallback for an entry with no `## Unreleased` above it matches any release heading, `^## \d+\.\d+\.\d+ `, so that the first 1.1 entry goes above the 0.1 ones. The commit back to `main` is `Start 1.1-SNAPSHOT after 1.1.N`. <!-- markdownlint-disable-line MD038 -->
 - `scripts/lib/records.sh`'s "last tag" (the performance gate's check, #33) reads the last `v1.1.*` tag, and before the first, the last `v0.1.*` one, so that 1.1.0 compares with 0.1.19.
 - `RELEASES.md`'s version scheme says all of the above, and that from 1.1.0 each release is deployed to Central by hand (section 6).
 - The `release` skill: the scheme, and a new step after the push of `main`: the deploy (section 6), which the approval hook asks the user for.
@@ -68,6 +70,7 @@ Each of the four module POMs has its own `<name>` and `<description>` today; it 
 ## 6. The manual deploy
 
 `scripts/release/deploy.sh [--dry-run] <version>`. Bash with `set -euo pipefail`, the header and a usage line. It:
+
 1. Refuses unless: `<version>` is `1.1.N`; no `-D` in `MAVEN_OPTS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` or `JDK_JAVA_OPTIONS`, and `MAVEN_ARGS` unset, as `verify.sh` refuses; no other Maven build running; `gpg` on the `PATH`. Without `--dry-run`, the tag `v<version>` exists here and on `origin` with the same commit (`git ls-remote --tags origin`), and the commit to build is the tag's. With `--dry-run`, the working copy is clean, the commit is `HEAD`, and `v<version>` exists neither here nor on `origin`: a dry run is for the next, unreleased version only, so that its `clean deploy`, which installs, never puts a branch's build in the local Maven repository under a version a child may already use.
 2. Refuses unless a record of a green pre-release verify (`category=release`, read with `scripts/lib/records.sh`, as `release.sh` reads it) exists for the tree the verify saw, so that the deploy never stands in for the verify:
    - for a tag, the tree of the tag's parent commit, `v<version>^`, which is the tree `release.sh` checked before it committed the release; and the tag's commit may differ from its parent in `RELEASES.md`, `claude-plugin/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` alone (`git diff --name-only v<version>^ v<version>`), or the script refuses;
@@ -75,11 +78,12 @@ Each of the four module POMs has its own `<name>` and `<description>` today; it 
    - and where the performance gate's code changed since the last tag before the one deployed (`performance_needed`, given that tag: for `v1.1.N` itself, the last tag would be the one deployed, whose diff is only the release files), the record must say `performance=ran`, as `release.sh` asks.
 3. Builds the commit in a temporary worktree, removed by a trap whatever happens: `mvn -B -Drevision=<version> -Dproject.build.outputTimestamp=<time> -P 'soliscode-publish,it-no-performance,!soliscode-merge,!soliscode-iterate,!mutation' clean deploy`. The full suite runs again, with every gate but the mutation gate, against the version deployed. The mutation gate (`!mutation`, #48) and the `performance-*` child projects (`it-no-performance`) are left out, since step 2's record shows they passed for this tree, the latter where they were needed; nothing else is. The lighter categories are turned off by name, as `release.sh` and `verify.sh` do. The timestamp (#51) is the commit time of the commit the verify saw: the tag's parent, or `HEAD` for a dry run, so that the files are those `release.sh` built.
 4. Checks the bundle the plugin staged: `target/central-publishing/central-bundle.zip` of the worktree's root holds the five artifacts and nothing else (no `soliscode-performance-fixtures`, no `soliscode-parent-it`), each with its POM and its `.asc` signatures, for each jar its sources and Javadoc jars, and since #51 for the root artifact alone its SBOM, `-cyclonedx.json`; and under each artifact nothing but those files of that version, their signatures and the checksums the plugin writes (`.md5`, `.sha1`, `.sha256`, `.sha512`), so no other version or file rides along (Codex's review of #45); and the Javadoc jars of `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin`, the jar components with Java sources (named, since architecture's are `src/rules/java`), hold `index.html` (an empty one would mean the gate's output was not packaged); build-tools' may be empty. The plugin bundles and uploads in one goal, so this runs after the upload; a failed check says: Drop the deployment in the Portal.
-5. The upload stops at the Portal's validation (`waitUntil` validated). The plugin fails the build if the Portal refuses the bundle, with the Portal's reasons. On success the script says: open https://central.sonatype.com/publishing/deployments, check the deployment named `com.soliscode <version>` (`deploymentName`) (its five components, the signatures, the POMs), then Publish it, or Drop it. With `--dry-run` it says: Drop it.
+5. The upload stops at the Portal's validation (`waitUntil` validated). The plugin fails the build if the Portal refuses the bundle, with the Portal's reasons. On success the script says: open <https://central.sonatype.com/publishing/deployments>, check the deployment named `com.soliscode <version>` (`deploymentName`) (its five components, the signatures, the POMs), then Publish it, or Drop it. With `--dry-run` it says: Drop it.
 
 `deploy.sh`, and any `mvn` command that turns on `soliscode-publish` and runs `deploy`, are on the approval list (`CLAUDE.md`) and in the approval hook's rules, so that the hook asks the user before each (the user's decision on #45, 2026-12-19). The hook's edit is a guardrail edit, made with the user present.
 
 **The procedure** (the `release` skill, after `release.sh` and the push of `main`, and `build-and-test.md`, "Releases"):
+
 1. `scripts/verify.sh --release` on `main`, green, as `release.sh` needs.
 2. `scripts/release/release.sh` makes the release and pushes its tag; the release skill pushes `main`.
 3. With the user's go-ahead (the hook asks): `scripts/release/deploy.sh <version>`. It ends at the Portal's validation.
@@ -100,6 +104,7 @@ A failed deploy does not undo the release: the tag stands, and the deploy is run
 ## 8. What the children are told
 
 Under `## Unreleased` in `RELEASES.md`, and in the user guide's pages for each, in this task:
+
 - the 1.1.N series: a child's `<parent>` version is `1.1.N`, from Central, with no local install needed; and its plugin pin is the marketplace `soliscode-1.1.N` from GitHub ([github.md](github.md), section 1);
 - the profile `soliscode-publish`, how a child deploys, and that its guard refuses a child's own `autoPublish`, `waitForPublishCompletion` and `waitUntil`;
 - the inherited `<url>` and `<scm>` are now soliscode-parent's GitHub ones, not appended with the artifactId: a child sets its own;

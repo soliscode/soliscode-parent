@@ -18,7 +18,7 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 | `license-maven-plugin` | `validate` | [Licence refused](#a-licence-is-refused), [no licence](#a-dependency-names-no-licence); **since 0.1.19**, [strong copyleft in what you ship](#a-shipped-dependency-is-under-strong-copyleft), when the line names `(soliscode-license-shipped)` |
 | `Non-resolvable parent POM`, naming `com.soliscode:soliscode-parent` | before anything runs | [The parent cannot be found](#the-parent-cannot-be-found) |
 | `Could not resolve dependencies` | `validate` | [`mvn validate` in several modules](#mvn-validate-cannot-resolve-a-sibling-module) |
-| `maven-compiler-plugin … (default-compile)` | `compile` | [IllegalAccessError](#illegalaccesserror-while-compiling), [ErrorProne](#warnings-found-and-werror-specified), [NullAway](#a-nullaway-error) |
+| `maven-compiler-plugin … (default-compile)` | `compile` | [IllegalAccessError](#illegalaccesserror-while-compiling), [ErrorProne](#-werror-warnings-found), [NullAway](#a-nullaway-error) |
 | `maven-surefire-plugin … (default-test)` | `test` | [A test fails](#there-are-test-failures) |
 | `maven-surefire-plugin … (soliscode-architecture)` | `prepare-package` | **Since 0.1.9:** [An architecture rule is broken](#an-architecture-rule-is-broken), [no class to check](#an-architecture-rule-failed-to-check-any-classes), [the gate cannot check this module](#the-architecture-gate-cannot-check-this-module) |
 | `maven-javadoc-plugin` | `verify` | [No comment](#javadoc-warning-no-comment), `@inheritDoc used but … does not override` ([a module named in its jar's manifest](03-gates/javadoc.md#a-module-named-in-its-jars-manifest)) |
@@ -27,6 +27,7 @@ Look for the first `[ERROR] Failed to execute goal` line near the end of the out
 | `spotbugs-maven-plugin … (soliscode-spotbugs)` | `verify` | **From the next release:** `failed with <n> bugs` ([SpotBugs](03-gates/spotbugs.md#how-to-fix-it)) |
 | `japicmp-maven-plugin … (soliscode-api-compatibility)` | `verify` | **From the next release:** `There is at least one incompatibility` ([API compatibility](03-gates/api-compatibility.md#how-to-fix-it)); `could not be resolved`: `soliscode.api.baseline` names a version that is not on Maven Central, or not yet ([Moving it](03-gates/api-compatibility.md#setting-the-release-to-compare-with)), or the build is offline |
 | `mutastic-maven-plugin … (soliscode-mutation)` | `verify` | **From the next release:** `the mutation score is below the threshold` ([Mutation](03-gates/mutation.md#how-to-fix-it)); `mutastic run stopped` ([a test it cannot run](03-gates/mutation.md#a-test-the-tool-cannot-run), or no `main` or `master` branch to [compare with](03-gates/mutation.md#what-each-build-measures), or [a path with a space](03-gates/mutation.md#a-path-with-a-space)) |
+| No such line, but one that starts `checks.sh:` | outside Maven | **From the next release:** a check your library copied: [which one](03-gates/README.md#the-checks-you-copy) |
 | Anything else | | The gate's page in [The gates](03-gates/README.md) |
 
 **Since 0.1.4:** the executions have new names. On 0.1.3 and earlier the `[ERROR]` line shows `(enforce)` for `(soliscode-enforcer)`, `(enforce-coverage-minimum)` for `(soliscode-coverage-minimum)`, `(validate)` for `(soliscode-checkstyle)`, `(license)` for `(soliscode-license)`, `(javadoc)` for `(soliscode-javadoc)` and `(check)` for `(soliscode-coverage-check)`. The samples below that were built before 0.1.4 show the old names.
@@ -43,7 +44,7 @@ On 0.1.19 or earlier, the cause is different: a 0.1.N release is not on Central,
 
 ## The JDK or Maven is too old
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (enforce) on project soliscode-greeter: 
 [ERROR] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion failed with message:
 [ERROR] Detected JDK …/openjdk-24.0.1/Contents/Home is version 24.0.1 which is not in the allowed range [25,).
@@ -55,7 +56,7 @@ On 0.1.19 or earlier, the cause is different: a 0.1.N release is not on Central,
 
 ## `jacoco.minimum.coverage` is not set
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (enforce-coverage-minimum) on project enforcer-finding: 
 [ERROR] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
 [ERROR] A module with main code sets jacoco.minimum.coverage, the line coverage its tests
@@ -76,7 +77,7 @@ See [The enforcer](03-gates/enforcer.md) and [Coverage](03-gates/coverage.md).
 
 ## Dependency convergence error
 
-```
+```text
 [ERROR] Rule 2: org.apache.maven.enforcer.rules.dependency.DependencyConvergence failed with message:
 [ERROR] Failed while enforcing releasability.
 [ERROR] 
@@ -116,7 +117,7 @@ To see every path, and which version Maven left out:
 mvn -B dependency:tree -Dverbose
 ```
 
-```
+```text
 [INFO] +- com.google.guava:guava:jar:33.5.0-jre:compile
 …
 [INFO] |  +- com.google.errorprone:error_prone_annotations:jar:2.41.0:compile
@@ -130,7 +131,7 @@ See [The enforcer](03-gates/enforcer.md).
 
 ## A system-scope dependency is not allowed
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (enforce) on project system-scope-finding: 
 [ERROR] Rule 3: org.apache.maven.enforcer.rules.dependency.BannedDependencies failed with message:
 [ERROR] A system-scope dependency is not allowed: the licence gate cannot check it
@@ -150,7 +151,7 @@ See [The enforcer](03-gates/enforcer.md).
 
 **Cause.** Your library sets its own version or dependencies for a gate's plugin, a setting the parent fixes in an execution with the gate's id, or a setting that narrows a gate. Each message names the gate and what to remove. From `guard-checkstyle-finding`, which brings its own Checkstyle as a library moved from an older build might:
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-guard-checkstyle) on project guard-checkstyle-finding: 
 [ERROR] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
 [ERROR] The Checkstyle gate's plugin version was changed: soliscode-parent sets maven-checkstyle-plugin 3.6.0, and this build has 3.3.1. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
@@ -163,7 +164,7 @@ See [The enforcer](03-gates/enforcer.md).
 
 **Since 0.1.6:** the guard also refuses a setting the parent fixes that appears twice in a gate's execution. Your POM can do that with a second element, such as a second `<skip>`, or with `combine.children="append"` on the execution's `<configuration>`. Maven keeps both elements, and the plugin reads the last one, yours. From `guard-javadoc-repeated-finding`, which turns the Javadoc gate off with a second `<skip>true</skip>`:
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-guard) on project guard-javadoc-repeated-finding: 
 [ERROR] Rule 8: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
 [ERROR] The Javadoc gate's execution soliscode-javadoc repeats a setting soliscode-parent fixes there: one of skip, show, doclint, failOnWarnings, failOnError, useStandardDocletOptions, nodeprecated, sourceFileExcludes, additionalOptions appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
@@ -179,7 +180,7 @@ See [The enforcer](03-gates/enforcer.md).
 
 **Since 0.1.19:** the [gate guard](09-glossary.md#gate-guard) fails the build at `validate`. From the `guard-coverage-failsafe-argline-finding` [child project](09-glossary.md#child-project), built on `main` before 0.1.19:
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-guard-coverage) on project guard-coverage-failsafe-argline-finding: 
 [ERROR] Rule 12: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
 [ERROR] The coverage gate was changed by this project's Failsafe configuration: its argLine is missing or empty (Failsafe then takes ${argLine}), or holds @{argLine}, ${argLine} or JaCoCo's agent, which would count the integration tests for coverage. Put the integration tests' JVM options in the property soliscode.failsafe.argLine, without JaCoCo's agent (docs/design/reference/categories.md in soliscode-parent, section 3).
@@ -194,7 +195,7 @@ See [The enforcer](03-gates/enforcer.md).
 
 ## A Checkstyle finding
 
-```
+```text
 [INFO] --- checkstyle:3.6.0:check (validate) @ checkstyle-finding ---
 [INFO] Starting audit...
 [ERROR] …/src/main/java/com/soliscode/it/Greeter.java:8:17: Using the '.*' form of import should be avoided - java.util.*. [AvoidStarImport]
@@ -211,7 +212,7 @@ Audit done.
 
 **Since 0.1.9:** a library on 0.1.8 or earlier does not have these rules.
 
-```
+```text
 [ERROR] …/src/main/java/com/soliscode/it/Scores.java:20:5: NPath Complexity is 512 (max allowed is 500). [NPathComplexity]
 ```
 
@@ -221,7 +222,7 @@ Audit done.
 
 ## A test method name is refused
 
-```
+```text
 [ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:15:10: Test method name 'greet_name_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
 [ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:20:10: Test method name 'greet_otherName_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
 [ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:25:27: Method name 'greet_helper' must be camelCase. [MethodName]
@@ -241,7 +242,7 @@ See [Checkstyle](03-gates/checkstyle.md).
 
 ## A licence is refused
 
-```
+```text
 [WARNING] There are 1 forbidden licenses used:
 [WARNING] License: 'SolisCode Test Licence, not OSI-approved' used by 1 dependencies:
  -License Non-OSI (com.soliscode.it:license-non-osi:1 - https://soliscode.com/license-non-osi)
@@ -257,7 +258,7 @@ See [Checkstyle](03-gates/checkstyle.md).
 
 **Since 0.1.19:** the licence gate's second check, which a library on the current release does not have.
 
-```
+```text
 [WARNING] There are 3 forbidden licenses used:
 [WARNING] License: 'AGPL-3.0-only' used by 1 dependencies:
  -License AGPL (com.soliscode.it:license-agpl:1 - https://soliscode.com/license-agpl)
@@ -271,7 +272,7 @@ See [Checkstyle](03-gates/checkstyle.md).
 
 ## A dependency names no licence
 
-```
+```text
 [WARNING] There is 1 dependency with no license :
 [WARNING]  - com.soliscode.it--license-none--1
 …
@@ -294,7 +295,10 @@ In a library with several modules, where `greetings-app` depends on `greetings-c
 mvn -B validate
 ```
 
-```
+<!-- Maven prints a tab here. -->
+<!-- markdownlint-disable MD010 -->
+
+```text
 [INFO] soliscode-greetings ................................ SUCCESS [  0.431 s]
 [INFO] greetings-core ..................................... SUCCESS [  3.168 s]
 [INFO] greetings-app ...................................... FAILURE [  0.011 s]
@@ -306,13 +310,15 @@ mvn -B validate
 [ERROR] 	Could not find artifact com.soliscode:greetings-core:jar:1.0-SNAPSHOT
 ```
 
+<!-- markdownlint-enable MD010 -->
+
 **Cause.** The licence gate runs at `validate`, and needs each module's dependencies. `greetings-core` has no jar until it compiles, and `mvn validate` stops before that. Your code is fine.
 
 **Fix.** Run `mvn -B compile`, or anything later, such as `mvn -B verify`; in the same library, `mvn -B compile` passes. A module that depends on a sibling's `test-jar` needs `test-compile`. Don't install the sibling just to make `validate` pass: the build would then check against an old copy. See [Licences](03-gates/licences.md).
 
 ## IllegalAccessError while compiling
 
-```
+```text
 [INFO] --- compiler:3.16.0:compile (default-compile) @ soliscode-greeter ---
 …
 java.lang.IllegalAccessError: class com.google.errorprone.BaseErrorProneJavaCompiler (in unnamed module @0xce24a98) cannot access class com.sun.tools.javac.api.BasicJavacTask (in module jdk.compiler) because module jdk.compiler does not export com.sun.tools.javac.api to unnamed module @0xce24a98
@@ -331,9 +337,9 @@ java.lang.IllegalAccessError: class com.google.errorprone.BaseErrorProneJavaComp
 
 The error shows only when a module is compiled. A build with nothing to recompile can pass without the file, so check from clean: `mvn -B clean verify`. See [ErrorProne and NullAway](03-gates/errorprone-nullaway.md).
 
-## warnings found and -Werror specified
+## `-Werror`: warnings found
 
-```
+```text
 [WARNING] COMPILATION WARNING : 
 [INFO] -------------------------------------------------------------
 [WARNING] …/src/main/java/com/soliscode/it/Greeter.java:[21,18] [ReferenceEquality] Comparison using reference equality instead of value equality
@@ -351,7 +357,7 @@ The error shows only when a module is compiled. A build with nothing to recompil
 
 ## A NullAway error
 
-```
+```text
 [ERROR] COMPILATION ERROR : 
 [INFO] -------------------------------------------------------------
 [ERROR] …/src/main/java/com/soliscode/it/Greeter.java:[22,13] [NullAway] returning @Nullable expression from method with @NonNull return type
@@ -366,7 +372,7 @@ The error shows only when a module is compiled. A build with nothing to recompil
 
 ## There are test failures
 
-```
+```text
 [INFO] ---com.soliscode.greeter.GreeterTest - 0.215 s
 [INFO]    '-- [XX] greet puts the name after Hello - 0.186 s
 [INFO] 
@@ -394,7 +400,7 @@ expected: "Hi, Ada"
 
 From the `architecture-cycles-finding` [child project](09-glossary.md#child-project), whose packages `a` and `b` use each other:
 
-```
+```text
 [ERROR]   SolisCodeArchitectureTest.noPackageCycles:35 Architecture Violation [Priority: MEDIUM] - Rule 'slices assigned from the SolisCode packages should be free of cycles, because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no package cycles")' was violated (1 times):
 Cycle detected: Slice com.soliscode.it.a ->
                 Slice com.soliscode.it.b ->
@@ -423,7 +429,7 @@ A cycle lists each package in it (a slice is one package), then the dependencies
 
 From the `architecture-empty-finding` [child project](09-glossary.md#child-project), whose one class is in `com.example.greeting`; all eight rules fail the same way:
 
-```
+```text
 [ERROR] Failures: 
 [ERROR]   SolisCodeArchitectureTest.noFieldInjection:75 Rule 'classes that classes in the SolisCode packages should not use field injection, because it is a rule of every SolisCode library (soliscode-parent's user guide, the architecture gate, "no field injection")' failed to check any classes. This means either that no classes have been passed to the rule at all, or that no classes passed to the rule matched the `that()` clause. To allow rules being evaluated without checking any classes you can either use `ArchRule.allowEmptyShould(true)` on a single rule or set the configuration property `archRule.failOnEmptyShould = false` to change the behavior globally.
 …
@@ -439,7 +445,7 @@ From the `architecture-empty-finding` [child project](09-glossary.md#child-proje
 
 From the `architecture-config-finding` [child project](09-glossary.md#child-project), whose test dependency `architecture-config` holds ArchUnit configuration files and a JUnit Platform filter:
 
-```
+```text
 [ERROR] Errors: 
 [ERROR]   SolisCodeArchitectureTest.noJodaTime » IllegalState The architecture gate cannot check this module: found jar:file:…/architecture-config-1.jar!/META-INF/services/org.junit.platform.launcher.PostDiscoveryFilter; found jar:file:…/architecture-config-1.jar!/archunit.properties; found jar:file:…/architecture-config-1.jar!/archunit_ignore_patterns.txt. Remove that configuration from the module's dependencies and from the tests' JVM; a project's own ArchUnit rules keep theirs in src/test/resources, which the gate does not read (soliscode-parent's user guide, the architecture gate).
 [INFO] 
@@ -454,7 +460,7 @@ The rule named, here `noJodaTime`, is not the problem: the jar's filter had drop
 
 ## Javadoc warning: no comment
 
-```
+```text
 [INFO] --- javadoc:3.12.0:javadoc-no-fork (javadoc) @ javadoc-finding ---
 [WARNING] Javadoc Warnings
 [WARNING] …/src/main/java/com/soliscode/it/Greeter.java:16: warning: no comment
@@ -471,7 +477,7 @@ The rule named, here `noJodaTime`, is not the problem: the jar's filter had drop
 
 ## Coverage checks have not been met
 
-```
+```text
 [INFO] --- jacoco:0.8.16:check (check) @ coverage-finding ---
 …
 [WARNING] Rule violated for bundle coverage-finding: lines covered ratio is 0.60, but expected minimum is 0.90
@@ -489,7 +495,7 @@ If the `[WARNING]` lines say `Rule violated for method`, not `for bundle`, see t
 
 **Since 0.1.9:** a library on 0.1.8 or earlier does not have this rule.
 
-```
+```text
 [WARNING] Rule violated for method com.soliscode.it.Grader.letter(int): complexity missed count is 4, but expected maximum is 3
 …
 [ERROR] Failed to execute goal org.jacoco:jacoco-maven-plugin:0.8.16:check (soliscode-coverage-check) on project coverage-complexity-finding: Coverage checks have not been met. See log for details. -> [Help 1]

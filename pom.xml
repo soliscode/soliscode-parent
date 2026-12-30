@@ -221,7 +221,6 @@
     <maven-artifact-plugin.version>3.7.0</maven-artifact-plugin.version>
     <!-- Added in #48: the mutation gate (mutation-testing.md) -->
     <mutastic-maven-plugin.version>1.5.3</mutastic-maven-plugin.version>
-    <dependency-check.version>13.0.0</dependency-check.version>
     <!-- the licence gate (#3) -->
     <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
     <!-- Added in #20: runs a child's JMH benchmarks, on its own command (the soliscode-benchmark execution) -->
@@ -709,11 +708,6 @@
           <groupId>io.proptastic</groupId>
           <artifactId>proptastic-maven-plugin</artifactId>
           <version>${proptastic.version}</version>
-        </plugin>
-        <plugin>
-          <groupId>org.owasp</groupId>
-          <artifactId>dependency-check-maven</artifactId>
-          <version>${dependency-check.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -3168,36 +3162,6 @@
                     </requireProperty>
                   </rules>
                 </configuration>
-              </execution>
-            </executions>
-          </plugin>
-        </plugins>
-      </build>
-    </profile>
-
-    <!-- OWASP dependency-check, on request only and advisory (build-and-test.md, "Dependency check"):
-         NVD_API_KEY=<key> mvn -B -P dependency-check -DskipTests verify
-         Changed in the move: inherited, so that a child gets it (soliscode-quant had inherited=false, which in a
-         parent would keep it from every child). -->
-    <profile>
-      <id>dependency-check</id>
-      <build>
-        <plugins>
-          <plugin>
-            <groupId>org.owasp</groupId>
-            <artifactId>dependency-check-maven</artifactId>
-            <configuration>
-              <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
-              <nvdApiDelay>1000</nvdApiDelay>
-              <failBuildOnCVSS>11</failBuildOnCVSS>
-            </configuration>
-            <executions>
-              <execution>
-                <id>dependency-check</id>
-                <phase>verify</phase>
-                <goals>
-                  <goal>aggregate</goal>
-                </goals>
               </execution>
             </executions>
           </plugin>

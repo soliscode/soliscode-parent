@@ -71,6 +71,7 @@ An entry leaves out its subpackages too, so a short one such as `com.soliscode` 
 ### The guard
 
 `soliscode-guard-api-compatibility`, at `validate`, built as the other guards are (version, plugin dependencies, phase, goals, fixed settings, none given twice). Also:
+
 - **The elements that hold the settings** count as fixed: `parameter`, `oldVersion`, `newVersion`, `dependency`, `file` and `excludes` each appear once. A second `parameter`, appended, would be the one the plugin reads, with its own defaults (found by the design review). `oldVersion` and `newVersion` are matched whole: a `systemPath` in the first would name the file to compare with.
 - **The baseline**, in an execution of its own, `soliscode-api-baseline`: the three rules of the table above. The major is read as `project.artifact.selectedVersion.majorVersion` (tried).
 - **The two helper executions:** their goal, phase and configuration. The plugin's version is not held, since libraries use it for generated sources: soliscode-market pins 3.6.0. An older one still has the goal, or fails.
@@ -106,7 +107,7 @@ It is not a gate: a child gets it when it deploys with the profile, and nothing 
 
 **The check.** After `release.sh` has built and installed the release, it builds the same commit again in a temporary worktree and compares:
 
-```
+```text
 mvn -B -Drevision=1.1.N -Dproject.build.outputTimestamp=<time> -DskipTests -P '!soliscode-merge,!soliscode-iterate' -pl '!soliscode-parent-it' -Dcompare.fail=true clean package artifact:compare
 ```
 
@@ -118,6 +119,7 @@ mvn -B -Drevision=1.1.N -Dproject.build.outputTimestamp=<time> -DskipTests -P '!
 It runs before the tag, so a release that differs is never tagged. In the trials every file matched, in the same directory and in another.
 
 **The baseline.** The commit that takes `main` back to `1.1-SNAPSHOT` also sets `soliscode.api.baseline` to the new release in the three modules that are published and have code, whatever it was. The fixtures' `none` stays.
+
 - That commit now changes POMs, so the pre-commit hook builds, between the tag and its push. If it fails, the message says how to make the commit by hand, the baselines included.
 - `performance_needed` (`scripts/lib/records.sh`) ignores a line that holds the property alone, in the two performance modules' POMs that this commit changes, and nowhere else (`git diff -I`, git 2.30 or later). Otherwise every release would find those POMs changed since the last tag and run the `performance-*` child projects, against the user's decision on #33.
 - Until the user clicks Publish, the release is only in the releasing machine's local repository, so another clone of `main` fails at the gate. If the deployment is dropped for good, because the tag itself is at fault, the baseline goes back to the last published release until the next one.

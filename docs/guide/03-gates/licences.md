@@ -46,7 +46,7 @@ Your tests may still use them: `test` and `provided` dependencies are checked ag
 
 The check is a second execution of the same plugin, `soliscode-license-shipped`. It runs right after the first, and only once the first passes, so a build that failed on the first check can fail on this one next. The sample comes from the `license-shipped-finding` [child project](../09-glossary.md#child-project), built on `main` before 0.1.19. That project ships dependencies under GPL-3.0, AGPL-3.0 and plain GPL-2.0, and one under GPL-2.0 or MIT:
 
-```
+```text
 [INFO] --- license:2.6.0:add-third-party (soliscode-license-shipped) @ license-shipped-finding ---
 …
 [INFO] License: 'GPL-2.0-only' for 'MavenProject: com.soliscode.it:license-dual:1 @ ' is OK since it is also licensed under 'MIT'
@@ -92,7 +92,7 @@ Your library uses these lists as they are in the [release](../09-glossary.md#rel
 
 **A licence not on the list.** From a library with a test dependency under a licence that is not OSI-approved (the `license-finding` [child project](../09-glossary.md#child-project)):
 
-```
+```text
 [INFO] --- license:2.6.0:add-third-party (license) @ license-finding ---
 …
 [WARNING] There are 1 forbidden licenses used:
@@ -108,7 +108,7 @@ The `License:` line gives the name as the dependency's POM spells it, and the ne
 
 **A dependency that names no licence.** From `license-missing-finding`:
 
-```
+```text
 [INFO] --- license:2.6.0:add-third-party (license) @ license-missing-finding ---
 …
 [WARNING] There is 1 dependency with no license :
@@ -140,7 +140,7 @@ Never add an exception in your own library: not a `src/license/THIRD-PARTY.prope
 
 A run that passes writes `target/generated-sources/license/THIRD-PARTY.txt`: every dependency the gate checked, with its licence. It is not packaged into your jar. From the `passing` project, which depends on every library the parent manages:
 
-```
+```text
 
 Lists of 14 third-party dependencies.
      (Apache-2.0) Byte Buddy (without dependencies) (net.bytebuddy:byte-buddy:1.18.3 - https://bytebuddy.net/byte-buddy)

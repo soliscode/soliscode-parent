@@ -14,6 +14,8 @@
 # same tests, then mvn -P soliscode-iterate verify, the child project passing alone or those SOLISCODE_INVOKER_TEST
 # names, and no record), a merge's full run the pre-merge one (-P soliscode-merge, recorded category=merge), and
 # --release the pre-release one, the full suite (recorded category=release).
+# Since #52 the script checks run too (scripts/checks.sh; docs/design/reference/script-checks.md): the linters in every
+# run, before Maven, and in a full one the scan of every dependency for known vulnerabilities, after it.
 #
 # Usage: scripts/verify.sh [--iterate | --full | --release]
 
@@ -93,11 +95,11 @@ fi
 if [[ "$kind" == iterate ]]; then
     invoker=()
     [[ -z "${SOLISCODE_INVOKER_TEST:-}" ]] || invoker=("-Dinvoker.test=$SOLISCODE_INVOKER_TEST")
-    echo "verify.sh: the run: the iteration category (--iterate): the plugin's tests, the scripts' tests, the guide's link check, then mvn -B -P soliscode-iterate ${invoker[*]+${invoker[*]} }verify, for tree $tree (HEAD $commit); nothing is recorded; log in $log"
+    echo "verify.sh: the run: the iteration category (--iterate): the plugin's tests, the scripts' tests, the guide's link check, the linters, then mvn -B -P soliscode-iterate ${invoker[*]+${invoker[*]} }verify, for tree $tree (HEAD $commit); nothing is recorded; log in $log"
 elif [[ "$kind" == scoped ]]; then
-    echo "verify.sh: the run: scoped ($run_why): the plugin's tests, the scripts' tests and the guide's link check, no Maven, for tree $tree (HEAD $commit); log in $log"
+    echo "verify.sh: the run: scoped ($run_why): the plugin's tests, the scripts' tests, the guide's link check and the linters, no Maven, for tree $tree (HEAD $commit); log in $log"
 else
-    echo "verify.sh: the run: full ($run_why): the plugin's tests, the scripts' tests, the guide's link check, then mvn -B ${profile[*]+${profile[*]} }clean verify, for tree $tree (HEAD $commit); the performance-* child projects: $performance ($why); log in $log"
+    echo "verify.sh: the run: full ($run_why): the plugin's tests, the scripts' tests, the guide's link check, the linters, then mvn -B ${profile[*]+${profile[*]} }clean verify and the vulnerability scan, for tree $tree (HEAD $commit); the performance-* child projects: $performance ($why); log in $log"
 fi
 
 if ! "$root/scripts/test-plugin.sh" > "$log" 2>&1; then
@@ -115,6 +117,29 @@ if ! python3 -I "$root/.claude/skills/guide/scripts/check_links.py" "$root/docs/
     cat "$log" >&2
     die "the user guide has a broken link; nothing recorded. Log: $log"
 fi
+# Added in #52: the script checks, each in the log, and shown if it fails. $1 is checks.sh's command. The output's file is this
+# run's own: a verify in another worktree has the same $log.
+script_check() {
+    local status=0 output="$log.checks.$$"
+    "$root/scripts/checks.sh" "$@" > "$output" 2>&1 || status=$?
+    cat "$output" >> "$log"
+    [[ $status -eq 0 ]] || cat "$output" >&2
+    rm -f "$output"
+    return "$status"
+}
+script_check lint || die "the linters failed; nothing recorded. Log: $log"
+# before a build of minutes, that the scan after it will be able to run
+[[ "$kind" != full ]] || script_check ready || die "the vulnerability scan could not run; nothing recorded. Log: $log"
+
+# Why publish_record wrote nothing: its status is $1. $staged is the record that was to be.
+not_recorded() {
+    rm -f "$staged"
+    case $1 in
+        4) die "nothing recorded: a vulnerability scan found something while this ran. Run scripts/verify.sh again: it will be a full run" ;;
+        75) die "nothing recorded: another verify holds $records/verified/.lock" ;;
+        *) die "nothing recorded: the record of tree $tree could not be written (status $1)" ;;
+    esac
+}
 
 # Added in #43: the iteration category builds without clean, records nothing, and checks only Maven's status: the
 # invoker fails the build on a child project that did not behave as expected.
@@ -134,9 +159,9 @@ if [[ "$kind" == scoped ]]; then
     paths=$(changed_paths "$tree" | tr -cd '\0' | wc -c | tr -d ' ')
     noun="changed paths"
     [[ "$paths" != 1 ]] || noun="changed path"
-    # A scoped run replaces no record (records.sh, record_replaces). It writes its record whole to a file of its own,
-    # then links it into place, which is atomic and fails where a record exists: a full run of the same tree from
-    # another worktree is never overwritten, and no reader ever sees a record cut short.
+    # A scoped run replaces no record (records.sh, record_replaces). The record is written whole to a file of its own, then
+    # renamed into place under the records' lock (publish_record, #52): a full run of the same tree from another worktree
+    # is never overwritten, and one whose scan found something is never followed by this green record.
     staged="$records/verified/.$tree.$$"
     cat > "$staged" <<EOF
 kind=scoped
@@ -145,18 +170,17 @@ commit=$commit
 tree=$tree
 paths=$paths
 EOF
-    if ! ln "$staged" "$records/verified/$tree" 2> /dev/null; then
-        rm -f "$staged"
-        [[ -f "$records/verified/$tree" ]] || die "could not write the record for tree $tree in $records/verified"
-        echo "verify.sh: green (scoped). Kept the record already there for tree $tree."
-        exit 0
-    fi
-    rm -f "$staged"
-    echo "verify.sh: green (scoped: $paths $noun, none needs the build). Recorded for tree $tree."
+    status=0
+    locked publish_record "$staged" "$tree" scoped || status=$?
+    case $status in
+        0) echo "verify.sh: green (scoped: $paths $noun, none needs the build). Recorded for tree $tree." ;;
+        3) echo "verify.sh: green (scoped). Kept the record already there for tree $tree." ;;
+        *) not_recorded "$status" ;;
+    esac
     exit 0
 fi
 
-if ! mvn -B ${profile[@]+"${profile[@]}"} clean verify >> "$log" 2>&1; then
+if ! mvn -B ${profile[@]+"${profile[@]}"} clean verify "${SBOM_GOAL[@]}" >> "$log" 2>&1; then
     grep -E '\[ERROR\]|The build exited|FAILED' "$log" | head -30 >&2 || true
     die "the build failed; nothing recorded. Log: $log"
 fi
@@ -190,14 +214,25 @@ read -r projects missing failed <<< "$totals"
 [[ "$missing" == "-" ]] || die "child projects that did not run: $missing; nothing recorded"
 [[ "$failed" == "-" ]] || die "child projects that failed: $failed; nothing recorded"
 
+# Added in #52: known vulnerabilities in what this build resolved. One found (exit 3) also takes back the green record an
+# earlier run left for this tree, and makes every merge's verify a full one until a build's scan passes (note_scan).
+status=0
+script_check vulnerabilities "$root/target/bom.json" || status=$?
+locked note_scan "$status" "$tree" || die "the vulnerability scan's result (status $status) could not be noted in $records; nothing recorded"
+if [[ $status -eq 3 ]]; then
+    die "a dependency has a known vulnerability at High or above; nothing recorded, and any earlier record of this tree removed. Log: $log"
+elif [[ $status -ne 0 ]]; then
+    die "the vulnerability scan could not finish; nothing recorded. Log: $log"
+fi
+
 after=$(working_tree)
 [[ "$after" == "$tree" ]] || die "the working copy changed while the build ran ($tree, now $after); nothing recorded"
 
 # A record that ran the performance-* child projects stays, and since #43 a release's against a merge's (records.sh,
-# record_replaces): this build proves no more. Since #43 the check and the write are one step, under the tree's lock
+# record_replaces): this build proves no more. Since #43 the check and the write are one step, under a lock
 # (with_lock.py, which the operating system releases when it ends), and the record is written whole to a file of its
 # own first and renamed into place: a merge run and a release run of the same tree in two worktrees cannot both pass
-# the check and the merge's be written last.
+# the check and the merge's be written last. Since #52 the lock is one for every record and the marker (publish_record).
 staged="$records/verified/.$tree.$$"
 cat > "$staged" <<EOF
 kind=full
@@ -210,12 +245,9 @@ performance=$performance
 performance_reason=$why
 EOF
 status=0
-python3 -I "$root/scripts/lib/with_lock.py" "$records/verified/.$tree.lock" bash -c \
-    'source "$1"; if record_replaces "$2" full "$3" "$4"; then mv -f "$5" "$2"; else rm -f "$5"; exit 3; fi' \
-    _ "$root/scripts/lib/records.sh" "$records/verified/$tree" "$performance" "$category" "$staged" || status=$?
+locked publish_record "$staged" "$tree" full "$performance" "$category" || status=$?
 case $status in
     0) echo "verify.sh: green. Child projects: $projects, all as expected; the performance-* ones: $performance ($why). Recorded for tree $tree ($category)." ;;
     3) echo "verify.sh: green. Child projects: $projects, all as expected; the performance-* ones: $performance ($why). Kept the record for tree $tree, which ran them too, or is a release's." ;;
-    75) rm -f "$staged"; die "nothing recorded: another verify of tree $tree holds $records/verified/.$tree.lock" ;;
-    *) rm -f "$staged"; die "nothing recorded: the record of tree $tree could not be written (status $status)" ;;
+    *) not_recorded "$status" ;;
 esac

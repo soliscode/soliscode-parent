@@ -70,4 +70,4 @@ Never print, change or remove `~/.m2/settings.xml`: it holds credentials, and Ma
 
 ## The approval hook
 
-The plugin's `approval-flags.py` hook asks the user before a command that uses what the project's `CLAUDE.md` says needs their approval, and before an edit or a shell command that changes a performance baseline (`src/performance/baselines/`), `mutastic.yaml` or `.mutastic/ignores.yaml`. The user's answer is the approval, for that command only. Don't route around a prompt: what the hook cannot see is still under the rule.
+The plugin's `approval-flags.py` hook asks the user before a command that the project's `CLAUDE.md` says needs approval, and before a change to a performance baseline, `mutastic.yaml`, `.mutastic/ignores.yaml`, `osv-scanner.toml`, `.gitleaks.toml` or `.gitleaksignore`. The user's answer is the approval, for that command only. Don't route around a prompt: what the hook cannot see is still under the rule.

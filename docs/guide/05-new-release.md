@@ -67,7 +67,7 @@ The entries are written for the parent's maintainers, and are dense. The tag in 
 
 The trial library built on 0.1.1 with a test named `greet_name_returnsGreeting`. On 0.1.2 the same code fails at `validate`, before anything compiles:
 
-```
+```text
 [INFO] --- checkstyle:3.6.0:check (validate) @ soliscode-greeter ---
 [INFO] Starting audit...
 [ERROR] …/src/test/java/com/soliscode/greeter/GreeterTest.java:12:10: Test method name 'greet_name_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
@@ -113,25 +113,30 @@ What to do: depend on an artifact from a repository instead. [The enforcer](03-g
 ## Moving from 0.1.18 to 0.1.19
 
 The parent runs your integration tests, the classes named `*IT`, by their tag ([Integration tests](04-everyday-work.md#integration-tests)).
+
 1. Tag a soak test `@Tag("on-demand")` and a slow one `@Tag("release")`, before your first verify on the new release, which would run them otherwise.
 2. If a module runs Failsafe itself, remove its executions, or bind the parent's `soliscode-integration-test` to `none` there while you move; otherwise each test runs twice.
 3. Move JVM options you give Failsafe into the `soliscode.failsafe.argLine` property. `@{argLine}`, `${argLine}` or JaCoCo's agent in Failsafe's configuration fails the gate guard.
 4. Check that they pass: untagged and `release` ones start to run in `mvn -B verify`, where nothing ran them before.
 
 If you publish your Javadoc, your site keeps your newest three releases, and its job measures it before GitLab deploys it ([How many versions your site keeps](04-everyday-work.md#how-many-versions-your-site-keeps-and-its-size)).
+
 1. Ask Claude to update your documentation ([below](#your-documentation-templates)). It brings a new file the pipeline runs, `scripts/pages-site.sh`, with the new `.gitlab-ci.yml` and `scripts/publish-javadoc.sh`.
 2. Commit and push `.gitlab-ci.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the pipeline runs the script from there, and fails without it.
 3. After your first publish, on a members-only site, where the script cannot check it, open `latest/` and a page under it, such as `latest/allclasses-index.html`, in your browser, signed in.
 
 The licence gate refuses a strong-copyleft licence (the GPL, the AGPL and 14 others, 20 in all) at `compile` or `runtime` scope ([Strong copyleft in what you ship](03-gates/licences.md#strong-copyleft-in-what-you-ship)). The SolisCode libraries ship none today.
+
 1. Run `mvn -B verify` on the new release. A failure on `(soliscode-license-shipped)` names the licence and the dependency.
 2. Move a dependency only your tests use to `test` scope, and replace the others.
 
 NullAway also checks generic type arguments and array contents ([ErrorProne and NullAway](03-gates/errorprone-nullaway.md#what-a-nullaway-failure-on-a-type-argument-looks-like)). Main code that built before may fail: soliscode-test had 3 such findings, soliscode-common 16.
+
 1. Run `mvn -B verify` on the new release. Each finding is a `[NullAway]` line at `compile`.
 2. Fix each: return a value, or annotate the type argument or the array's element type (`Function<String, @Nullable String>`, `@Nullable Object[]`), then check the value where it is used. [How to fix the usual cases](03-gates/errorprone-nullaway.md#how-to-fix-the-usual-cases) has each message.
 
 The enforcer refuses a version older than a dependency needs, a version range, and a list of banned artifacts ([The enforcer](03-gates/enforcer.md#a-banned-artifact)). The SolisCode libraries pass as they are.
+
 1. Move `<parent>` before, or together with, the version of any SolisCode library you depend on, never after it. A library built on a newer parent than yours fails Rule 5 ([A dependency older than another one needs](03-gates/enforcer.md#a-dependency-older-than-another-one-needs)).
 2. Run `mvn -B verify` on the new release. A failure is `Rule 5` to `Rule 11` under `(soliscode-enforcer)`.
 3. Fix each as its section on [The enforcer](03-gates/enforcer.md) says.
@@ -141,6 +146,7 @@ The enforcer refuses a version older than a dependency needs, a version range, a
 The release after 0.1.19 is `1.1.0`, not 0.1.20. From it, each release is on [Maven Central](09-glossary.md#maven-central), and the SolisCode projects are on GitHub, `github.com/soliscode`, not GitLab. The gates are as on 0.1.19. Read 1.1.0's entry in [`RELEASES.md`](../../RELEASES.md), then make steps 1 to 4 in one commit.
 
 The parent comes from Maven Central, and your POM names your own repository.
+
 1. Set your `<parent>` version to `1.1.0`. Maven downloads it from Central, with the jars its gates read, the first time you build: you no longer install the parent yourself, and the 0.1.N releases in your local repository can stay or go.
 
    ```xml
@@ -172,11 +178,13 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 ## Moving from 1.1.0 to the next release
 
 **From the next release:** if you publish your Javadoc, three files change together: `scripts/publish-javadoc.sh`, `scripts/pages-site.sh` and `.github/workflows/pages.yml`. With them, two people can publish at the same time ([Everyday work](04-everyday-work.md#two-people-publishing-at-the-same-time)). A library that does not publish its Javadoc changes nothing.
+
 1. Ask Claude to update your documentation ([above](#your-documentation-templates)). It copies the three files again. If you have changed `pages.yml` yourself, it shows you the difference to take in.
 2. Commit and push the three together, to your default branch, before you publish. GitHub refuses to start an old workflow from the new script, or a new one from the old script, and nothing is deployed.
 3. Everyone who publishes pulls that commit first. If the script says `GitHub refused to start pages.yml on <branch>`, your clone and GitHub may have different versions of these files: pull or push, then run it again. The Javadoc it stored stays stored.
 
 **From the next release:** the parent has a new gate, [Mutation](03-gates/mutation.md). Every library changes for it:
+
 1. In each module with main code, set `mutation.minimum.score` to `0`, beside `jacoco.minimum.coverage`.
 2. If your default branch is `master`, set `soliscode.mutation.base` to `master` in the root POM.
 3. Run `mvn -B verify`. If the gate stops and names a test it cannot run, ask whoever owns your library whether to [leave it out](03-gates/mutation.md#a-test-the-tool-cannot-run), then run again.
@@ -186,17 +194,26 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 7. If you work with Claude Code, add two entries to your `CLAUDE.md`'s approval list: the mutation gate's flags (`-Dmutation.minimum.score`, `-Dsoliscode.mutation.base`, a `-Dmutastic.` property that skips or narrows the gate, `-P '!mutation'`); and leaving out a test or a mutant, in `mutastic.yaml` or `.mutastic/ignores.yaml`, with `mutastic:ignore`, or with `@DoNotMutate`, `@CoverageIgnore` or `@Generated` on code you wrote. The plugin asks before most of these. It cannot see the annotations.
 
 **From the next release:** two more gates, [SpotBugs](03-gates/spotbugs.md) and the [dependency analysis](03-gates/dependency-analysis.md). What to do:
+
 1. Remove from your root and your modules any file `soliscode/checkstyle.xml` or `soliscode/spotbugs-exclude.xml`, every `spotbugs.` property, and any list but `usedDependencies` that you gave the dependency plugin for `dependency:analyze`. The build refuses these, or ignores a list the parent sets itself. The Checkstyle file took the place of the shared rules without a word.
 2. If you have ArchUnit rules of your own, name `archunit` and `archunit-junit5-api` in place of `archunit-junit5` ([Adding rules of your own](03-gates/architecture.md#adding-rules-of-your-own)). In a module with tests alone, keep `archunit-junit5` too, and list it in `usedDependencies`: without it nothing runs your rules.
 3. Run `mvn -B -fae -P soliscode-merge verify`. A module stops at its first gate that fails, and the modules that use it are skipped, so fix the dependencies first, then run it again for SpotBugs, until it passes. Then run `mvn -B verify`. Expect some work: SpotBugs found 146 places in soliscode-test and 20 in soliscode-common.
 4. If you work with Claude Code, add to your `CLAUDE.md`'s approval list: a `-Dspotbugs.` or `-Dmdep.analyze.` property, `-P '!spotbugs'`, `@SuppressFBWarnings`, and an entry in `usedDependencies`. The plugin cannot see the last two.
 
 **From the next release:** one more gate, [API compatibility](03-gates/api-compatibility.md), which compares each module with its last release. What to do:
+
 1. In each module with main code, set `soliscode.api.baseline`: its last release on Maven Central, or `none` if it has none.
 2. Run `mvn -B -fae -P soliscode-merge verify`, and fix what the gate finds. A package that your `module-info.java` does not export can be [left out](03-gates/api-compatibility.md#a-package-your-users-cannot-see), with the approval of whoever owns your library.
 3. Move the property to each new release, in the commit that starts the next version, and push that commit once the release is on Maven Central. Put the change in your release script, since nothing reminds you.
 4. If you deploy to Maven Central, your deployment now has one more file, an [SBOM](04-everyday-work.md#deploying-to-maven-central): a list of the libraries yours brings to its users. If your deploy script checks the uploaded files, let it expect `<root artifactId>-<version>-cyclonedx.json` and its signature.
 5. If you work with Claude Code, add to your `CLAUDE.md`'s approval list: a `-Djapicmp.` property, `-Dsoliscode.api.baseline` and `-Dsoliscode.api.unreleased`, `-P '!api-compatibility'`, `-Dcompare.fail`, which would let a release pass whose second build differs, and `-Dcyclonedx.skip`, which would leave out the SBOM; a package left out of the gate; and a baseline of `none`, or an old one, where a newer release exists. The plugin cannot see the last two.
+
+**From the next release:** the `dependency-check` profile is gone, and with it the only check for known vulnerabilities. Five new checks take its place, and add secrets, scripts, documents and workflows. The parent cannot pass them on, so nothing fails if you leave them out. What to do:
+
+1. Copy the checks and call them from your scripts, as [Copying the checks](03-gates/copying-the-checks.md) says, and fix what they find.
+2. Remove `NVD_API_KEY` from where you keep it, if nothing else uses it.
+3. If you publish your Javadoc, the three files above changed once more, for the new linters. Copying them from the release's tag brings both changes.
+4. If you work with Claude Code, add to your `CLAUDE.md`'s approval list: an entry in `osv-scanner.toml`, `.gitleaks.toml` or `.gitleaksignore`.
 
 ## A release, not a snapshot
 

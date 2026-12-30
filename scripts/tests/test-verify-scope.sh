@@ -35,6 +35,10 @@ scope_cases=(
     "README.md CLAUDE.md AGENTS.md RELEASES.md CONTRIBUTING.md CLA.md CLA-SIGNATURES.md|scoped"
     "scripts/publish-javadoc.sh scripts/pages-site.sh scripts/tests/test-x.sh .github/workflows/pages.yml .github/pull_request_template.md|scoped"
     ".gitlab-ci.yml|full .gitlab-ci.yml"
+    "scripts/checks/ruff.toml scripts/checks/.markdownlint-cli2.jsonc .gitleaks.toml cspell-words.txt|scoped"
+    "scripts/checks/osv_report.py|full scripts/checks/osv_report.py"
+    "scripts/checks.sh|full scripts/checks.sh"
+    "osv-scanner.toml|full osv-scanner.toml"
     "pom.xml|full pom.xml needs the build"
     ".mvn/jvm.config|full .mvn/jvm.config"
     "soliscode-build-tools/pom.xml|full soliscode-build-tools/pom.xml"
@@ -136,6 +140,18 @@ g branch -q -m main trunk
 got=$(run_here)
 [[ "$got" == "full no merge base with main" ]] || fail "merge_run with no main: expected full, got '$got'"
 
+# Added in #52: after a vulnerability scan that found something, a branch of documents alone needs the full run too.
+ran=$((ran + 1))
+g branch -q -m trunk main
+reset_work
+printf 'b\n' > "$scratch/repo/docs/a.md"
+mkdir -p "$scratch/repo/.git/soliscode"
+touch "$scratch/repo/.git/soliscode/vulnerability-found"
+got=$(run_here)
+rm "$scratch/repo/.git/soliscode/vulnerability-found"
+[[ "$got" == "full the last vulnerability scan found something"* && "$(run_here)" == scoped ]] \
+    || fail "merge_run with the vulnerability marker: expected full, and scoped without it, got '$got'"
+
 # The records: of each kind, and two from before #40, with no kind=.
 records=$scratch/records
 mkdir -p "$records"
@@ -231,7 +247,7 @@ with_lock --timeout 1 "$lock" touch "$scratch/should-not-exist" 2> /dev/null || 
 [[ "$status" == 75 && ! -e "$scratch/should-not-exist" ]] || fail "with_lock past its timeout: exit $status, expected 75 and no run"
 wait "$holder"
 
-expected_count=$(( ${#scope_cases[@]} + 2 + ${#collection_cases[@]} + 1 + ${#full_cases[@]} + ${#replace_cases[@]} + 3 ))
+expected_count=$(( ${#scope_cases[@]} + 2 + ${#collection_cases[@]} + 2 + ${#full_cases[@]} + ${#replace_cases[@]} + 3 ))
 if (( ran != expected_count || ran == 0 )); then
     echo "test-verify-scope.sh: ran $ran of $expected_count cases" >&2
     exit 1

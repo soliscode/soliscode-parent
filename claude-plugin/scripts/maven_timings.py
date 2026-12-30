@@ -27,6 +27,10 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable, Iterable, Sequence
+
+# One goal: its module, plugin, goal, execution id and seconds.
+Goal = tuple[str, str, str, str, float]
 
 PROPERTIES = [
     "-Dorg.slf4j.simpleLogger.showDateTime=true",
@@ -34,7 +38,9 @@ PROPERTIES = [
 ]
 
 # A line as the two properties write it: the date, the time and the offset, then the level.
-LINE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(\d{2}:\d{2}:\d{2}\.\d{3})(Z|[+-]\d{2}:\d{2}) \[(?:INFO|WARNING|ERROR|DEBUG)\] (.*)$")
+LINE = re.compile(
+    r"^(\d{4}-\d{2}-\d{2})-(\d{2}:\d{2}:\d{2}\.\d{3})(Z|[+-]\d{2}:\d{2}) \[(?:INFO|WARNING|ERROR|DEBUG)\] (.*)$"
+)
 GOAL = re.compile(r"^--- (?:[\w.-]+:)?([\w.-]+):[\w.-]+:([\w-]+) \(([^)]+)\) @ ([\w.-]+) ---$")
 MODULE = re.compile(r"^-+< ([\w.-]+):([\w.-]+) >-+$")
 END = re.compile(r"^(?:Reactor Summary.*|BUILD (?:SUCCESS|FAILURE))$")
@@ -44,7 +50,7 @@ PARALLEL = re.compile(r"^Using the MultiThreadedBuilder implementation with a th
 
 # Each gate by the execution ids "The gates a child gets" names (soliscode-parent's CLAUDE.md), in the order of the
 # report; an execution named by none is "Other".
-GATES = [
+GATES: list[tuple[str, Callable[[str, str], bool]]] = [
     ("Gate guard", lambda e, p: e.startswith("soliscode-guard")),
     ("Enforcer", lambda e, p: e in ("soliscode-enforcer", "soliscode-enforcer-iterate")),
     ("Checkstyle", lambda e, p: e == "soliscode-checkstyle"),
@@ -53,14 +59,35 @@ GATES = [
     ("Unit tests", lambda e, p: e == "default-test"),
     ("Architecture", lambda e, p: e == "soliscode-architecture"),
     ("Integration tests", lambda e, p: e == "soliscode-integration-test"),
-    ("Coverage", lambda e, p: e in ("soliscode-prepare-agent", "soliscode-coverage-minimum", "soliscode-coverage-report",
-                                    "soliscode-coverage-check") or e.startswith("soliscode-architecture-coverage")),
+    (
+        "Coverage",
+        lambda e, p: (
+            e
+            in (
+                "soliscode-prepare-agent",
+                "soliscode-coverage-minimum",
+                "soliscode-coverage-report",
+                "soliscode-coverage-check",
+            )
+            or e.startswith("soliscode-architecture-coverage")
+        ),
+    ),
     ("Javadoc", lambda e, p: e == "soliscode-javadoc"),
     ("Dependencies", lambda e, p: e == "soliscode-dependency-analysis"),
     ("Bug patterns", lambda e, p: e in ("soliscode-spotbugs", "soliscode-architecture-spotbugs")),
-    ("API compatibility", lambda e, p: e in ("soliscode-api-compatibility", "soliscode-architecture-api-compatibility",
-                                             "soliscode-api-version", "soliscode-api-unreleased",
-                                             "soliscode-api-baseline")),
+    (
+        "API compatibility",
+        lambda e, p: (
+            e
+            in (
+                "soliscode-api-compatibility",
+                "soliscode-architecture-api-compatibility",
+                "soliscode-api-version",
+                "soliscode-api-unreleased",
+                "soliscode-api-baseline",
+            )
+        ),
+    ),
     ("Mutation", lambda e, p: e in ("soliscode-mutation", "soliscode-mutation-minimum")),
     ("Child projects (invoker)", lambda e, p: p == "invoker"),
 ]
@@ -76,33 +103,37 @@ class ParallelBuild(Exception):
     """The log is of a parallel build (mvn -T), whose goals interleave: one goal's lines do not end another's."""
 
 
-def parse_time(date, time, offset):
+def parse_time(date: str, time: str, offset: str) -> datetime.datetime:
     """The instant a line's timestamp names, with its offset."""
     offset = "+00:00" if offset == "Z" else offset
     return datetime.datetime.fromisoformat(f"{date}T{time}{offset}")
 
 
-def outcome(lines):
+def outcome(lines: Iterable[str]) -> str | None:
     """The build's outcome as its log says it: SUCCESS, FAILURE, or None for a log cut short."""
     found = None
     for raw in lines:
         match = LINE.match(raw.rstrip("\n"))
-        if match and OUTCOME.match(match.group(4).strip()):
-            found = OUTCOME.match(match.group(4).strip()).group(1)
+        ended = OUTCOME.match(match.group(4).strip()) if match else None
+        if ended:
+            found = ended.group(1)
     return found
 
 
-def timings(lines):
+def timings(
+    lines: Iterable[str],
+) -> tuple[list[Goal], datetime.datetime, datetime.datetime, str | None]:
     """Each goal's (module, plugin, goal, execution id, seconds), the first and last timestamps, and Maven's total.
 
     A goal runs from its header to the next of: another goal's header, a module's start (Maven's
     -----< groupId:artifactId >----- line, not a plugin's own "Building jar: ..." line), the reactor summary, or the
     build's outcome, which ends a single-module build's last goal.
     """
-    goals = []
-    first = last = None
+    goals: list[Goal] = []
+    first: datetime.datetime | None = None
+    last: datetime.datetime | None = None
     total = None
-    current = None  # (module, plugin, goal, execution, start)
+    current: tuple[str, str, str, str, datetime.datetime] | None = None  # (module, plugin, goal, execution, start)
     for raw in lines:
         match = LINE.match(raw.rstrip("\n"))
         if not match:
@@ -124,14 +155,14 @@ def timings(lines):
         found = TOTAL.match(text)
         if found:
             total = found.group(1)
-    if current:
+    if current and last:
         goals.append(current[:4] + ((last - current[4]).total_seconds(),))
-    if first is None or not goals:
+    if first is None or last is None or not goals:
         raise NoTimestamps()
     return goals, first, last, total
 
 
-def gate(execution, plugin):
+def gate(execution: str, plugin: str) -> str:
     """The gate an execution belongs to."""
     for name, matches in GATES:
         if matches(execution, plugin):
@@ -139,14 +170,16 @@ def gate(execution, plugin):
     return "Other"
 
 
-def seconds(value):
+def seconds(value: float) -> str:
     """A duration as the report writes it."""
     if value >= 60:
         return f"{int(value // 60)} min {value % 60:.1f} s"
     return f"{value:.1f} s"
 
 
-def report(lines, category=None, source=None, status=None):
+def report(
+    lines: Sequence[str], category: str | None = None, source: str | None = None, status: int | None = None
+) -> str:
     """The report, in Markdown; status is Maven's exit status, where run knows it."""
     goals, first, last, total = timings(lines)
     result = outcome(lines)
@@ -155,8 +188,8 @@ def report(lines, category=None, source=None, status=None):
     elif result is None:
         result = "not in the log (cut short)" if status is None else "SUCCESS"
     spent = sum(goal[4] for goal in goals) or 1.0
-    by_gate = {}
-    by_module = {}
+    by_gate: dict[str, float] = {}
+    by_module: dict[str, float] = {}
     for module, plugin, _name, execution, duration in goals:
         name = gate(execution, plugin)
         by_gate[name] = by_gate.get(name, 0.0) + duration
@@ -168,8 +201,10 @@ def report(lines, category=None, source=None, status=None):
     if source:
         out.append(f"- Log: `{source}`")
     out.append(f"- From {first.isoformat(timespec='seconds')} to {last.isoformat(timespec='seconds')}")
-    out.append(f"- Total: {total or seconds((last - first).total_seconds())}"
-               + (" (Maven's Total time)" if total else " (the last timestamp less the first)"))
+    out.append(
+        f"- Total: {total or seconds((last - first).total_seconds())}"
+        + (" (Maven's Total time)" if total else " (the last timestamp less the first)")
+    )
     out += ["", "| Gate | Time | Share |", "|---|---:|---:|"]
     for name in order:
         if name in by_gate:
@@ -180,7 +215,7 @@ def report(lines, category=None, source=None, status=None):
     return "\n".join(out) + "\n"
 
 
-def default_out():
+def default_out() -> str:
     """A temporary file of this run's own for the report, named by the date (mkstemp: never another run's)."""
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     descriptor, path = tempfile.mkstemp(prefix=f"soliscode-timings-{stamp}-", suffix=".md")
@@ -188,7 +223,7 @@ def default_out():
     return path
 
 
-def write(text, out):
+def write(text: str, out: str) -> None:
     """Prints the report and writes it to out, which it names."""
     print(text, end="")
     with open(out, "w", encoding="utf-8") as stream:
@@ -196,9 +231,9 @@ def write(text, out):
     print(f"maven_timings.py: the report is in {out}")
 
 
-def category_of(arguments):
+def category_of(arguments: Sequence[str]) -> str:
     """The category a Maven command line asks for, from its -P."""
-    profiles = []
+    profiles: list[str] = []
     for index, argument in enumerate(arguments):
         if argument in ("-P", "--activate-profiles") and index + 1 < len(arguments):
             profiles += arguments[index + 1].split(",")
@@ -210,22 +245,24 @@ def category_of(arguments):
     return "pre-release (the full suite)"
 
 
-def option(arguments, name):
+def option(arguments: list[str], name: str) -> str | None:
     """Removes --name <value> from arguments, and returns the value."""
     if name in arguments:
         index = arguments.index(name)
         if index + 1 >= len(arguments):
             sys.exit(f"maven_timings.py: {name} needs a value")
         value = arguments[index + 1]
-        del arguments[index:index + 2]
+        del arguments[index : index + 2]
         return value
     return None
 
 
-def main(argv):
+def main(argv: Sequence[str]) -> int:
     if not argv or argv[0] not in ("report", "run"):
-        sys.exit("usage: maven_timings.py report <log> [--category <name>] [--out <file>]\n"
-                 "       maven_timings.py run [--out <file>] -- mvn <argument>...")
+        sys.exit(
+            "usage: maven_timings.py report <log> [--category <name>] [--out <file>]\n"
+            "       maven_timings.py run [--out <file>] -- mvn <argument>..."
+        )
     command, arguments = argv[0], list(argv[1:])
     if command == "report":
         category = option(arguments, "--category")
@@ -237,24 +274,35 @@ def main(argv):
         try:
             write(report(lines, category, arguments[0]), out)
         except ParallelBuild as threads:
-            print(f"maven_timings.py: {arguments[0]} is a parallel build ({threads} threads), whose goals interleave; "
-                  "time a build without -T", file=sys.stderr)
+            print(
+                f"maven_timings.py: {arguments[0]} is a parallel build ({threads} threads), whose goals interleave; "
+                "time a build without -T",
+                file=sys.stderr,
+            )
             return 2
         except NoTimestamps:
-            print(f"maven_timings.py: {arguments[0]} has no goal with a timestamp of the form the report reads; build "
-                  "with the two properties (" + " ".join(PROPERTIES) + ")", file=sys.stderr)
+            print(
+                f"maven_timings.py: {arguments[0]} has no goal with a timestamp of the form the report reads; build "
+                "with the two properties (" + " ".join(PROPERTIES) + ")",
+                file=sys.stderr,
+            )
             return 2
         return 0
     out = option(arguments, "--out") or default_out()
     if "--" not in arguments or arguments.index("--") + 1 >= len(arguments):
         sys.exit("maven_timings.py: run takes -- mvn <argument>...")
-    maven = arguments[arguments.index("--") + 1:]
-    log_path = (out[:-3] if out.endswith(".md") else out) + ".log"
-    process = subprocess.Popen([maven[0]] + PROPERTIES + maven[1:], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                               text=True, errors="replace")
+    maven = arguments[arguments.index("--") + 1 :]
+    log_path = (out.removesuffix(".md")) + ".log"
+    process = subprocess.Popen(
+        [maven[0]] + PROPERTIES + maven[1:],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="replace",
+    )
     lines = []
     with open(log_path, "w", encoding="utf-8") as log:
-        for line in process.stdout:
+        for line in process.stdout or ():
             sys.stdout.write(line)
             log.write(line)
             lines.append(line)
@@ -263,7 +311,10 @@ def main(argv):
     try:
         write(report(lines, category_of(maven[1:]), log_path, status), out)
     except ParallelBuild as threads:
-        print(f"maven_timings.py: a parallel build ({threads} threads), whose goals interleave; no report", file=sys.stderr)
+        print(
+            f"maven_timings.py: a parallel build ({threads} threads), whose goals interleave; no report",
+            file=sys.stderr,
+        )
     except NoTimestamps:
         print("maven_timings.py: the build wrote no goal with a timestamp; no report", file=sys.stderr)
     return status

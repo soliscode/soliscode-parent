@@ -1,0 +1,4 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
+# actionlint's settings for scripts/checks.sh: none of its own (docs/design/reference/script-checks.md, section 4).
+{}

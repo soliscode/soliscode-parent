@@ -34,7 +34,7 @@ Each [finding](../09-glossary.md#finding) is one `[ERROR]` line: the file, the l
 import java.util.*;
 ```
 
-```
+```text
 [INFO] --- checkstyle:3.6.0:check (validate) @ checkstyle-finding ---
 [INFO] Starting audit...
 [ERROR] …/src/main/java/com/soliscode/it/Greeter.java:8:17: Using the '.*' form of import should be avoided - java.util.*. [AvoidStarImport]
@@ -66,7 +66,7 @@ A method annotated `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory
     private static String greet_helper(final String name) {
 ```
 
-```
+```text
 [ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:15:10: Test method name 'greet_name_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
 [ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:20:10: Test method name 'greet_otherName_returnsGreeting' must be plain camelCase, with no underscores (JUnit style: put the sentence in @DisplayName). [TestMethodName]
 [ERROR] …/src/test/java/com/soliscode/it/GreeterTest.java:25:27: Method name 'greet_helper' must be camelCase. [MethodName]
@@ -132,7 +132,7 @@ The messages give the number and the limit, at the line of the method's first an
     }
 ```
 
-```
+```text
 [INFO] --- checkstyle:3.6.0:check (soliscode-checkstyle) @ complexity-cyclomatic-finding ---
 …
 [INFO] Starting audit...
@@ -145,11 +145,11 @@ Audit done.
 
 From nine `if`s in a row (`complexity-npath-finding`) and a test helper of 201 lines (`method-length-finding`):
 
-```
+```text
 [ERROR] …/src/main/java/com/soliscode/it/Scores.java:20:5: NPath Complexity is 512 (max allowed is 500). [NPathComplexity]
 ```
 
-```
+```text
 [ERROR] …/src/test/java/com/soliscode/it/LongHelpersTest.java:21:5: Method overLimit length is 201 lines (max allowed is 200). [MethodLength]
 ```
 
@@ -185,15 +185,15 @@ package com.example.greeting;
 ```
 
 - The comment comes first in the file: before the `package` line, and before the `///` comment of a `package-info.java`. It starts with `/*` (not `/**`, which would be a Javadoc comment), on a line of its own.
-- Then one or more lines ` * Copyright <year> <holder>`: a year, or a range such as `2025-2026`, right after `Copyright ` (no `(c)` or `©`), then any holder. A file with several holders has one line for each.
-- Then ` * SPDX-License-Identifier: <id>`, naming the licence by its [SPDX id](https://spdx.org/licenses/), such as `Apache-2.0` or `MIT`, with no spaces (`Apache-2.0 OR MIT` fails).
-- Then ` */`.
+- Then one or more lines ` * Copyright <year> <holder>`: a year, or a range such as `2025-2026`, right after `Copyright ` (no `(c)` or `©`), then any holder. A file with several holders has one line for each. <!-- markdownlint-disable-line MD038 -->
+- Then ` * SPDX-License-Identifier: <id>`, naming the licence by its [SPDX id](https://spdx.org/licenses/), such as `Apache-2.0` or `MIT`, with no spaces (`Apache-2.0 OR MIT` fails). <!-- markdownlint-disable-line MD038 -->
+- Then ` */`. <!-- markdownlint-disable-line MD038 -->
 
 Any holder and any licence pass: the rule checks that the header is there, not what it says. **In a SolisCode library, the header is exactly the one shown**: `Copyright 2025 Evan Bergstrom` and `Apache-2.0`. The year is when the project began, not when the file was written, and it never changes ([licensing.md](../../design/reference/licensing.md#the-copyright-header)). A library with another holder uses its own.
 
 A file without it fails as `[CopyrightHeader]`, at the first line that does not match, with the pattern that line should match (a file of fewer than four lines gets the message without a pattern). The line has no column. From the `copyright-header-finding` [child project](../09-glossary.md#child-project), whose files have no `Copyright` line, no SPDX line, and no header at all:
 
-```
+```text
 [ERROR] …/src/main/java/com/soliscode/it/NoCopyright.java:2: The file must start with the copyright header: '/*', ' * Copyright <year> <holder>', ' * SPDX-License-Identifier: <id>', ' */' (this line does not match '^ \* Copyright \d{4}(-\d{4})? \S.*$'). [CopyrightHeader]
 [ERROR] …/src/main/java/com/soliscode/it/NoSpdx.java:3: The file must start with the copyright header: '/*', ' * Copyright <year> <holder>', ' * SPDX-License-Identifier: <id>', ' */' (this line does not match '^ \* SPDX-License-Identifier: \S+$'). [CopyrightHeader]
 [ERROR] …/src/main/java/com/soliscode/it/NoHeader.java:1: The file must start with the copyright header: '/*', ' * Copyright <year> <holder>', ' * SPDX-License-Identifier: <id>', ' */' (this line does not match '^/\*$'). [CopyrightHeader]
@@ -220,7 +220,7 @@ A library with another holder puts its own year, holder and licence in it. The s
 
 On 0.1.17 and earlier, a module with a `module-info.java` fails Checkstyle, whatever the file holds. It is not a finding with a rule's name but a parse error that names the file. From the `circles` module of the `javadoc-automatic-module` [child project](../09-glossary.md#child-project), built before the change:
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check (soliscode-checkstyle) on project javadoc-automatic-module-circles: Failed during checkstyle configuration: Exception was thrown while processing …/circles/src/main/java/module-info.java: IllegalStateException occurred while parsing file …/circles/src/main/java/module-info.java. 7:0: no viable alternative at input 'module': NoViableAltException -> [Help 1]
 ```
 
@@ -257,7 +257,7 @@ The parent fixes Checkstyle's switches in its own configuration, so its `skip`, 
 
 **From the next release:** the guard also refuses a file `soliscode/checkstyle.xml` in your library's root or in a module. Checkstyle's plugin looks there first, so on 1.1.0 and earlier that file took the place of the shared rules. From the `guard-checkstyle-file-finding` project:
 
-```
+```text
 [ERROR] A file soliscode/checkstyle.xml in this module, in a parent project's directory or where Maven was started would replace the Checkstyle gate's shared rules. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
 [ERROR] Some files should not exist:
 [ERROR] …/soliscode/checkstyle.xml

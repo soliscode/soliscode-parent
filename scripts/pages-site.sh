@@ -70,6 +70,7 @@ write_index() {
 # fragment (a method's anchor), a meta refresh for a reader without script, a canonical link, and a plain link.
 write_stub() {
     path=$1
+    # shellcheck disable=SC1003 # a lone backslash, not an escaped quote
     case $path in *'"'* | *"'"* | *'<'* | *'>'* | *'&'* | *'\'*) refuse "a page's path holds a character a stub cannot carry: $path" ;; esac
     rest=$path
     up=../
@@ -98,6 +99,7 @@ measure() {
     prune=""
     for path in "$@"; do prune="$prune -path $path -prune -o"; done
     marker=$(mktemp) || return 1
+    # shellcheck disable=SC2015 # any of the three failing is the failure
     : > "$marker" && [ ! -s "$marker" ] && : > "$marker.clean" || { rm -f "$marker" "$marker.clean"; return 1; }
     # $prune is unquoted on purpose: its words are find's arguments, and the paths are public/ and version numbers.
     # shellcheck disable=SC2086
@@ -107,7 +109,7 @@ measure() {
     [ -e "$marker.clean" ] || written=failed
     rm -f "$marker" "$marker.clean"
     # macOS's wc pads its count with spaces; GNU's and busybox's do not.
-    # shellcheck disable=SC2086
+    # shellcheck disable=SC2086,SC2116 # the unquoted echo drops them
     count=$(echo $count)
     [ "$written" = ok ] || return 1
     case $count in '' | *[!0-9]*) return 1 ;; esac

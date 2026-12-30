@@ -42,6 +42,7 @@ The log's format is not fixed: Mutastic writes one for a coding agent, whose ver
 **A release runs it once** (the user's decision on #48): in the recorded pre-release verify. `release.sh` and `deploy.sh`, which refuse to start without that record for the same tree, pass `-P '!mutation'`; every other gate runs in them as before. It is safe because this repository's record names its category and both scripts require `category=release`. A child's does not yet (section 6, step 4).
 
 **While coding**, Mutastic's goals run with the iteration category, which has no mutation guard to refuse their properties. The version comes from the parent's `pluginManagement`:
+
 - `mvn -P soliscode-iterate mutastic:run -Dmutastic.since=main -Dmutastic.threshold=<the module's minimum>`, from the root, for everything changed (`since=master` where that is the base). A goal run from the command line does not read the gate's execution, so without a threshold it holds Mutastic's own, 80;
 - `mvn -P soliscode-iterate mutastic:verify -Dmutastic.mutant=<id> -pl <module>`, or `mutastic:run -Dmutastic.at=<file>:<line> -pl <module>`, for one mutant or line. Without `-pl` a module that does not hold the file fails; a module that needs its siblings needs them installed (`mvn -DskipTests install`).
 
@@ -78,6 +79,7 @@ The other keys of `mutastic.yaml` narrow the gate with no reason asked: `operato
 A test that cannot pass on the class path needs an `exclude-tests:` entry: Mutastic runs tests there, never on the module path. soliscode-common has two, which check module encapsulation.
 
 **The approval list** gains (the user's decision on #48), here and in a child:
+
 - a `mutastic.*` property that skips or narrows the gate, `-Dmutation.minimum.score`, `-Dsoliscode.mutation.base` (a base at `HEAD` leaves nothing changed), and `-P '!mutation'` outside `release.sh` and `deploy.sh`;
 - an edit of either file, and `mutastic ignore`, as the Maven goal or the command, but a proposal (`propose`), which counts for nothing until accepted;
 - `@DoNotMutate`, `@CoverageIgnore` or `@Generated` on hand-written code, which Mutastic skips by the annotation's simple name. The hook cannot see these; a review looks for them.

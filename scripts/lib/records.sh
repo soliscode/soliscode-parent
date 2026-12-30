@@ -1,5 +1,6 @@
 # Copyright 2025 Evan Bergstrom
 # SPDX-License-Identifier: Apache-2.0
+# shellcheck shell=bash
 
 # Shared by verify.sh, release.sh and the git hooks: where the build records live, and how a
 # working copy's tree is named (docs/design/reference/build-and-test.md, "Releases" and "Git hooks").
@@ -39,9 +40,9 @@ record_is_full() {
 # later verify of the same tree that left the performance-* projects out (a merge's, or --release where they were not
 # needed) keeps one that ran them, and since #43 a merge's run keeps a release's (release.sh needs category=release),
 # so that release.sh does not refuse a tree already verified for it. A full record from before #43 has no category=
-# and counts as merge. A scoped run replaces no record at all, so that verify.sh can write its record with an
-# exclusive create, and a full run of the same tree from another worktree that writes first is never overwritten.
-# verify.sh holds the tree's lock across this check and the write (with_lock.py, #43). Arguments: the record's path,
+# and counts as merge. A scoped run replaces no record at all, so that a full run
+# of the same tree from another worktree that writes first is never overwritten. verify.sh holds the records' lock
+# across this check and the write (with_lock.py, #43; publish_record, #52). Arguments: the record's path,
 # the run's kind (full or scoped) and, for a full run, its performance= value and its category (merge or release).
 # Succeeds when the record should be written.
 record_replaces() {
@@ -97,4 +98,46 @@ last_release_tag() {
     done < <({ git tag --list 'v1.1.*' --sort=-v:refname | grep -E '^v1\.1\.[0-9]+$' || true
                git tag --list 'v0.1.*' --sort=-v:refname | grep -E '^v0\.1\.[0-9]+$' || true; })
     return 0
+}
+
+# Added in #52: what verify.sh and release.sh add to their Maven run, last, after its phases: the SBOM of every resolved
+# dependency, tests' too, target/bom.json, for scripts/checks.sh vulnerabilities. In the same run, so that a module's
+# dependency on another module resolves from this build (docs/design/reference/script-checks.md, section 2).
+# shellcheck disable=SC2034 # used by the scripts that source this file
+SBOM_GOAL=(-Dcyclonedx.skipNotDeployed=false -Dcyclonedx.skipAttach=true -DincludeTestScope=true
+    -DoutputReactorProjects=false org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom)
+
+# Added in #52: whether the last vulnerability scan of a build of this project found something. A merge's verify is then
+# a full one, whatever changed (scope.sh, merge_run).
+vulnerability_found() { [[ -e "$(records_dir)/vulnerability-found" ]]; }
+
+# Runs <function of this file> <arguments> under the one lock every record is written, and the marker is made, under, so
+# that a scan's finding in one worktree and a record's write in another come one after the other. Exits 75 if another
+# process keeps the lock for a minute.
+locked() {
+    local lib
+    lib=$(git rev-parse --show-toplevel)/scripts/lib
+    mkdir -p "$(records_dir)/verified"
+    # shellcheck disable=SC2016 # the inner shell expands them
+    python3 -I "$lib/with_lock.py" "$(records_dir)/verified/.lock" bash -c 'source "$1"; shift; "$@"' _ "$lib/records.sh" "$@"
+}
+
+# What a build's scan leaves, run by `locked`: $1 is the scan's status, $2 the tree built. A finding (3) leaves the marker
+# and takes back the green record of that tree; a passing scan (0) removes the marker; one that could not finish says
+# nothing. verify.sh and release.sh call it for the SBOM of their own build, and nothing else does.
+note_scan() {
+    case $1 in
+        0) rm -f "$(records_dir)/vulnerability-found" ;;
+        3) echo "$2" > "$(records_dir)/vulnerability-found" && rm -f "$(records_dir)/verified/$2" ;;
+    esac
+}
+
+# Moves the record written at $1 into place for the tree $2, run by `locked`; $3 to $5 are record_replaces' kind,
+# performance and category. Exits 3 if the record already there stays, 4 if a scan has found something meanwhile.
+publish_record() {
+    local staged=$1 record status=0
+    record="$(records_dir)/verified/$2"
+    if vulnerability_found; then status=4; elif ! record_replaces "$record" "${@:3}"; then status=3; fi
+    if [[ $status -eq 0 ]]; then mv -f "$staged" "$record"; else rm -f "$staged"; fi || return 1
+    return "$status"
 }

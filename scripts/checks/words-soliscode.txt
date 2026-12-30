@@ -1,0 +1,28 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
+# Names and terms the SolisCode projects share, for cspell (docs/design/reference/script-checks.md, section 5).
+# A child copies this file unchanged; its own words go in cspell-words.txt, at its root.
+antrun
+Artio
+baselined
+configurator
+databind
+doclint
+errorprone
+extensionless
+Guice
+jacoco
+japicmp
+javac
+JAXB
+Joda
+Mutastic
+OSHI
+Proptastic
+SIGPIPE
+Sisu
+soliscode
+Sonatype
+supertypes
+versionless
+Werror

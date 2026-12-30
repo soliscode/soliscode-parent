@@ -32,7 +32,16 @@ A [gate](09-glossary.md#gate) is a check that fails your build when it has a [fi
 | [Licences](03-gates/licences.md) | A dependency, in any scope, that is not under an open-source licence, or whose POM names no licence. **Since 0.1.19:** also a strong-copyleft licence at `compile` or `runtime` scope | `validate`, each module with main or test code |
 | [Architecture](03-gates/architecture.md) | **Since 0.1.9:** packages that depend on each other in a cycle, `System.out`, `java.util.logging`, a generic exception created, field injection, Joda-Time, another package's `internal` package, and test code or test frameworks in main code | `prepare-package`, main code, after your tests |
 | [Performance](03-gates/performance.md) | **Since 0.1.11:** benchmarks that allocate past their bound, run slower than their limits, or regress against the [baseline](09-glossary.md#baseline) for your machine; only in a module with an empty `.performance` file | Its own command, `mvn soliscode-performance:run`, and your release script's check |
-| [Dependency check](03-gates/dependency-check.md) | Dependencies with known vulnerabilities. Advisory: it reports and never fails the build | Only when you ask for it |
+
+**From the next release:** five more checks, which Maven does not run. Your library does not inherit them: you [copy them from the parent's repository](03-gates/copying-the-checks.md).
+
+| Check | What it protects you from | When it runs |
+|-------|---------------------------|--------------|
+| [Known vulnerabilities](03-gates/vulnerabilities.md) | A library with a known security problem | After the whole build, before a merge and a release |
+| [Secrets](03-gates/secrets.md) | A password, key or token in your git history | When you commit, when you push to `main`, and at a release |
+| [Scripts](03-gates/scripts.md) | Mistakes in shell scripts and Python | Before every build your verify script makes |
+| [Documents](03-gates/documents.md) | Spelling mistakes, and Markdown that shows wrongly | The same |
+| [Workflows](03-gates/workflows.md) | GitHub Actions workflows that fail, or that someone could attack | The same |
 
 The usual skip switches, such as `-Dcheckstyle.skip=true`, do nothing: the parent fixes them. A few ways around a gate are still open, and are rules instead: see [Ground rules](07-ground-rules.md). If a gate stops you for a good reason, ask for a change in the parent.
 

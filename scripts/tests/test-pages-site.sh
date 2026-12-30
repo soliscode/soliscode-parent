@@ -63,7 +63,7 @@ site_run() {
             *) settings+=("$setting") ;;
         esac
     done
-    rm -rf "$work/run"
+    rm -rf "${work:?}/run"
     mkdir "$work/run"
     status=0
     # shellcheck disable=SC2086 # one argument per version

@@ -37,7 +37,7 @@ At `prepare-package`, after your own tests have passed and before the jar is mad
 
 From a library that keeps every rule (the `passing` [child project](../09-glossary.md#child-project)), built on `main`, not yet released:
 
-```
+```text
 [INFO] --- surefire:3.6.1:test (soliscode-architecture) @ passing ---
 [WARNING]  Parameter 'skipExec' (user property 'maven.test.skip.exec') is deprecated: use skipTests instead
 [INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
@@ -64,7 +64,7 @@ Your own `-Dtest=…`, `-Dgroups=…` and `-DexcludedGroups=…` filter only you
 
 From a library with one finding for each of five rules (the `architecture-coding-finding` [child project](../09-glossary.md#child-project)):
 
-```
+```text
 [INFO] ---com.soliscode.architecture.SolisCodeArchitectureTest - 0.334 s
 [INFO]    +-- [OK] noPackageCycles - 0.318 s
 [INFO]    +-- [XX] noStandardStreams - 0.004 s
@@ -150,7 +150,7 @@ final class OwnArchitectureTest {
 
 They run with your other tests, before the shared rules. `ImportOption.DoNotIncludeTests` leaves your test classes out, as the shared rules do. When your rule fails, the build fails in your tests, with your rule's message:
 
-```
+```text
 [ERROR] Failures:
 [ERROR]   OwnArchitectureTest.API_APART_FROM_IMPL Architecture Violation [Priority: MEDIUM] - Rule 'no classes that reside in a package '..api..' should depend on classes that reside in a package '..impl..', because this library's api is apart from its implementation' was violated (2 times):
 Static Initializer <com.soliscode.it.api.Greeting.<clinit>()> calls constructor <com.soliscode.it.impl.Greeter.<init>()> in (Greeting.java:14)

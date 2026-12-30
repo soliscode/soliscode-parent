@@ -1,0 +1,24 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
+# This project's own words, for cspell (docs/design/reference/script-checks.md, section 5). The names every SolisCode
+# project uses are in scripts/checks/words-soliscode.txt.
+Bergstroms
+Cxty
+Diátaxis
+FIXP
+Haus
+ICLA
+IDAS
+jopt
+libproc
+linearizability
+logind
+marketdata
+MDEP
+openpgp
+rethrowing
+shoulds
+uninterpolated
+unoverridden
+unrefused
+webui

@@ -37,7 +37,7 @@ Push that commit once the release is on Maven Central. Until then the gate fails
 
 Without the property the build fails at `validate`. From the `api-baseline-finding` [child project](../09-glossary.md#child-project):
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-api-baseline) on project api-release: 
 [ERROR] Rule 0: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
 [ERROR] A module with main code sets soliscode.api.baseline, its last release on Maven Central, or
@@ -53,7 +53,7 @@ The first build downloads that release. After that the gate works offline.
 
 The `api-compatibility-finding` project removes a public method, `goodbye()`, that its release 1.0.0 had:
 
-```
+```text
 [INFO] --- japicmp:1.1.0:cmp (soliscode-api-compatibility) @ api-release ---
 …
 [ERROR] Failed to execute goal com.github.siom79.japicmp:japicmp-maven-plugin:1.1.0:cmp (soliscode-api-compatibility) on project api-release: There is at least one incompatibility: com.soliscode.it.release.Greetings.goodbye():METHOD_REMOVED -> [Help 1]
@@ -61,7 +61,7 @@ The `api-compatibility-finding` project removes a public method, `goodbye()`, th
 
 The message names the member and what happened to it. Here, a method added to an interface, from `api-compatibility-source-finding`:
 
-```
+```text
 [ERROR] Failed to execute goal com.github.siom79.japicmp:japicmp-maven-plugin:1.1.0:cmp (soliscode-api-compatibility) on project api-release: There is at least one incompatibility: com.soliscode.it.release.Greeter.leave(java.lang.String):METHOD_ADDED_TO_INTERFACE -> [Help 1]
 ```
 

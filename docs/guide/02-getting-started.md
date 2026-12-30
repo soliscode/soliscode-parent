@@ -15,7 +15,7 @@ java -version
 mvn -v
 ```
 
-```
+```text
 openjdk version "25.0.1" 2025-10-21
 OpenJDK Runtime Environment (build 25.0.1+8-27)
 OpenJDK 64-Bit Server VM (build 25.0.1+8-27, mixed mode, sharing)
@@ -93,7 +93,7 @@ If you give a version for a managed library, your library stops getting the shar
 
 Create `.mvn/jvm.config` at your library's root with exactly these lines:
 
-```
+```text
 --add-exports jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED
 --add-exports jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED
 --add-exports jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED
@@ -108,7 +108,7 @@ Create `.mvn/jvm.config` at your library's root with exactly these lines:
 
 ErrorProne runs inside the Java compiler, in Maven's own JVM, and needs these parts of the JDK opened to it. Without the file, compiling fails:
 
-```
+```text
 [INFO] Compiling 2 source files with javac [debug:lines,vars,source release 25] to target/classes
 …
 java.lang.IllegalAccessError: class com.google.errorprone.BaseErrorProneJavaCompiler (in unnamed module @0x164cad52) cannot access class com.sun.tools.javac.api.BasicJavacTask (in module jdk.compiler) because module jdk.compiler does not export com.sun.tools.javac.api to unnamed module @0x164cad52
@@ -130,7 +130,7 @@ The file turns on [ErrorProne and NullAway](03-gates/errorprone-nullaway.md) for
 
 ### 6. `.flattened-pom.xml` in `.gitignore`
 
-```
+```text
 target/
 .flattened-pom.xml
 ```
@@ -167,7 +167,7 @@ Your code must pass every [gate](09-glossary.md#gate) from the start. The trial 
 
 The class declares its constructor and documents it. A class with no constructor gets a default one, which has no comment, and the Javadoc gate fails on it:
 
-```
+```text
 [INFO] --- javadoc:3.12.0:javadoc-no-fork (javadoc) @ greeting ---
 [WARNING] Javadoc Warnings
 [WARNING] …/src/main/java/com/example/greeting/Greeter.java:4: warning: use of default constructor, which does not provide a comment
@@ -208,7 +208,7 @@ public final class Greeter {
 
 `src/main/java/com/example/greeting/package-info.java`, the package's comment. The file is optional: without one, the build passes. If you write one, it needs a comment, or the Javadoc gate fails:
 
-```
+```text
 [WARNING] Javadoc Warnings
 [WARNING] …/src/main/java/com/example/greeting/package-info.java:1: warning: no comment
 [WARNING] package com.example.greeting;
@@ -257,7 +257,7 @@ class GreeterTest {
 
 The library now has these files:
 
-```
+```text
 .errorprone
 .gitignore
 .mvn/jvm.config
@@ -275,7 +275,7 @@ From your library's root:
 mvn -B verify
 ```
 
-```
+```text
 [INFO] Building greeting 1.0-SNAPSHOT
 …
 [INFO] --- enforcer:3.7.0:enforce (enforce) @ greeting ---
@@ -342,7 +342,7 @@ The first build on a machine may download plugins first; the trial library's bui
 
 Put the parent in the root POM, and have each module name the root as its parent. The trial library has two modules: `greeting-core` (the `Greeter` above) and `greeting-formal`, which uses it.
 
-```
+```text
 .gitignore
 .mvn/jvm.config
 pom.xml
@@ -453,7 +453,7 @@ Build from the root:
 mvn -B verify
 ```
 
-```
+```text
 [INFO] Reactor Build Order:
 [INFO] 
 [INFO] greeting-parent                                                    [pom]
@@ -497,7 +497,10 @@ In a library like this one, where a module depends on another, `mvn -B validate`
 mvn -B clean validate
 ```
 
-```
+<!-- Maven prints a tab here. -->
+<!-- markdownlint-disable MD010 -->
+
+```text
 …
 [INFO] greeting-parent .................................... SUCCESS [  0.590 s]
 [INFO] greeting-core ...................................... SUCCESS [  3.647 s]
@@ -510,12 +513,15 @@ mvn -B clean validate
 [ERROR] 	Could not find artifact com.example:greeting-core:jar:1.0-SNAPSHOT
 ```
 
+<!-- markdownlint-enable MD010 -->
+
 Use `mvn -B compile` or later instead ([Troubleshooting](06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module)).
 
 ## See also
 
 - [What the parent gives you](01-what-the-parent-gives-you.md)
 - [The gates](03-gates/README.md): what each one checks, and how to fix a finding.
+- **From the next release:** [Copying the checks](03-gates/copying-the-checks.md): known vulnerabilities, secrets, scripts, documents and workflows, which your library does not inherit.
 - [Everyday work](04-everyday-work.md): the commands you use day to day.
 - [Troubleshooting](06-troubleshooting.md)
 - [build-and-test.md, "What a child adds"](../design/reference/build-and-test.md#what-a-child-adds): the same list, for maintainers.

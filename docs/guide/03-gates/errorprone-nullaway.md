@@ -29,7 +29,7 @@ From a library that compares a string with `==` (the `errorprone-finding` [child
         }
 ```
 
-```
+```text
 [INFO] --- compiler:3.16.0:compile (default-compile) @ errorprone-finding ---
 …
 [WARNING] COMPILATION WARNING : 
@@ -67,7 +67,7 @@ From a library whose method returns `null` but does not say it may (`nullaway-fi
     }
 ```
 
-```
+```text
 [INFO] --- compiler:3.16.0:compile (default-compile) @ nullaway-finding ---
 …
 [ERROR] COMPILATION ERROR : 
@@ -107,7 +107,7 @@ Then NullAway checks every caller instead: each must handle the `null` before it
     }
 ```
 
-```
+```text
 [INFO] --- compiler:3.16.0:compile (default-compile) @ nullaway-jspecify-finding ---
 …
 [ERROR] COMPILATION ERROR : 

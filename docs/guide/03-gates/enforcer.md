@@ -28,7 +28,7 @@ A failure names the rule that failed, as `Rule <n>: <rule> failed with message:`
 
 From a module with main code and no `jacoco.minimum.coverage` (the `enforcer-finding` [child project](../09-glossary.md#child-project)):
 
-```
+```text
 [INFO] --- enforcer:3.7.0:enforce (enforce-coverage-minimum) @ enforcer-finding ---
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD FAILURE
@@ -63,7 +63,7 @@ From a library with a test dependency on a jar in its own directory (`system-sco
     </dependency>
 ```
 
-```
+```text
 [INFO] --- enforcer:3.7.0:enforce (enforce) @ system-scope-finding ---
 [INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
 [INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
@@ -87,7 +87,7 @@ Depend on the artifact from Maven Central instead, by its coordinates, with no `
 
 From a library that depends on commons-text 1.15.0, which asks for commons-lang3 3.20.0, with commons-lang3 pinned at 3.18.0 in its own `<dependencyManagement>` (the `enforcer-upper-bound-finding` [child project](../09-glossary.md#child-project)). commons-lang3 resolves to one version, 3.18.0, so convergence (Rule 2) passes, but Rule 5 fails:
 
-```
+```text
 [INFO] --- enforcer:3.7.0:enforce (soliscode-enforcer) @ enforcer-upper-bound-finding ---
 [INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
 [INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
@@ -121,7 +121,7 @@ The same happens if you try your library on a parent built from a working copy (
 
 From a library with a test dependency on `org.apiguardian:apiguardian-api:[1.1,2)` (`enforcer-dynamic-version-finding`):
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-enforcer) on project enforcer-dynamic-version-finding: 
 [ERROR] Rule 6: org.apache.maven.enforcer.rules.dependency.BanDynamicVersions failed with message:
 [ERROR] Found 1 dependency with dynamic versions.
@@ -150,7 +150,7 @@ Of these replacements, the parent manages only JUnit Jupiter today. For SLF4J, a
 
 From a library with one artifact of each ban (`enforcer-banned-finding`), Rules 7 to 11 each fail. Here are the first and the last:
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-enforcer) on project enforcer-banned-finding: 
 [ERROR] Rule 7: org.apache.maven.enforcer.rules.dependency.BannedDependencies failed with message:
 [ERROR] commons-logging is not allowed (docs/design/reference/build-and-test.md in soliscode-parent,

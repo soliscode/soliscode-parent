@@ -1,5 +1,6 @@
 # Copyright 2025 Evan Bergstrom
 # SPDX-License-Identifier: Apache-2.0
+# shellcheck shell=bash
 
 # Added in #40: which verify a merge needs, from the paths the branch changed (docs/design/reference/build-and-test.md,
 # "What a merge's verify runs"). verify.sh uses it; scripts/tests/test-verify-scope.sh tests it. Sourced, not run.
@@ -14,6 +15,10 @@ scoped_path() {
         claude-plugin/* | .claude-plugin/* | .claude/* | scripts/test-plugin.sh | scripts/lib/check_plugin_validation.py) ;;
         docs/* | doc-templates/*) ;;
         README.md | CLAUDE.md | AGENTS.md | RELEASES.md | CONTRIBUTING.md | CLA.md | CLA-SIGNATURES.md) ;;
+        # Added in #52: the script checks' own files that a scoped run, or the hook, reads. osv-scanner.toml,
+        # scripts/checks.sh and osv_report.py are not here: only a full run scans for vulnerabilities.
+        scripts/checks/osv_report.py) return 1 ;;
+        scripts/checks/* | .gitleaks.toml | cspell-words.txt) ;;
         scripts/publish-javadoc.sh | scripts/pages-site.sh | scripts/tests/* | .github/*) ;;
         *) return 1 ;;
     esac
@@ -42,6 +47,12 @@ changed_paths() {
 
 # The run the working copy's tree $1 needs, as merge_scope prints it.
 merge_run() {
+    # Added in #52: a scoped run has no vulnerability scan, so it must not follow one that found something
+    # (docs/design/reference/script-checks.md, section 1).
+    if vulnerability_found; then
+        echo "full the last vulnerability scan found something: update the dependency, or accept the finding in osv-scanner.toml with the maintainer's approval"
+        return 0
+    fi
     git merge-base main HEAD > /dev/null 2>&1 || { echo "full no merge base with main"; return 0; }
     changed_paths "$1" | merge_scope
 }

@@ -10,7 +10,7 @@ A few ways around a gate get past the parent's fixed switches, because Maven off
 
 They apply to any build whose result you report as passing: before a merge, before a release of your library, and whenever you say "the build is green". A reviewer will ask you to remove any of them.
 
-**Since 0.1.8:** if you work with Claude Code and the shared [plugin](09-glossary.md#plugin), its approval hook asks you before Claude runs a command with one of the command-line flags on this page, and shows you the rule. Approve it only if you mean to ([Claude Code: the shared plugin](10-claude-code.md)). It can't see your POM: the gate guard and the review cover what is there. **From the next release:** it asks before the flags of the mutation gate, SpotBugs, the dependency analysis and the API compatibility gate too, before `mutastic:ignore` unless it only proposes, and before an edit of `mutastic.yaml` or `.mutastic/ignores.yaml`.
+**Since 0.1.8:** if you work with Claude Code and the shared [plugin](09-glossary.md#plugin), its approval hook asks you before Claude runs a command with one of the command-line flags on this page, and shows you the rule. Approve it only if you mean to ([Claude Code: the shared plugin](10-claude-code.md)). It can't see your POM: the gate guard and the review cover what is there. **From the next release:** it asks before the flags of the mutation gate, SpotBugs, the dependency analysis and the API compatibility gate too, before `mutastic:ignore` unless it only proposes, and before an edit of `mutastic.yaml` or `.mutastic/ignores.yaml`. It also asks before an edit of the files that accept a known vulnerability or a secret: `osv-scanner.toml`, `.gitleaks.toml` and `.gitleaksignore`.
 
 ## Don't skip the tests or the coverage check
 
@@ -107,6 +107,8 @@ Some plugin settings don't turn a gate off; they make it look at less. On 0.1.3 
 
 **From the next release:** the same approval goes for a `@SuppressFBWarnings`, which leaves a [SpotBugs](03-gates/spotbugs.md#a-finding-that-is-wrong) finding out, and for a library listed in `usedDependencies`, which the [dependency analysis](03-gates/dependency-analysis.md#a-library-that-only-looks-unused) then takes as used. It goes too for a package you leave out of the [API compatibility gate](03-gates/api-compatibility.md#a-package-your-users-cannot-see), and for a `soliscode.api.baseline` of `none`, or older than your last release, where there is a newer one to name.
 
+**From the next release:** the same approval goes for an entry in `osv-scanner.toml`, which accepts a [known vulnerability](03-gates/vulnerabilities.md#accepting-a-finding), and in `.gitleaks.toml` or `.gitleaksignore`, which says that something is [not a secret](03-gates/secrets.md#it-is-not-a-secret). Don't change the files you copied, `scripts/checks.sh` and `scripts/checks/`: a change you need belongs in the parent.
+
 **Since 0.1.6:** don't put code you write in a package with a part named `generated`, `artiogen` or `jmh_generated`. Those names belong to code generators, and the coverage check leaves those packages out ([Coverage](03-gates/coverage.md#generated-code-is-not-counted)), so your code there would not be measured. From the next release, SpotBugs leaves them out too. Nothing in the build stops it.
 
 Two less obvious ones, both for the licence gate: a plugin of your own that writes files under `target/license/`, and a `<build><directory>` moved outside `target/`. Either can put a licence file in front of the gate before it runs.
@@ -189,7 +191,7 @@ The guard cannot stop a POM that configures the guard's own executions, `solisco
 
 A `system`-scope dependency points at a jar file on disk. The licence gate can't check it, since a bare jar has no POM naming its licence, so the [enforcer](03-gates/enforcer.md) refuses one in every module, including one that arrives through another dependency:
 
-```
+```text
 [ERROR] Rule 3: org.apache.maven.enforcer.rules.dependency.BannedDependencies failed with message:
 [ERROR] A system-scope dependency is not allowed: the licence gate cannot check it
 [ERROR]                     (docs/design/reference/build-and-test.md in soliscode-parent, "Licenses"). Depend on an artifact

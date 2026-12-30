@@ -17,7 +17,7 @@ records="$(records_dir)/pre-commit"
 zero=0000000000000000000000000000000000000000
 
 status=0
-while read -r local_ref local_sha remote_ref remote_sha; do
+while read -r _ local_sha remote_ref remote_sha; do
     [[ "$remote_ref" == "refs/heads/main" ]] || continue
     [[ "$local_sha" != "$zero" ]] || continue    # a deletion
 
@@ -38,5 +38,12 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             status=1
         fi
     done
+
+    # Added in #52: the secrets scan of every commit sent. A commit amended with the hook, after one that skipped it, has
+    # nothing new staged for the hook to scan (docs/design/reference/script-checks.md, section 3).
+    if ! "$root/scripts/checks.sh" secrets-push "$remote" "$local_sha" "$remote_sha" < /dev/null; then
+        echo "pre-push: the commits sent did not pass the secrets scan" >&2
+        status=1
+    fi
 done
 exit $status

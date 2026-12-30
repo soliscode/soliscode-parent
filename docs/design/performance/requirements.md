@@ -3,6 +3,7 @@
 The requirements of #21, gathered on #22: a performance testing framework every SolisCode project can use, and a performance gate on it that a child gets from the parent. The design (#23, [design.md](design.md)) is written from this document, and must meet every **must**; the build is #24, on #20's management of JMH, in #25 to #30, which built the gate here (design.md marks each part; the test-side library is soliscode/soliscode-test#69).
 
 Each requirement has an id, a level (**must** or **should**) and its sources:
+
 - **U**: the user's requirement of 2026-11-18, on #21 (baselines kept per host architecture and configuration).
 - **M*n***: capability *n* of soliscode-market's harness (section 2, "What a replacement must provide").
 - **C**, **Q**, **S**, **W**, **T**: soliscode-common, soliscode-quant, soliscode-simulator, soliscode-webui, soliscode-test (section 3).

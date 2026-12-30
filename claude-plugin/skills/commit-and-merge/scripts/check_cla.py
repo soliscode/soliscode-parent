@@ -13,9 +13,12 @@ maintainer to confirm in person. Exit 0 is a pass, 1 a failure, 2 a list to conf
 CLA records, then a blank line and the Co-Authored-By trailers. docs/design/reference/licensing.md in
 soliscode-parent, "The check", is the design.
 """
+
 import re
 import subprocess
 import sys
+from collections.abc import Sequence
+from typing import TypedDict
 
 SIGNATURES = "CLA-SIGNATURES.md"
 AGREEMENT = "CLA.md"
@@ -25,17 +28,38 @@ STATEMENT = "I have read and agree to the SolisCode Individual CLA, version {}."
 TRAILER = re.compile(r"^co-authored-by:\s*(.*?)\s*<([^>]+)>\s*$", re.IGNORECASE)
 
 
-def git(*args):
+class Row(TypedDict):
+    """A row of the Signatures table."""
+
+    name: str
+    email: str
+    version: str
+    request: str
+    line: str
+
+
+class Commit(TypedDict):
+    """A commit on the branch."""
+
+    sha: str
+    author: str
+    email: str
+    date: str
+    message: str
+    coauthors: list[tuple[str, str]]
+
+
+def git(*args: str) -> str:
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
 
 
-def show(rev, path):
+def show(rev: str, path: str) -> str | None:
     """The file at a revision, or None where it has none."""
-    result = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True)
+    result = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True, check=False)
     return result.stdout if result.returncode == 0 else None
 
 
-def cells(line):
+def cells(line: str) -> list[str] | None:
     """The cells of a Markdown table row, or None for a line that is not one, or is a separator."""
     line = line.strip()
     if not (line.startswith("|") and line.endswith("|")) or re.fullmatch(r"[|\s:-]+", line):
@@ -43,9 +67,11 @@ def cells(line):
     return [cell.strip() for cell in line[1:-1].split("|")]
 
 
-def tables(text):
+def tables(text: str | None) -> tuple[set[str], dict[str, Row]]:
     """The holder table's emails and the Signatures rows by lower-case email, from CLA-SIGNATURES.md."""
-    holders, rows, section = set(), {}, None
+    holders: set[str] = set()
+    rows: dict[str, Row] = {}
+    section = None
     for line in (text or "").splitlines():
         if line.startswith("## "):
             section = line[3:].strip().lower()
@@ -56,32 +82,46 @@ def tables(text):
         if section == "copyright holder" and len(row) >= 2:
             holders.add(row[1].lower())
         elif section == "signatures" and len(row) >= 6:
-            rows[row[1].lower()] = {"name": row[0], "email": row[1].lower(), "version": row[3],
-                                    "request": row[5], "line": line.strip()}
+            rows[row[1].lower()] = {
+                "name": row[0],
+                "email": row[1].lower(),
+                "version": row[3],
+                "request": row[5],
+                "line": line.strip(),
+            }
     return holders, rows
 
 
-def version(text):
+def version(text: str | None) -> str | None:
     match = re.search(r"^Version (\S+)\s*$", text or "", re.MULTILINE)
     return match.group(1) if match else None
 
 
-def commits(base, branch):
+def commits(base: str, branch: str) -> list[Commit]:
     """The branch's commits, oldest first: each one's hash, author, email, date, message and co-authors."""
-    found = []
+    found: list[Commit] = []
     for sha in git("rev-list", "--reverse", f"{base}..{branch}").split():
         author, email, date, message = git("show", "-s", "--format=%an%x00%ae%x00%aI%x00%B", sha).split("\x00", 3)
         # Git's own trailer parser (the key compared without regard to case), so that a Co-Authored-By line
         # quoted in a message's body is not taken for a trailer
         trailers = git("show", "-s", "--format=%(trailers:key=Co-Authored-By,unfold)", sha)
-        coauthors = [(match.group(1), match.group(2).lower())
-                     for match in map(TRAILER.match, trailers.splitlines()) if match]
-        found.append({"sha": sha, "author": author, "email": email.lower(), "date": date,
-                      "message": message.strip(), "coauthors": coauthors})
+        coauthors = [
+            (match.group(1), match.group(2).lower()) for match in map(TRAILER.match, trailers.splitlines()) if match
+        ]
+        found.append(
+            {
+                "sha": sha,
+                "author": author,
+                "email": email.lower(),
+                "date": date,
+                "message": message.strip(),
+                "coauthors": coauthors,
+            }
+        )
     return found
 
 
-def added_rows(sha):
+def added_rows(sha: str) -> dict[str, Row]:
     """The Signatures rows a commit's diff of CLA-SIGNATURES.md adds, against its first parent."""
     parents = git("show", "-s", "--format=%P", sha).split()
     against = parents[0] if parents else git("hash-object", "-t", "tree", "/dev/null").strip()
@@ -90,7 +130,7 @@ def added_rows(sha):
     return tables("\n".join(["## Signatures", *added]))[1]
 
 
-def adding_commit(row, history):
+def adding_commit(row: Row, history: list[Commit]) -> Commit | None:
     """The branch's earliest commit that adds a line with the row's email at its version."""
     for commit in history:
         added = added_rows(commit["sha"]).get(row["email"])
@@ -99,12 +139,18 @@ def adding_commit(row, history):
     return None
 
 
-def numbers(text):
+def numbers(text: str | None) -> tuple[int, ...] | None:
     """A version as a tuple of numbers, for comparing: 1.10 is after 1.9. None for one that is not numbers."""
     return tuple(int(part) for part in text.split(".")) if text and re.fullmatch(r"\d+(\.\d+)*", text) else None
 
 
-def changes(fork, base, branch, current, failures, confirm):
+def later(new: str | None, current: str) -> bool:
+    """Whether a version is numbers, and after main's."""
+    ours, theirs = numbers(new), numbers(current)
+    return ours is not None and theirs is not None and ours > theirs
+
+
+def changes(fork: str, base: str, branch: str, current: str, failures: list[str], confirm: list[str]) -> list[Row]:
     """What the branch changed in the two files since its merge base. Returns the rows that sign (added, or with
     a raised version). A new text must come under a version after main's; removing the signatures turns the
     check off for every later merge, so it is the maintainer's to confirm; anything else is listed to confirm."""
@@ -112,18 +158,24 @@ def changes(fork, base, branch, current, failures, confirm):
     # A branch that carries main's own text adds nothing to it, whatever its merge base had
     if old != new and new != show(base, AGREEMENT):
         if version(new) is None:
-            failures.append(f"the branch leaves {AGREEMENT} without a 'Version <N>' line, which every later merge"
-                            " needs")
-        elif numbers(version(new)) is None or numbers(version(new)) <= numbers(current):
+            failures.append(
+                f"the branch leaves {AGREEMENT} without a 'Version <N>' line, which every later merge needs"
+            )
+        elif not later(version(new), current):
             # After main's, not only another: two branches that each raise the version, or an old number reused,
             # would let a signature stand for a text the signer did not see
-            failures.append(f"the branch changes {AGREEMENT}'s text under version {version(new)}, which is not a"
-                            f" version of numbers after main's {current}: a changed text is a new version")
+            failures.append(
+                f"the branch changes {AGREEMENT}'s text under version {version(new)}, which is not a"
+                f" version of numbers after main's {current}: a changed text is a new version"
+            )
         else:
             confirm.append(f"the branch changes {AGREEMENT}, to version {version(new)}")
     if show(fork, SIGNATURES) is not None and show(branch, SIGNATURES) is None:
-        confirm.insert(0, f"the branch removes {SIGNATURES}: every later merge then takes no CLA, so confirm the"
-                          " CLA is being retired")
+        confirm.insert(
+            0,
+            f"the branch removes {SIGNATURES}: every later merge then takes no CLA, so confirm the"
+            " CLA is being retired",
+        )
     fork_holders, fork_rows = tables(show(fork, SIGNATURES))
     tip_holders, tip_rows = tables(show(branch, SIGNATURES))
     if fork_holders != tip_holders:
@@ -140,16 +192,22 @@ def changes(fork, base, branch, current, failures, confirm):
     return signing
 
 
-def signatures(signing, history, failures, confirm, records):
+def signatures(
+    signing: list[Row], history: list[Commit], failures: list[str], confirm: list[str], records: list[str]
+) -> dict[str, Row]:
     """Checks each row the branch adds or renews, lists it to confirm, and records it. Returns the rows that
     sign, by email."""
-    signed = {}
+    signed: dict[str, Row] = {}
     for row in signing:
         if "by email" in row["request"].lower():
-            confirm.append(f"the row of {row['name']} <{row['email']}>, version {row['version']}, is marked by email:"
-                           " confirm the signed CLA was received")
-            records.append(f"CLA: {row['name']} <{row['email']}> signed version {row['version']} by email,"
-                           " confirmed by the maintainer")
+            confirm.append(
+                f"the row of {row['name']} <{row['email']}>, version {row['version']}, is marked by email:"
+                " confirm the signed CLA was received"
+            )
+            records.append(
+                f"CLA: {row['name']} <{row['email']}> signed version {row['version']} by email,"
+                " confirmed by the maintainer"
+            )
             signed[row["email"]] = row
             continue
         commit = adding_commit(row, history)
@@ -160,23 +218,31 @@ def signatures(signing, history, failures, confirm, records):
             continue
         quote = ["> " + line if line else ">" for line in commit["message"].splitlines()]
         # The quote goes into main's history, so the maintainer sees it whole before confirming.
-        confirm.append(f"the row of {row['name']} <{row['email']}>, version {row['version']}, is added by commit"
-                       f" {commit['sha'][:12]}, authored by {commit['author']} <{commit['email']}>, with the"
-                       " statement: confirm the person it names signed it, and that this message, quoted in the"
-                       " squash commit, says nothing more than it should:\n    " + "\n    ".join(quote))
-        records.append(f"CLA: {row['name']} <{row['email']}> signed version {row['version']} in {row['request']},"
-                       f" commit {commit['sha']}, {commit['author']} <{commit['email']}>, {commit['date']}")
+        confirm.append(
+            f"the row of {row['name']} <{row['email']}>, version {row['version']}, is added by commit"
+            f" {commit['sha'][:12]}, authored by {commit['author']} <{commit['email']}>, with the"
+            " statement: confirm the person it names signed it, and that this message, quoted in the"
+            " squash commit, says nothing more than it should:\n    " + "\n    ".join(quote)
+        )
+        records.append(
+            f"CLA: {row['name']} <{row['email']}> signed version {row['version']} in {row['request']},"
+            f" commit {commit['sha']}, {commit['author']} <{commit['email']}>, {commit['date']}"
+        )
         records += quote
         signed[row["email"]] = row
     return signed
 
 
-def resolves(rev):
-    return subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}"],
-                          capture_output=True).returncode == 0
+def resolves(rev: str) -> bool:
+    return (
+        subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}"], capture_output=True, check=False
+        ).returncode
+        == 0
+    )
 
 
-def check(base, branch, merge_request, confirmed):
+def check(base: str, branch: str, merge_request: str | None, confirmed: bool) -> tuple[int, list[str]]:
     # A revision that does not resolve has no files, which would read as "no CLA" and pass.
     missing = [rev for rev in (base, branch) if not resolves(rev)]
     if missing:
@@ -186,10 +252,17 @@ def check(base, branch, merge_request, confirmed):
             # Its version is checked here, once: every later merge needs it to be numbers
             adopted = version(show(branch, AGREEMENT))
             if numbers(adopted) is None:
-                return 1, [f"the branch adopts the CLA with {AGREEMENT} at version {adopted}, which is not numbers"
-                           " such as 1.0: every later merge needs one"]
-            print(f"check_cla: {branch} adopts the CLA; checking starts after this merge, and nothing on the"
-                  " branch was checked", file=sys.stderr)
+                return 1, [
+                    (
+                        f"the branch adopts the CLA with {AGREEMENT} at version {adopted}, which is not numbers"
+                        " such as 1.0: every later merge needs one"
+                    )
+                ]
+            print(
+                f"check_cla: {branch} adopts the CLA; checking starts after this merge, and nothing on the"
+                " branch was checked",
+                file=sys.stderr,
+            )
         else:
             print("check_cla: this project takes no CLA", file=sys.stderr)
         return 0, []
@@ -199,13 +272,15 @@ def check(base, branch, merge_request, confirmed):
         return 1, [f"{AGREEMENT} in {base} is missing, or has no 'Version <N>' line"]
     holders, base_rows = tables(show(base, SIGNATURES))
     history = commits(base, branch)
-    failures, confirm, records = [], [], []
+    failures: list[str] = []
+    confirm: list[str] = []
+    records: list[str] = []
     if numbers(current) is None:
         return 1, [f"{AGREEMENT} in {base} has version {current}, which is not numbers such as 1.0"]
     signing = changes(git("merge-base", base, branch).strip(), base, branch, current, failures, confirm)
     signed = signatures(signing, history, failures, confirm, records)
 
-    named = {}
+    named: dict[str, list[str]] = {}
     for commit in history:
         for email in [commit["email"], *(email for _, email in commit["coauthors"])]:
             if email not in ASSISTANTS:
@@ -216,23 +291,39 @@ def check(base, branch, merge_request, confirmed):
             continue
         row = signed.get(email) or base_rows.get(email)
         if row is None or row["version"] != current:
-            failures.append(f"{email} (commits {', '.join(shas)}) has not signed the CLA at version {current}:"
-                            " sign it as CONTRIBUTING.md says")
+            failures.append(
+                f"{email} (commits {', '.join(shas)}) has not signed the CLA at version {current}:"
+                " sign it as CONTRIBUTING.md says"
+            )
             continue
         if email not in signed:
             records.append(f"CLA: <{email}> signed version {row['version']} earlier ({SIGNATURES})")
         trailers.append(f"Co-Authored-By: {row['name']} <{email}>")
         if merge_request:
-            confirm.append(f"contributor {row['name']} <{email}>: commits {', '.join(shas)} name them, and the"
-                           f" row at version {row['version']} signs for them: confirm both are theirs")
+            confirm.append(
+                f"contributor {row['name']} <{email}>: commits {', '.join(shas)} name them, and the"
+                f" row at version {row['version']} signs for them: confirm both are theirs"
+            )
 
     if merge_request:
-        listed = [f"commit {c['sha'][:12]}: {c['author']} <{c['email']}>"
-                  + "".join(f", co-author {name} <{email}>" for name, email in c["coauthors"]) for c in history]
-        held = [f"commits {', '.join(shas)} are under the holder's email {email}: confirm they are yours"
-                for email, shas in named.items() if email in holders]
-        confirm[:0] = [f"the branch came from pull request #{merge_request}: compare with its author"
-                       f" (gh pr view {merge_request})", *listed, *held]
+        listed = [
+            f"commit {c['sha'][:12]}: {c['author']} <{c['email']}>"
+            + "".join(f", co-author {name} <{email}>" for name, email in c["coauthors"])
+            for c in history
+        ]
+        held = [
+            f"commits {', '.join(shas)} are under the holder's email {email}: confirm they are yours"
+            for email, shas in named.items()
+            if email in holders
+        ]
+        confirm[:0] = [
+            (
+                f"the branch came from pull request #{merge_request}: compare with its author"
+                f" (gh pr view {merge_request})"
+            ),
+            *listed,
+            *held,
+        ]
 
     if failures:
         return 1, failures
@@ -241,8 +332,10 @@ def check(base, branch, merge_request, confirmed):
     return 0, records + ([""] + trailers if trailers else [])
 
 
-def main(argv):
-    args, merge_request, confirmed = [], None, False
+def main(argv: Sequence[str]) -> int:
+    args: list[str] = []
+    merge_request = None
+    confirmed = False
     items = iter(argv)
     for arg in items:
         if arg == "--confirmed":

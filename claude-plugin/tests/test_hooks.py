@@ -6,31 +6,40 @@ python3 -I with the event on standard input, and its exit code and output are ch
 
 Run from the repository root: python3 -I -B -m unittest discover -s claude-plugin/tests
 """
+
 import json
 import os
+import shutil
 import subprocess
 import sys
-import shutil
 import tempfile
 import unittest
+from collections.abc import Iterable
+from typing import Any
 
 HOOKS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks")
 PLUGIN = os.path.dirname(HOOKS)
 URL = "https://github.com/soliscode/soliscode-parent.git"
 
 
-def run(hook: str, event, env=None):
+def run(hook: str, event: object, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     data = event if isinstance(event, str) else json.dumps(event)
-    return subprocess.run([sys.executable, "-I", os.path.join(HOOKS, hook)], input=data, text=True,
-                          capture_output=True, env={**os.environ, **(env or {})})
+    return subprocess.run(
+        [sys.executable, "-I", os.path.join(HOOKS, hook)],
+        input=data,
+        text=True,
+        capture_output=True,
+        env={**os.environ, **(env or {})},
+        check=False,
+    )
 
 
-def bash(command: str) -> dict:
+def bash(command: str) -> dict[str, Any]:
     return {"tool_name": "Bash", "tool_input": {"command": command}}
 
 
 class ApprovalFlags(unittest.TestCase):
-    def decision(self, command: str):
+    def decision(self, command: str) -> Any:
         r = run("approval-flags.py", bash(command))
         self.assertEqual(r.returncode, 0, r.stderr)
         if not r.stdout.strip():
@@ -39,16 +48,16 @@ class ApprovalFlags(unittest.TestCase):
         self.assertEqual(out["hookEventName"], "PreToolUse")
         return out
 
-    def assertAsks(self, command: str, words: str = ""):
+    def assertAsks(self, command: str, words: str = "") -> None:
         out = self.decision(command)
         self.assertIsNotNone(out, f"should ask: {command}")
         self.assertEqual(out["permissionDecision"], "ask")
         self.assertIn(words, out["permissionDecisionReason"])
 
-    def assertPasses(self, command: str):
+    def assertPasses(self, command: str) -> None:
         self.assertIsNone(self.decision(command), f"should not ask: {command}")
 
-    def test_each_row_asks(self):
+    def test_each_row_asks(self) -> None:
         for command, words in [
             ("mvn -B -Dinvoker.skip=true verify", "invoker.skip"),
             ("mvn -B -DskipTests verify", "skipTests"),
@@ -100,7 +109,7 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertAsks(command, words)
 
-    def test_other_spellings_ask(self):
+    def test_other_spellings_ask(self) -> None:
         self.assertAsks("mvn -D skipTests verify", "skipTests")
         self.assertAsks("mvn --define skipTests=true verify", "skipTests")
         self.assertAsks("mvn --define=checkstyle.skip=true verify", "checkstyle.skip")
@@ -113,19 +122,19 @@ class ApprovalFlags(unittest.TestCase):
         self.assertAsks("(cd child && mvn -B verify -Dcheckstyle.skip)", "checkstyle.skip")
         self.assertAsks("(cd soliscode-parent-it && mvn -B verify -DskipTests)", "skipTests")
         self.assertAsks("x=$(mvn -Dinvoker.skip verify)", "invoker.skip")
-        self.assertAsks("bash -c \"mvn -B verify -Dcheckstyle.skip\"", "checkstyle.skip")
+        self.assertAsks('bash -c "mvn -B verify -Dcheckstyle.skip"', "checkstyle.skip")
         self.assertAsks("/bin/sh -c 'mvn -DskipTests verify'", "skipTests")
-        self.assertAsks("bash -c \"cd child && mvn -B -DskipTests verify\"", "skipTests")
-        self.assertAsks("bash -c \"cd child && mvn -B verify -Dcheckstyle.skip\"", "checkstyle.skip")
+        self.assertAsks('bash -c "cd child && mvn -B -DskipTests verify"', "skipTests")
+        self.assertAsks('bash -c "cd child && mvn -B verify -Dcheckstyle.skip"', "checkstyle.skip")
         self.assertAsks("sh -c 'mvn -B verify -Dcheckstyle.skip; echo done'", "checkstyle.skip")
         self.assertAsks("zsh -lc 'mvn -Dcheckstyle.skip verify'", "checkstyle.skip")
         self.assertAsks("mvn -DforkCount='0' test", "forkCount=0")
-        self.assertAsks("mvn -DforkCount=\"0.0C\" test", "forkCount=0")
+        self.assertAsks('mvn -DforkCount="0.0C" test', "forkCount=0")
         self.assertAsks("mvn --define=forkCount=0 test", "forkCount=0")
         self.assertAsks("mvn -P '!?coverage' verify", "coverage")
         self.assertAsks("mvnd -Dcheckstyle.skip verify", "checkstyle.skip")
 
-    def test_near_misses_pass(self):
+    def test_near_misses_pass(self) -> None:
         for command in [
             "mvn -B -DskipTests install",
             "mvn -B -DskipITs install",
@@ -136,7 +145,7 @@ class ApprovalFlags(unittest.TestCase):
             "mvn -B -Djacoco.skip=true test",
             "mvn -B -DskipTestsFoo verify",
             "mvn -B -P error-prone verify",
-            "mvn -B -P dependency-check -DskipTests install",
+            "mvn -B -P site -DskipTests install",
             "mvn -B -DforkCount=1 verify",
             "mvn -B -DforkCount=0.5C verify",
             "bash -c 'echo -DskipTests verify'",
@@ -152,14 +161,14 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertPasses(command)
 
-    def test_bad_event_passes(self):
+    def test_bad_event_passes(self) -> None:
         r = run("approval-flags.py", "not json")
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
-    def test_open_quote_is_matched_as_written(self):
+    def test_open_quote_is_matched_as_written(self) -> None:
         self.assertAsks("mvn -Dcheckstyle.skip verify 'unclosed", "checkstyle.skip")
 
-    def test_baseline_goal_asks(self):
+    def test_baseline_goal_asks(self) -> None:
         for command in [
             "mvn -B soliscode-performance:baseline -Dsoliscode.performance.baseline=record",
             "mvn -B -pl bench soliscode-performance:baseline -Dsoliscode.performance.baseline=remove",
@@ -174,7 +183,7 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertAsks(command, "baseline goal")
 
-    def test_deploy_asks(self):
+    def test_deploy_asks(self) -> None:
         # Added in #45: an upload to the Maven Central Portal asks the user (the user's decision of 2026-12-19)
         for command in [
             "scripts/release/deploy.sh 1.1.0",
@@ -197,7 +206,7 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertAsks(command, "Maven Central Portal")
 
-    def test_publish_profile_without_deploy_passes(self):
+    def test_publish_profile_without_deploy_passes(self) -> None:
         for command in [
             "mvn -B -P soliscode-publish verify",
             "mvn -B -P soliscode-publish install",
@@ -209,12 +218,12 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertPasses(command)
 
-    def test_performance_profile_asks(self):
+    def test_performance_profile_asks(self) -> None:
         self.assertAsks("mvn -P '!performance' soliscode-performance:run", "!performance")
         self.assertAsks("mvn -P -performance verify", "-performance")
         self.assertAsks("mvn -Pfoo,!performance verify", "!performance")
 
-    def test_mutation_gate_asks(self):
+    def test_mutation_gate_asks(self) -> None:
         for command, words in [
             ("mvn -B -Dmutastic.skip=true verify", "mutastic.skip"),
             ("mvn -B -P soliscode-iterate mutastic:run -Dmutastic.skip", "mutastic.skip"),
@@ -230,7 +239,10 @@ class ApprovalFlags(unittest.TestCase):
             ("mvn -B -Dmutastic.operators=x verify", "mutation gate"),
             ("mvn -B -Dmutastic.excludeTests=x verify", "mutation gate"),
             ("mvn -B -P '!mutation' verify", "!mutation"),
-            ("mvn -B -P soliscode-iterate mutastic:ignore -Dmutastic.mutant=m1 -Dmutastic.reason=x", "leaves a mutant out"),
+            (
+                "mvn -B -P soliscode-iterate mutastic:ignore -Dmutastic.mutant=m1 -Dmutastic.reason=x",
+                "leaves a mutant out",
+            ),
             ("mvn io.mutastic:mutastic-maven-plugin:1.5.3:ignore -Dmutastic.mutant=m1", "leaves a mutant out"),
             ("mvn mutastic:ignore -Dmutastic.accept -Dmutastic.mutant=m1", "leaves a mutant out"),
             ("mvn mutastic:ignore -Dmutastic.propose=false -Dmutastic.mutant=m1", "leaves a mutant out"),
@@ -250,7 +262,7 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertAsks(command, words)
 
-    def test_bug_patterns_and_dependencies_ask(self):
+    def test_bug_patterns_and_dependencies_ask(self) -> None:
         for command, words in [
             ("mvn -B -Dspotbugs.skip=true verify", "bug pattern gate"),
             ("mvn -B -Dspotbugs.onlyAnalyze=com.x.Y verify", "bug pattern gate"),
@@ -267,7 +279,7 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertAsks(command, words)
 
-    def test_bug_patterns_and_dependencies_pass(self):
+    def test_bug_patterns_and_dependencies_pass(self) -> None:
         for command in [
             "mvn -B test-compile dependency:analyze-only@soliscode-dependency-analysis",
             "mvn -B -P spotbugs verify",
@@ -278,7 +290,7 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertPasses(command)
 
-    def test_api_compatibility_and_releases_ask(self):
+    def test_api_compatibility_and_releases_ask(self) -> None:
         for command, words in [
             ("mvn -B -Djapicmp.skip=true verify", "API compatibility gate"),
             ("mvn -B -D japicmp.breakBuildOnModifications=false verify", "API compatibility gate"),
@@ -293,7 +305,7 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertAsks(command, words)
 
-    def test_api_compatibility_and_releases_pass(self):
+    def test_api_compatibility_and_releases_pass(self) -> None:
         for command in [
             "mvn -B package artifact:compare",
             "mvn -B -P api-compatibility verify",
@@ -303,7 +315,7 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertPasses(command)
 
-    def test_mutation_while_coding_passes(self):
+    def test_mutation_while_coding_passes(self) -> None:
         for command in [
             "mvn -B -P soliscode-iterate mutastic:run -Dmutastic.since=main -Dmutastic.threshold=70",
             "mvn -B -P soliscode-iterate mutastic:verify -Dmutastic.mutant=m1 -pl core",
@@ -321,7 +333,7 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertPasses(command)
 
-    def test_edit_of_a_mutation_exclusion_asks(self):
+    def test_edit_of_a_mutation_exclusion_asks(self) -> None:
         for path in ["/repo/mutastic.yaml", "core/mutastic.yaml", "/repo/.mutastic/ignores.yaml"]:
             with self.subTest(path=path):
                 out = self.edit("Write", path)
@@ -331,7 +343,55 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIsNone(self.edit("Edit", path))
 
-    def test_other_performance_goals_pass(self):
+    def test_flags_the_script_checks_task_names_ask(self) -> None:
+        """#52 names each gate's skip flag; #48, #50 and #51 added them, and the script checks have none."""
+        for command, reason in [
+            ("mvn -B -Dmutastic.skip verify", "mutastic.skip"),
+            ("mvn -B -Dspotbugs.skip verify", "bug pattern gate"),
+            ("mvn -B -Djapicmp.skip verify", "API compatibility gate"),
+            ("mvn -B -Djapicmp.skip=true verify", "API compatibility gate"),
+        ]:
+            with self.subTest(command=command):
+                self.assertAsks(command, reason)
+
+    def test_accepting_a_vulnerability_or_a_secret_asks(self) -> None:
+        for command in [
+            "echo '[[IgnoredVulns]]' >> osv-scanner.toml",
+            "cat > .gitleaksignore <<'X'\nX",
+            "sed -i '' 's/a/b/' .gitleaks.toml",
+            "git checkout main -- osv-scanner.toml",
+            "git -C child rm .gitleaksignore",
+            "cp /tmp/x child/.gitleaks.toml",
+            "rm .gitleaks*",
+            "rm .gitleaks.*",
+            "dd if=/tmp/x of=osv-scanner.toml",
+            "ls .gitleaksignore | xargs rm",
+            "bash -c 'echo x > .gitleaksignore'",
+        ]:
+            with self.subTest(command=command):
+                self.assertAsks(command, "accept a known vulnerability or a secret")
+        for path in ["/repo/osv-scanner.toml", ".gitleaks.toml", "/repo/child/.gitleaksignore"]:
+            with self.subTest(path=path):
+                out = self.edit("Edit", path)
+                self.assertIsNotNone(out)
+                self.assertIn("accept a known vulnerability", out["permissionDecisionReason"])
+
+    def test_reading_what_is_accepted_passes(self) -> None:
+        for command in [
+            "cat osv-scanner.toml .gitleaks.toml",
+            "git add osv-scanner.toml .gitleaks.toml .gitleaksignore",
+            "git diff -- .gitleaksignore",
+            "gitleaks git --config .gitleaks.toml . 2>/dev/null",
+            "scripts/checks.sh secrets-history",
+            "scripts/checks.sh lint",
+        ]:
+            with self.subTest(command=command):
+                self.assertPasses(command)
+        for path in ["/repo/scripts/checks/ruff.toml", "/repo/cspell-words.txt", "/repo/docs/osv-scanner.toml.md"]:
+            with self.subTest(path=path):
+                self.assertIsNone(self.edit("Edit", path))
+
+    def test_other_performance_goals_pass(self) -> None:
         for command in [
             "mvn -B soliscode-performance:run",
             "mvn -B -pl bench -am soliscode-performance:compare -Dsoliscode.performance.configurations=a,b",
@@ -345,7 +405,7 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertPasses(command)
 
-    def test_shell_writes_to_a_baseline_ask(self):
+    def test_shell_writes_to_a_baseline_ask(self) -> None:
         for command in [
             "git rm bench/src/performance/baselines/host.json",
             "git -C bench checkout -- src/performance/baselines/host.json",
@@ -373,7 +433,7 @@ class ApprovalFlags(unittest.TestCase):
             "nice -n 10 rm src/performance/baselines/a.json",
             "rm $(ls src/performance/baselines/*.json)",
             "rm -f $(find src/performance/baselines -name '*.json')",
-            "cp x.json \"$(git rev-parse --show-toplevel)/src/performance/baselines/a.json\"",
+            'cp x.json "$(git rev-parse --show-toplevel)/src/performance/baselines/a.json"',
             "echo x>src/performance/baselines/a.json",
             "jq . a.json>src/performance/baselines/a.json",
             "echo x &> src/performance/baselines/a.json",
@@ -394,7 +454,7 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertAsks(command, "src/performance/baselines/")
 
-    def test_shell_reads_of_a_baseline_pass(self):
+    def test_shell_reads_of_a_baseline_pass(self) -> None:
         for command in [
             "cat src/performance/baselines/a.json",
             "git diff -- src/performance/baselines/",
@@ -408,18 +468,20 @@ class ApprovalFlags(unittest.TestCase):
             "perl -MList::Util=sum -ne 'print' src/performance/baselines/a.json",
             "perl -Ilib -ne 'print' src/performance/baselines/a.json",
             "rm -f src/performance/thresholds.json",
-            "git commit -m \"$(cat <<'EOF'\nT-0030: ask before an edit of src/performance/baselines/ (D-8).\n\n"
-            "Co-Authored-By: x\nEOF\n)\"",
+            (
+                "git commit -m \"$(cat <<'EOF'\nT-0030: ask before an edit of src/performance/baselines/ (D-8).\n\n"
+                'Co-Authored-By: x\nEOF\n)"'
+            ),
         ]:
             with self.subTest(command=command):
                 self.assertPasses(command)
 
-    def edit(self, tool: str, path: str, key: str = "file_path"):
+    def edit(self, tool: str, path: str, key: str = "file_path") -> Any:
         r = run("approval-flags.py", {"tool_name": tool, "tool_input": {key: path}})
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)["hookSpecificOutput"] if r.stdout.strip() else None
 
-    def test_edit_of_a_baseline_asks(self):
+    def test_edit_of_a_baseline_asks(self) -> None:
         for tool, path, key in [
             ("Edit", "/repo/bench/src/performance/baselines/host.json", "file_path"),
             ("Write", "src/performance/baselines/host.json", "file_path"),
@@ -433,7 +495,7 @@ class ApprovalFlags(unittest.TestCase):
                 self.assertEqual(out["permissionDecision"], "ask")
                 self.assertIn("src/performance/baselines/", out["permissionDecisionReason"])
 
-    def test_edit_beside_a_baseline_passes(self):
+    def test_edit_beside_a_baseline_passes(self) -> None:
         for path in [
             "/repo/src/performance/thresholds.json",
             "/repo/src/test/java/com/example/baselines/Bench.java",
@@ -443,9 +505,13 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIsNone(self.edit("Edit", path))
 
-    def test_bad_edit_event_passes(self):
-        for event in [{"tool_name": "Edit"}, {"tool_name": "Edit", "tool_input": "x"}, [1],
-                      {"tool_name": ["Edit"], "tool_input": {}}]:
+    def test_bad_edit_event_passes(self) -> None:
+        for event in [
+            {"tool_name": "Edit"},
+            {"tool_name": "Edit", "tool_input": "x"},
+            [1],
+            {"tool_name": ["Edit"], "tool_input": {}},
+        ]:
             with self.subTest(event=event):
                 r = run("approval-flags.py", event)
                 self.assertEqual((r.returncode, r.stdout), (0, ""))
@@ -455,20 +521,32 @@ class GuardMavenSettings(unittest.TestCase):
     def code(self, command: str) -> int:
         return run("guard-maven-settings.py", bash(command)).returncode
 
-    def test_refuses(self):
-        for command in ["cat ~/.m2/settings.xml", "grep -r token ~/.m2", "cd ~/.m2", "rm -rf ~/.m2",
-                        "ls $HOME/.m2/", "mvn help:effective-settings", "cat settings.xml ~/.m2",
-                        "ls ~/.m2/repository/../settings.xml", "find ~/.m2 -name '*.xml'"]:
+    def test_refuses(self) -> None:
+        for command in [
+            "cat ~/.m2/settings.xml",
+            "grep -r token ~/.m2",
+            "cd ~/.m2",
+            "rm -rf ~/.m2",
+            "ls $HOME/.m2/",
+            "mvn help:effective-settings",
+            "cat settings.xml ~/.m2",
+            "ls ~/.m2/repository/../settings.xml",
+            "find ~/.m2 -name '*.xml'",
+        ]:
             with self.subTest(command=command):
                 self.assertEqual(self.code(command), 2)
 
-    def test_allows(self):
-        for command in ["ls ~/.m2/repository/com/soliscode", "mvn -Dmaven.repo.local=~/.m2/repository verify",
-                        "mvn -B verify", "cat pom.xml"]:
+    def test_allows(self) -> None:
+        for command in [
+            "ls ~/.m2/repository/com/soliscode",
+            "mvn -Dmaven.repo.local=~/.m2/repository verify",
+            "mvn -B verify",
+            "cat pom.xml",
+        ]:
             with self.subTest(command=command):
                 self.assertEqual(self.code(command), 0)
 
-    def test_bad_event_passes(self):
+    def test_bad_event_passes(self) -> None:
         self.assertEqual(run("guard-maven-settings.py", "").returncode, 0)
 
 
@@ -476,18 +554,23 @@ class ProtectGenerated(unittest.TestCase):
     def code(self, path: str) -> int:
         return run("protect-generated.py", {"tool_name": "Edit", "tool_input": {"file_path": path}}).returncode
 
-    def test_refuses(self):
-        for path in ["/r/target/classes/A.java", "/r/m/target/x", "/r/target/generated-sources/A.java",
-                     "/r/src/generated-test-sources/B.java", "/r/.flattened-pom.xml"]:
+    def test_refuses(self) -> None:
+        for path in [
+            "/r/target/classes/A.java",
+            "/r/m/target/x",
+            "/r/target/generated-sources/A.java",
+            "/r/src/generated-test-sources/B.java",
+            "/r/.flattened-pom.xml",
+        ]:
             with self.subTest(path=path):
                 self.assertEqual(self.code(path), 2)
 
-    def test_allows(self):
+    def test_allows(self) -> None:
         for path in ["/r/pom.xml", "/r/src/main/java/target.java", "/r/targets/x", "/r/flattened-pom.xml"]:
             with self.subTest(path=path):
                 self.assertEqual(self.code(path), 0)
 
-    def test_bad_event_passes(self):
+    def test_bad_event_passes(self) -> None:
         self.assertEqual(run("protect-generated.py", "{").returncode, 0)
 
 
@@ -517,27 +600,32 @@ PLUGIN_DIR_HOOK = os.path.join(REPO, ".claude", "hooks", "plugin-dir.py")
 
 @unittest.skipUnless(os.path.isfile(PLUGIN_DIR_HOOK), "soliscode-parent's own hook, only in its working copy")
 class PluginDir(unittest.TestCase):
-    def test_names_both_loads_and_the_release_to_disable(self):
+    def test_names_both_loads_and_the_release_to_disable(self) -> None:
         for event in ('{"hook_event_name": "SessionStart", "source": "startup"}', "not json", ""):
             with self.subTest(event=event):
-                r = subprocess.run([sys.executable, "-I", PLUGIN_DIR_HOOK], input=event, text=True,
-                                   capture_output=True)
+                r = subprocess.run(
+                    [sys.executable, "-I", PLUGIN_DIR_HOOK], input=event, text=True, check=False, capture_output=True
+                )
                 self.assertEqual(r.returncode, 0, r.stderr)
-                for words in ("claude --plugin-dir claude-plugin", "--scope local",
-                              "claude plugin install soliscode@soliscode-main --scope local", "without a worktree",
-                              "claude plugin disable soliscode@soliscode-1.1.N --scope local"):
+                for words in (
+                    "claude --plugin-dir claude-plugin",
+                    "--scope local",
+                    "claude plugin install soliscode@soliscode-main --scope local",
+                    "without a worktree",
+                    "claude plugin disable soliscode@soliscode-1.1.N --scope local",
+                ):
                     self.assertIn(words, r.stdout)
 
 
 class SessionStart(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.root = self.tmp.name
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         self.tmp.cleanup()
 
-    def plugin(self, version=None, where=None) -> str:
+    def plugin(self, version: str | None = None, where: str | None = None) -> str:
         """A copy of the plugin's manifest and rules, at <where>, with the version given."""
         where = where or os.path.join(self.root, "plugin")
         os.makedirs(os.path.join(where, ".claude-plugin"), exist_ok=True)
@@ -550,7 +638,15 @@ class SessionStart(unittest.TestCase):
             dst.write(src.read())
         return where
 
-    def child(self, parent, name=None, ref=None, enabled=None, agents=None, project_file=True) -> str:
+    def child(
+        self,
+        parent: str | None,
+        name: str | None = None,
+        ref: str | None = None,
+        enabled: str | None = None,
+        agents: str | None = None,
+        project_file: bool = True,
+    ) -> str:
         project = os.path.join(self.root, "child")
         os.makedirs(os.path.join(project, ".claude"), exist_ok=True)
         if parent is not None:
@@ -559,8 +655,10 @@ class SessionStart(unittest.TestCase):
         snapshot = parent == "1.1-SNAPSHOT"
         name = name or ("soliscode-main" if snapshot else f"soliscode-{parent}")
         ref = ref or ("main" if snapshot else f"v{parent}")
-        settings = {"extraKnownMarketplaces": {name: {"source": {"source": "git", "url": URL, "ref": ref}}},
-                    "enabledPlugins": {enabled or f"soliscode@{name}": True}}
+        settings = {
+            "extraKnownMarketplaces": {name: {"source": {"source": "git", "url": URL, "ref": ref}}},
+            "enabledPlugins": {enabled or f"soliscode@{name}": True},
+        }
         with open(os.path.join(project, ".claude", "settings.json"), "w") as f:
             json.dump(settings, f)
         if agents:
@@ -571,79 +669,90 @@ class SessionStart(unittest.TestCase):
                 f.write("---\ngithub-repo: soliscode/a-child\n---\n# a-child\n")
         return project
 
-    def start(self, project: str, plugin: str) -> dict:
-        r = run("session-start.py", {"hook_event_name": "SessionStart", "source": "startup"},
-                env={"CLAUDE_PROJECT_DIR": project, "CLAUDE_PLUGIN_ROOT": plugin})
+    def start(self, project: str, plugin: str) -> Any:
+        r = run(
+            "session-start.py",
+            {"hook_event_name": "SessionStart", "source": "startup"},
+            env={"CLAUDE_PROJECT_DIR": project, "CLAUDE_PLUGIN_ROOT": plugin},
+        )
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
-    def assertMatches(self, out: dict):
-        context = out["hookSpecificOutput"]["additionalContext"]
+    def assertMatches(self, out: dict[str, Any]) -> str:
+        context: str = out["hookSpecificOutput"]["additionalContext"]
         self.assertFalse(context.startswith("STOP"), context[:400])
         self.assertNotIn("systemMessage", out)
         self.assertIn("The shared rules of the SolisCode projects", context)
         return context
 
-    def assertMismatch(self, out: dict, *words: str):
+    def assertMismatch(self, out: dict[str, Any], *words: str) -> None:
         context = out["hookSpecificOutput"]["additionalContext"]
         self.assertTrue(context.startswith("STOP"), context[:200])
         self.assertIn("The shared rules of the SolisCode projects", context)
         for w in words:
             self.assertIn(w, out["systemMessage"])
 
-    def test_child_on_the_plugins_release(self):
+    def test_child_on_the_plugins_release(self) -> None:
         context = self.assertMatches(self.start(self.child("0.1.8"), self.plugin("0.1.8")))
         self.assertIn("github-repo soliscode/a-child", context)
         self.assertIn(".claude/soliscode-project.md", context)
 
-    def test_context_stays_whole(self):
+    def test_context_stays_whole(self) -> None:
         """Claude Code keeps only a preview of a hook's context past about 10,000 characters."""
         out = self.start(self.child("0.1.8"), self.plugin("0.1.9"))
         self.assertLess(len(out["hookSpecificOutput"]["additionalContext"]), 9000)
 
-    def test_child_on_another_release(self):
-        self.assertMismatch(self.start(self.child("0.1.8"), self.plugin("0.1.9")),
-                            "soliscode-parent:0.1.8", "loaded in this session is 0.1.9",
-                            "claude plugin install soliscode@soliscode-0.1.8 --scope project")
+    def test_child_on_another_release(self) -> None:
+        self.assertMismatch(
+            self.start(self.child("0.1.8"), self.plugin("0.1.9")),
+            "soliscode-parent:0.1.8",
+            "loaded in this session is 0.1.9",
+            "claude plugin install soliscode@soliscode-0.1.8 --scope project",
+        )
 
-    def test_snapshot_child_with_a_released_plugin(self):
-        self.assertMismatch(self.start(self.child("1.1-SNAPSHOT"), self.plugin("0.1.8")),
-                            "1.1-SNAPSHOT", "soliscode-main", "#main")
+    def test_snapshot_child_with_a_released_plugin(self) -> None:
+        self.assertMismatch(
+            self.start(self.child("1.1-SNAPSHOT"), self.plugin("0.1.8")), "1.1-SNAPSHOT", "soliscode-main", "#main"
+        )
 
-    def test_snapshot_child_with_the_plugin_from_main(self):
+    def test_snapshot_child_with_the_plugin_from_main(self) -> None:
         self.assertMatches(self.start(self.child("1.1-SNAPSHOT"), self.plugin()))
 
-    def test_released_child_with_the_plugin_from_main(self):
+    def test_released_child_with_the_plugin_from_main(self) -> None:
         self.assertMismatch(self.start(self.child("0.1.8"), self.plugin()), "1.1-SNAPSHOT")
 
-    def test_settings_name_another_release(self):
+    def test_settings_name_another_release(self) -> None:
         project = self.child("0.1.8", name="soliscode-0.1.7", ref="v0.1.7")
         self.assertMismatch(self.start(project, self.plugin("0.1.8")), "soliscode-0.1.7")
 
-    def test_settings_pin_another_ref(self):
+    def test_settings_pin_another_ref(self) -> None:
         project = self.child("0.1.8", ref="v0.1.7")
         self.assertMismatch(self.start(project, self.plugin("0.1.8")), "ref v0.1.7")
 
-    def test_settings_enable_another_plugin(self):
+    def test_settings_enable_another_plugin(self) -> None:
         project = self.child("0.1.8", enabled="soliscode@soliscode-0.1.7")
         self.assertMismatch(self.start(project, self.plugin("0.1.8")), "enables soliscode@soliscode-0.1.7")
 
-    def test_agents_name_another_release(self):
-        project = self.child("0.1.8", agents="See ~/.claude/plugins/marketplaces/soliscode-0.1.7/claude-plugin/rules.md\n")
+    def test_agents_name_another_release(self) -> None:
+        project = self.child(
+            "0.1.8", agents="See ~/.claude/plugins/marketplaces/soliscode-0.1.7/claude-plugin/rules.md\n"
+        )
         self.assertMismatch(self.start(project, self.plugin("0.1.8")), "AGENTS.md")
 
-    def test_agents_name_this_release(self):
-        project = self.child("0.1.8", agents="See ~/.claude/plugins/marketplaces/soliscode-0.1.8/claude-plugin/rules.md\n")
+    def test_agents_name_this_release(self) -> None:
+        project = self.child(
+            "0.1.8", agents="See ~/.claude/plugins/marketplaces/soliscode-0.1.8/claude-plugin/rules.md\n"
+        )
         self.assertMatches(self.start(project, self.plugin("0.1.8")))
 
-    def test_no_pom(self):
+    def test_no_pom(self) -> None:
         self.assertMatches(self.start(self.child(None), self.plugin("0.1.8")))
 
-    def test_no_project_file(self):
+    def test_no_project_file(self) -> None:
         out = self.start(self.child("0.1.8", project_file=False), self.plugin("0.1.8"))
         self.assertIn("no .claude/soliscode-project.md", out["hookSpecificOutput"]["additionalContext"])
 
-    def test_soliscode_parent_from_its_working_copy(self):
+    def test_soliscode_parent_from_its_working_copy(self) -> None:
         project = os.path.join(self.root, "parent")
         os.makedirs(project)
         with open(os.path.join(project, "pom.xml"), "w") as f:
@@ -651,15 +760,18 @@ class SessionStart(unittest.TestCase):
         plugin = self.plugin("0.1.8", where=os.path.join(project, "claude-plugin"))
         self.assertMatches(self.start(project, plugin))
 
-    def test_soliscode_parent_with_the_plugin_from_elsewhere(self):
+    def test_soliscode_parent_with_the_plugin_from_elsewhere(self) -> None:
         project = os.path.join(self.root, "parent")
         os.makedirs(project)
         with open(os.path.join(project, "pom.xml"), "w") as f:
             f.write(OWN_POM)
-        self.assertMismatch(self.start(project, self.plugin()), "claude --plugin-dir claude-plugin",
-                            "claude plugin install soliscode@soliscode-main --scope local")
+        self.assertMismatch(
+            self.start(project, self.plugin()),
+            "claude --plugin-dir claude-plugin",
+            "claude plugin install soliscode@soliscode-main --scope local",
+        )
 
-    def own(self, name="parent") -> str:
+    def own(self, name: str = "parent") -> str:
         """A soliscode-parent working copy with its plugin at claude-plugin/."""
         project = os.path.join(self.root, name)
         os.makedirs(os.path.join(project, ".git", "worktrees"), exist_ok=True)
@@ -668,7 +780,7 @@ class SessionStart(unittest.TestCase):
         self.plugin(where=os.path.join(project, "claude-plugin"))
         return project
 
-    def worktree(self, clone: str, relative=False) -> str:
+    def worktree(self, clone: str, relative: bool = False) -> str:
         """A linked worktree of <clone> under its .claude/worktrees/, as git and Claude Code make one."""
         tree = os.path.join(clone, ".claude", "worktrees", "t1")
         os.makedirs(tree)
@@ -680,35 +792,44 @@ class SessionStart(unittest.TestCase):
             f.write("gitdir: " + (os.path.relpath(gitdir, tree) if relative else gitdir) + "\n")
         return tree
 
-    def start_event(self, project: str, plugin: str, **event) -> dict:
-        r = run("session-start.py", {"hook_event_name": "SessionStart", "source": "startup", **event},
-                env={"CLAUDE_PROJECT_DIR": project, "CLAUDE_PLUGIN_ROOT": plugin})
+    def start_event(self, project: str, plugin: str, **event: object) -> Any:
+        r = run(
+            "session-start.py",
+            {"hook_event_name": "SessionStart", "source": "startup", **event},
+            env={"CLAUDE_PROJECT_DIR": project, "CLAUDE_PLUGIN_ROOT": plugin},
+        )
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
-    def test_soliscode_parent_with_a_release_names_it_and_the_disable(self):
+    def test_soliscode_parent_with_a_release_names_it_and_the_disable(self) -> None:
         project = self.own()
-        cache = os.path.join(self.root, "home", ".claude", "plugins", "cache", "soliscode-0.1.8", "soliscode",
-                             "0.1.8")
+        cache = os.path.join(self.root, "home", ".claude", "plugins", "cache", "soliscode-0.1.8", "soliscode", "0.1.8")
         out = self.start(project, self.plugin("0.1.8", where=cache))
-        self.assertMismatch(out, "soliscode 0.1.8", cache, "claude plugin disable soliscode@soliscode-0.1.8 --scope local",
-                            "claude --plugin-dir claude-plugin", "--scope local")
+        self.assertMismatch(
+            out,
+            "soliscode 0.1.8",
+            cache,
+            "claude plugin disable soliscode@soliscode-0.1.8 --scope local",
+            "claude --plugin-dir claude-plugin",
+            "--scope local",
+        )
 
-    def test_soliscode_parent_with_a_git_copy_of_main_gets_no_disable(self):
+    def test_soliscode_parent_with_a_git_copy_of_main_gets_no_disable(self) -> None:
         project = self.own()
-        cache = os.path.join(self.root, "home", ".claude", "plugins", "cache", "soliscode-main", "soliscode",
-                             "5077c967cdbe")
+        cache = os.path.join(
+            self.root, "home", ".claude", "plugins", "cache", "soliscode-main", "soliscode", "5077c967cdbe"
+        )
         out = self.start(project, self.plugin(where=cache))
         self.assertMismatch(out, "soliscode-main now points elsewhere", "claude plugin marketplace add")
         self.assertNotIn("claude plugin disable", out["systemMessage"])
 
-    def test_soliscode_parent_with_another_clones_plugin(self):
+    def test_soliscode_parent_with_another_clones_plugin(self) -> None:
         project, other = self.own(), self.own("other")
         out = self.start(project, os.path.join(other, "claude-plugin"))
         self.assertMismatch(out, "another working copy of soliscode-parent", other)
         self.assertNotIn("claude plugin disable", out["systemMessage"])
 
-    def test_worktree_with_the_project_dir_at_the_clone(self):
+    def test_worktree_with_the_project_dir_at_the_clone(self) -> None:
         # the desktop app's documented shape: CLAUDE_PROJECT_DIR stays the clone, the event's cwd is the worktree
         clone = self.own()
         for relative in (False, True):
@@ -719,27 +840,28 @@ class SessionStart(unittest.TestCase):
                 shutil.rmtree(tree)
                 shutil.rmtree(os.path.join(clone, ".git", "worktrees", "t1"))
 
-    def test_worktree_with_the_project_dir_at_the_worktree(self):
+    def test_worktree_with_the_project_dir_at_the_worktree(self) -> None:
         # claude -w in a terminal: CLAUDE_PROJECT_DIR is the worktree, the plugin the clone's local install
         clone = self.own()
         tree = self.worktree(clone)
         self.assertMismatch(self.start_event(tree, os.path.join(clone, "claude-plugin"), cwd=tree), "git worktree")
 
-    def test_worktree_with_its_own_plugin_dir_matches(self):
+    def test_worktree_with_its_own_plugin_dir_matches(self) -> None:
         clone = self.own()
         tree = self.worktree(clone)
         self.plugin(where=os.path.join(tree, "claude-plugin"))
         self.assertMatches(self.start_event(tree, os.path.join(tree, "claude-plugin"), cwd=tree))
 
-    def test_worktree_is_checked_at_startup_only(self):
+    def test_worktree_is_checked_at_startup_only(self) -> None:
         clone = self.own()
         tree = self.worktree(clone)
         for source in ("resume", "clear", "compact"):
             with self.subTest(source=source):
-                self.assertMatches(self.start_event(clone, os.path.join(clone, "claude-plugin"), source=source,
-                                                    cwd=tree))
+                self.assertMatches(
+                    self.start_event(clone, os.path.join(clone, "claude-plugin"), source=source, cwd=tree)
+                )
 
-    def test_unreadable_git_file_or_odd_cwd_keeps_the_rules(self):
+    def test_unreadable_git_file_or_odd_cwd_keeps_the_rules(self) -> None:
         clone = self.own()
         tree = self.worktree(clone)
         with open(os.path.join(tree, ".git"), "wb") as f:
@@ -748,18 +870,20 @@ class SessionStart(unittest.TestCase):
             with self.subTest(cwd=cwd):
                 self.assertMatches(self.start_event(clone, os.path.join(clone, "claude-plugin"), cwd=cwd))
 
-    def test_soliscode_parent_on_the_clone_matches_with_a_cwd(self):
+    def test_soliscode_parent_on_the_clone_matches_with_a_cwd(self) -> None:
         clone = self.own()
         self.assertMatches(self.start_event(clone, os.path.join(clone, "claude-plugin"), cwd=clone))
 
-    def test_child_with_a_working_copy_plugin_is_a_mismatch(self):
+    def test_child_with_a_working_copy_plugin_is_a_mismatch(self) -> None:
         clone = self.own()
         for parent in ("1.1-SNAPSHOT", "0.1.8"):
             with self.subTest(parent=parent):
                 out = self.start(self.child(parent), os.path.join(clone, "claude-plugin"))
-                self.assertMismatch(out, "working copy of soliscode-parent", clone, "started with --plugin-dir, restart it without")
+                self.assertMismatch(
+                    out, "working copy of soliscode-parent", clone, "started with --plugin-dir, restart it without"
+                )
 
-    def test_child_with_a_release_from_the_cache_or_a_marketplace_clone_matches(self):
+    def test_child_with_a_release_from_the_cache_or_a_marketplace_clone_matches(self) -> None:
         plugins = os.path.join(self.root, "home", ".claude", "plugins")
         marketplace = os.path.join(plugins, "marketplaces", "soliscode-0.1.8")
         cached = os.path.join(plugins, "cache", "soliscode-0.1.8", "soliscode")
@@ -775,22 +899,28 @@ class SessionStart(unittest.TestCase):
         linked = os.path.join(self.root, "linkhome", ".claude")
         os.makedirs(linked)
         os.symlink(os.path.join(self.root, "cc-store"), os.path.join(linked, "plugins"))
-        for root in (os.path.join(cached, "0.1.8"), os.path.join(marketplace, "claude-plugin"),
-                     os.path.join(linked, "plugins", "marketplaces", "soliscode-0.1.8", "claude-plugin")):
+        for root in (
+            os.path.join(cached, "0.1.8"),
+            os.path.join(marketplace, "claude-plugin"),
+            os.path.join(linked, "plugins", "marketplaces", "soliscode-0.1.8", "claude-plugin"),
+        ):
             with self.subTest(root=root):
                 self.assertMatches(self.start(self.child("0.1.8"), self.plugin("0.1.8", where=root)))
 
-    def test_malformed_settings_are_a_mismatch_and_keep_the_rules(self):
+    def test_malformed_settings_are_a_mismatch_and_keep_the_rules(self) -> None:
         project = self.child("0.1.8")
-        for settings in ['{"enabledPlugins": ["soliscode@soliscode-0.1.8"]}',
-                         '{"extraKnownMarketplaces": {"soliscode-0.1.8": {"source": "v0.1.8"}}}',
-                         '["not", "an", "object"]', '{not json']:
+        for settings in [
+            '{"enabledPlugins": ["soliscode@soliscode-0.1.8"]}',
+            '{"extraKnownMarketplaces": {"soliscode-0.1.8": {"source": "v0.1.8"}}}',
+            '["not", "an", "object"]',
+            "{not json",
+        ]:
             with self.subTest(settings=settings):
                 with open(os.path.join(project, ".claude", "settings.json"), "w") as f:
                     f.write(settings)
                 self.assertMismatch(self.start(project, self.plugin("0.1.8")), ".claude/settings.json")
 
-    def test_settings_take_the_plugin_from_elsewhere(self):
+    def test_settings_take_the_plugin_from_elsewhere(self) -> None:
         project = self.child("0.1.8")
         path = os.path.join(project, ".claude", "settings.json")
         with open(path) as f:
@@ -800,7 +930,7 @@ class SessionStart(unittest.TestCase):
             json.dump(settings, f)
         self.assertMismatch(self.start(project, self.plugin("0.1.8")), "example.com/fork.git")
 
-    def test_unreadable_pom_is_not_checked(self):
+    def test_unreadable_pom_is_not_checked(self) -> None:
         project = self.child("0.1.8")
         with open(os.path.join(project, "pom.xml"), "w") as f:
             f.write("<project")
@@ -809,13 +939,17 @@ class SessionStart(unittest.TestCase):
 
 REPOSITORY = os.path.dirname(PLUGIN)
 sys.path.insert(0, os.path.join(REPOSITORY, "scripts", "lib"))
-import check_plugin_validation  # noqa: E402  (scripts/lib/, which test-plugin.sh runs)
+import check_plugin_validation
 
 
-def result(errors=(), warnings=(), contents=()):
-    return {"success": not errors and not warnings,
-            "manifest": {"file": "m", "errors": list(errors), "warnings": list(warnings)},
-            "contents": list(contents)}
+def result(
+    errors: Iterable[object] = (), warnings: Iterable[object] = (), contents: Iterable[object] = ()
+) -> dict[str, Any]:
+    return {
+        "success": not errors and not warnings,
+        "manifest": {"file": "m", "errors": list(errors), "warnings": list(warnings)},
+        "contents": list(contents),
+    }
 
 
 NO_VERSION = {"path": "version", "message": "No version specified. Consider adding a version"}
@@ -825,36 +959,46 @@ MAIN = {"name": "soliscode-main", "plugins": [{"name": "soliscode", "source": ".
 class Validation(unittest.TestCase):
     """What scripts/test-plugin.sh makes of `claude plugin validate --strict --json`."""
 
-    def test_main_passes_with_only_the_missing_version(self):
-        self.assertEqual(check_plugin_validation.problems(MAIN, {"name": "soliscode"},
-                                                          [result(warnings=[NO_VERSION])] * 2), [])
+    def test_main_passes_with_only_the_missing_version(self) -> None:
+        self.assertEqual(
+            check_plugin_validation.problems(MAIN, {"name": "soliscode"}, [result(warnings=[NO_VERSION])] * 2), []
+        )
 
-    def test_a_release_may_not_warn(self):
+    def test_a_release_may_not_warn(self) -> None:
         release = dict(MAIN, name="soliscode-0.1.8")
-        found = check_plugin_validation.problems(release, {"name": "soliscode", "version": "0.1.8"},
-                                                 [result(warnings=[NO_VERSION]), result()])
+        found = check_plugin_validation.problems(
+            release, {"name": "soliscode", "version": "0.1.8"}, [result(warnings=[NO_VERSION]), result()]
+        )
         self.assertEqual(len(found), 1)
 
-    def test_a_broken_hooks_json_fails(self):
+    def test_a_broken_hooks_json_fails(self) -> None:
         """The validator reports a component's errors under "contents", not under "manifest"."""
-        broken = {"file": "claude-plugin/hooks/hooks.json", "type": "hooks", "warnings": [],
-                  "errors": [{"path": "hooks", "message": "hooks.PreToolUse: must be an array of matchers"}]}
-        found = check_plugin_validation.problems(MAIN, {"name": "soliscode"},
-                                                 [result(), result(contents=[broken])])
+        broken = {
+            "file": "claude-plugin/hooks/hooks.json",
+            "type": "hooks",
+            "warnings": [],
+            "errors": [{"path": "hooks", "message": "hooks.PreToolUse: must be an array of matchers"}],
+        }
+        found = check_plugin_validation.problems(MAIN, {"name": "soliscode"}, [result(), result(contents=[broken])])
         self.assertTrue(any("hooks.json" in f for f in found), found)
 
-    def test_a_component_warning_fails(self):
+    def test_a_component_warning_fails(self) -> None:
         agent = {"file": "agents/code-reviewer.md", "errors": [], "warnings": [{"path": "name", "message": "x"}]}
-        self.assertTrue(check_plugin_validation.problems(MAIN, {"name": "soliscode"},
-                                                         [result(), result(contents=[agent])]))
+        self.assertTrue(
+            check_plugin_validation.problems(MAIN, {"name": "soliscode"}, [result(), result(contents=[agent])])
+        )
 
-    def test_the_name_follows_the_version(self):
-        self.assertTrue(check_plugin_validation.problems(MAIN, {"name": "soliscode", "version": "0.1.8"},
-                                                         [result(), result()]))
-        self.assertTrue(check_plugin_validation.problems(dict(MAIN, name="soliscode-0.1.8"), {"name": "soliscode"},
-                                                         [result(), result()]))
+    def test_the_name_follows_the_version(self) -> None:
+        self.assertTrue(
+            check_plugin_validation.problems(MAIN, {"name": "soliscode", "version": "0.1.8"}, [result(), result()])
+        )
+        self.assertTrue(
+            check_plugin_validation.problems(
+                dict(MAIN, name="soliscode-0.1.8"), {"name": "soliscode"}, [result(), result()]
+            )
+        )
 
-    def test_no_result_fails(self):
+    def test_no_result_fails(self) -> None:
         self.assertTrue(check_plugin_validation.problems(MAIN, {"name": "soliscode"}, [None, result()]))
 
 
@@ -862,7 +1006,7 @@ class Components(unittest.TestCase):
     """Each skill and agent opens with front matter that names it and says when it is used:
     the validator does not catch a skill whose front matter cannot be read."""
 
-    def front_matter(self, path: str) -> dict:
+    def front_matter(self, path: str) -> dict[str, str]:
         with open(path, encoding="utf-8") as f:
             lines = f.read().splitlines()
         self.assertEqual(lines[0], "---", path)
@@ -878,7 +1022,7 @@ class Components(unittest.TestCase):
             values[key] = value.strip()
         return values
 
-    def test_skills_and_agents(self):
+    def test_skills_and_agents(self) -> None:
         found = []
         for kind in ("skills", "agents"):
             for root, _, files in os.walk(os.path.join(PLUGIN, kind)):
@@ -889,12 +1033,15 @@ class Components(unittest.TestCase):
         for path in found:
             with self.subTest(path=path):
                 values = self.front_matter(path)
-                expected = os.path.basename(os.path.dirname(path)) if path.endswith("SKILL.md") else \
-                    os.path.basename(path)[:-3]
+                expected = (
+                    os.path.basename(os.path.dirname(path))
+                    if path.endswith("SKILL.md")
+                    else os.path.basename(path)[:-3]
+                )
                 self.assertEqual(values.get("name"), expected)
                 self.assertTrue(values.get("description"))
 
-    def test_hooks_json_names_each_hook(self):
+    def test_hooks_json_names_each_hook(self) -> None:
         with open(os.path.join(HOOKS, "hooks.json"), encoding="utf-8") as f:
             hooks = json.load(f)["hooks"]
         commands = [h["command"] for entries in hooks.values() for e in entries for h in e["hooks"]]

@@ -4,9 +4,11 @@ This chapter helps you understand the checks your library's build runs, and fix 
 
 ## What a gate is
 
-A [gate](../09-glossary.md#gate) is a check that the [parent](../09-glossary.md#parent) adds to your build. A [finding](../09-glossary.md#finding) from a gate fails the build, as a compile error does. The one exception is the dependency check, which you run on request: it only reports.
+A [gate](../09-glossary.md#gate) is a check that the [parent](../09-glossary.md#parent) adds to your build. A [finding](../09-glossary.md#finding) from a gate fails the build, as a compile error does.
 
 Your library gets every gate by inheriting the parent. You add no configuration for them, beyond the few files listed in [Getting started](../02-getting-started.md). **Since 0.1.9:** your main code must be in `com.soliscode` or `org.soliscode`, where the [architecture gate](architecture.md) looks.
+
+**From the next release:** five more checks are not in Maven, and your library [copies them](#the-checks-you-copy).
 
 ## When each one runs
 
@@ -26,16 +28,15 @@ Maven runs the gates at three points of the build. **Since 0.1.9:** a fourth, `p
 | | **From the next release:** [SpotBugs](spotbugs.md) | A module with `src/main/java`; main classes only |
 | | **From the next release:** [API compatibility](api-compatibility.md) | A module with `src/main/java`; main classes only |
 | | **From the next release:** [Mutation](mutation.md), last | A module with `src/main/java` |
-| `verify`, on request | [Dependency check](dependency-check.md) | When you ask for it with `-P dependency-check` |
 | None: its own command, `mvn soliscode-performance:run` | **Since 0.1.11:** [Performance](performance.md), and its release check in your release script | A module with an empty `.performance` file |
 
 So `mvn -B validate` is a quick way to run the enforcer, Checkstyle and the licence gate alone. In a library with several modules, where one module depends on another, `validate` alone can fail to resolve the sibling's jar; use `mvn -B compile` there ([Troubleshooting](../06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module) says why).
 
 **Since 0.1.19:** two lighter builds. `-P soliscode-iterate`, while you code, runs the enforcer's Java and Maven checks, Checkstyle, ErrorProne and NullAway and their [gate guard](../09-glossary.md#gate-guard), and leaves the rest to the merge build; `-P soliscode-merge`, before a merge, runs every gate, and leaves the integration tests tagged `release` to a release. **From the next release:** it runs the mutation gate on the lines your branch changed alone. Neither can install or deploy ([Lighter builds](../04-everyday-work.md#lighter-builds)).
 
-A full build, `mvn -B verify`, runs every gate but the dependency check and (**since 0.1.11**) the performance gate, which has its own command. Here is how each gate looks when it passes, from a library that passes them all (the `passing` [child project](../09-glossary.md#child-project)). This sample was built on `main` just before the 0.1.4 release, and shows what 0.1.4 prints: the `soliscode-…` executions and the `soliscode-guard…` lines (the gate guard) are both new in 0.1.4.
+A full build, `mvn -B verify`, runs every gate but (**since 0.1.11**) the performance gate, which has its own command, and the checks you copy. Here is how each gate looks when it passes, from a library that passes them all (the `passing` [child project](../09-glossary.md#child-project)). This sample was built on `main` just before the 0.1.4 release, and shows what 0.1.4 prints: the `soliscode-…` executions and the `soliscode-guard…` lines (the gate guard) are both new in 0.1.4.
 
-```
+```text
 [INFO] --- enforcer:3.7.0:enforce (soliscode-enforcer) @ passing ---
 [INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
 [INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
@@ -88,7 +89,22 @@ Audit done.
 | [Licences](licences.md) | Every dependency under an open-source licence, named in its POM. **Since 0.1.19:** no strong copyleft at `compile` or `runtime` scope | `License: '<name>' used by <n> dependencies:`, then `There are some forbidden licenses used` |
 | [Architecture](architecture.md) | **Since 0.1.9:** how the main code is put together: no package cycles, no standard streams or `java.util.logging`, no generic exceptions created, no field injection, no Joda-Time, no use of another package's `internal` package, no test code in main | `SolisCodeArchitectureTest.<rule>:<line> Architecture Violation [Priority: MEDIUM] - Rule '…' was violated (<n> times):`, or `… » IllegalState The architecture gate cannot check this module` |
 | [Performance](performance.md) | **Since 0.1.11:** the module's benchmarks, against their allocation bounds, factors, thresholds and the [baseline](../09-glossary.md#baseline) for your machine; run on its own command, and enforced at a release | `soliscode-performance: <module>: failed (<check>): …`, then `soliscode-performance: <module>: FAILED (<checks>)` |
-| [Dependency check](dependency-check.md) | Known vulnerabilities in your dependencies; advisory, on request | A report; a finding never fails the build |
+
+## The checks you copy
+
+**From the next release:** five checks that Maven does not run. One script, `scripts/checks.sh`, runs them all.
+
+| Check | What it checks | A finding prints as |
+|-------|----------------|---------------------|
+| [Known vulnerabilities](vulnerabilities.md) | Every library your build uses, against a public list of known vulnerabilities; High and Critical fail | `checks.sh: vulnerabilities: FAILS: <library> <version>: <id> (score <n>) <link>` |
+| [Secrets](secrets.md) | That no password, key or token gets into git | `RuleID:`, `File:` and `Line:`, then `checks.sh: secrets: gitleaks found a secret, …` |
+| [Scripts](scripts.md) | Your shell scripts and Python files | `checks.sh: shellcheck: FAILED` (or `ruff_check`, `ruff_format`, `mypy`), then the findings |
+| [Documents](documents.md) | Spelling and layout of your Markdown files | `checks.sh: cspell: FAILED` or `checks.sh: markdownlint: FAILED`, then the findings |
+| [Workflows](workflows.md) | Your GitHub Actions workflows | `checks.sh: actionlint: FAILED` or `checks.sh: zizmor: FAILED`, then the findings |
+
+A library cannot inherit a script through its POM, so you copy it, and nothing tells you if you leave it out. [Copying the checks](copying-the-checks.md) has the steps.
+
+The script has no option that skips a check. A check that cannot run fails.
 
 ## Why you cannot turn a gate off
 

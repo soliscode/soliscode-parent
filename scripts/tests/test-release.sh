@@ -38,6 +38,13 @@ echo "<project xmlns=\"http://maven.apache.org/POM/4.0.0\"><version>$v</version>
 [[ "$*" != *artifact:compare* ]] || exit "${COMPARE_EXIT:-0}"
 EOF
 chmod +x "$scratch/stubs/mvn"
+# Added in #52: scripts/checks.sh, which writes its command in mvn's log, and fails the one FAIL_CHECK names.
+cat > "$scratch/stubs/checks.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "checks|$*" >> "$MVN_LOG"
+[[ "$1" != "${FAIL_CHECK:-}" ]] || exit "${FAIL_STATUS:-1}"
+EOF
+chmod +x "$scratch/stubs/checks.sh"
 
 modules=(soliscode-architecture soliscode-performance-api soliscode-performance-maven-plugin)
 baseline() { git -C "$repo" show "$1:$2/pom.xml" | sed -n 's:.*<soliscode.api.baseline>\(.*\)</soliscode.api.baseline>.*:\1:p'; }
@@ -53,7 +60,8 @@ setup() {
     git -C "$repo" config core.hooksPath "$repo/.git/hooks"
     mkdir -p "$repo/scripts/release" "$repo/scripts/lib" "$repo/claude-plugin/.claude-plugin" "$repo/.claude-plugin"
     cp "$root/scripts/release/release.sh" "$repo/scripts/release/"
-    cp "$root/scripts/lib/records.sh" "$repo/scripts/lib/"
+    cp "$root/scripts/lib/records.sh" "$root/scripts/lib/with_lock.py" "$repo/scripts/lib/"
+    cp "$scratch/stubs/checks.sh" "$repo/scripts/checks.sh"
     printf '#!/usr/bin/env bash\n' > "$repo/scripts/test-plugin.sh"; chmod +x "$repo/scripts/test-plugin.sh"
     echo '.flattened-pom.xml' > "$repo/.gitignore"
     echo '<project/>' > "$repo/pom.xml"
@@ -92,9 +100,13 @@ setup good
 out=$(release)
 check "a release succeeds" holds "$out" $'\nexit=0'
 args='-Drevision=1.1.1 -Dproject.build.outputTimestamp=2026-01-02T01:04:05Z'
-check "two builds" same "$(grep -c . "$scratch/mvn.log")" 2
-check "the first build" same "$(sed -n 1p "$scratch/mvn.log")" "$repo|-B $args -P it-no-performance,!soliscode-merge,!soliscode-iterate,!mutation clean install"
-second=$(sed -n 2p "$scratch/mvn.log")
+# Since #52 the script checks around them: the history before anything is built, the dependencies before the tag.
+check "the checks and the builds, in order" same "$(sed -e 's/^checks|//' -e "s:^/.*:build:" "$scratch/mvn.log" | tr '\n' ' ')" \
+    "secrets-history ready build vulnerabilities target/bom.json build secrets-staged "
+grep -v '^checks|' "$scratch/mvn.log" > "$scratch/builds"
+check "two builds" same "$(grep -c . "$scratch/builds")" 2
+check "the first build" same "$(sed -n 1p "$scratch/builds")" "$repo|-B $args -P it-no-performance,!soliscode-merge,!soliscode-iterate,!mutation clean install -Dcyclonedx.skipNotDeployed=false -Dcyclonedx.skipAttach=true -DincludeTestScope=true -DoutputReactorProjects=false org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom"
+second=$(sed -n 2p "$scratch/builds")
 check "the second build" same "${second#*|}" "-B $args -DskipTests -P !soliscode-merge,!soliscode-iterate -pl !soliscode-parent-it -Dcompare.fail=true clean package artifact:compare"
 check "the second build ran elsewhere" test "${second%%|*}" != "$repo"
 check "its worktree is gone" same "$(git -C "$repo" worktree list | grep -c .)" 1
@@ -144,6 +156,34 @@ check "no commit" same "$(git -C "$repo" rev-parse HEAD)" "$head"
 check "no change" same "$(git -C "$repo" status --porcelain)" ""
 check "no worktree of its own left, and the other one still known" same \
     "$(git -C "$repo" worktree list --porcelain | grep '^worktree ')" "worktree $repo"$'\n'"worktree $scratch/away"
+
+# --- Added in #52: a check that fails. Before the build, nothing is built; the scan after it, nothing is tagged. ---
+for row in "secrets-history|0" "ready|0" "vulnerabilities|1" "secrets-staged|2"; do
+    name=${row%|*}
+    setup "check-$name"
+    head=$(git -C "$repo" rev-parse HEAD)
+    out=$(FAIL_CHECK=$name release)
+    check "$name failing fails it" not holds "$out" $'\nexit=0' 2> /dev/null
+    check "$name failing: builds" same "$(grep -vc '^checks|' "$scratch/mvn.log" || true)" "${row#*|}"
+    check "$name failing: no tag" not git -C "$repo" rev-parse -q --verify refs/tags/v1.1.1
+    check "$name failing: no commit" same "$(git -C "$repo" rev-parse HEAD)" "$head"
+    check "$name failing: a clean working copy" same "$(git -C "$repo" status --porcelain)" ""
+done
+
+# A finding (3) also leaves the marker, which makes the next merge's verify a full one, and takes back the record; a
+# release whose scan passes removes the marker.
+setup finding
+record="$repo/.git/soliscode/verified/$(git -C "$repo" rev-parse 'HEAD^{tree}')"
+marker="$repo/.git/soliscode/vulnerability-found"
+cp "$record" "$scratch/record"
+out=$(FAIL_CHECK=vulnerabilities FAIL_STATUS=3 release)
+check "a finding stops it" holds "$out" "nothing is tagged"
+check "a finding: no tag" not git -C "$repo" rev-parse -q --verify refs/tags/v1.1.1
+check "a finding leaves the marker" test -e "$marker"
+check "a finding takes back the record" not test -e "$record"
+cp "$scratch/record" "$record"
+check "a release whose scan passes" holds "$(release)" $'\nexit=0'
+check "removes the marker" not test -e "$marker"
 
 # --- The last commit fails, as when its hook does: the tag is there, not pushed, and the commit's files are staged. ---
 setup hook

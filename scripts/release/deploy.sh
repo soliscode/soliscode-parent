@@ -189,7 +189,7 @@ main() {
     local portal="https://central.sonatype.com/publishing/deployments"
     if [[ -n "$problems" ]]; then
         echo "deploy.sh: the bundle is wrong:" >&2
-        sed 's/^/  /' <<< "$problems" >&2
+        echo "  ${problems//$'\n'/$'\n'  }" >&2
         die "if it was uploaded, Drop the deployment 'com.soliscode $version' at $portal; never publish it"
     fi
     [[ "$status" -eq 0 ]] || die "the build or the upload failed (Maven's exit $status); see its output. If a deployment was made, Drop it at $portal."

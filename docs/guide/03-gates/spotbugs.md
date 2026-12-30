@@ -25,7 +25,7 @@ Each finding is one `[ERROR]` line: how sure SpotBugs is, the message, the class
     }
 ```
 
-```
+```text
 [INFO] --- spotbugs:4.10.5.0:verify (soliscode-spotbugs) @ spotbugs-finding ---
 [INFO] BugInstance size is 2
 [INFO] Error size is 0
@@ -89,7 +89,7 @@ requires static com.github.spotbugs.annotations;
 
 Anything else fails at `validate`, from `suppression-finding`:
 
-```
+```text
 [ERROR] …/src/main/java/com/soliscode/it/Forms.java:29:5: @SuppressFBWarnings must name each bug pattern in full, as string literals, with a justification and no matchType: @SuppressFBWarnings(value = "DM_EXIT", justification = "why"). [SuppressedBugPattern]
 ```
 

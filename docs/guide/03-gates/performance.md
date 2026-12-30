@@ -91,7 +91,7 @@ The command builds the module up to `test-compile`, so the gate guard, the enfor
 
 A run from the `performance-run` child project. It measured on a real machine, with only its wait for a quiet machine simulated, which the warning left out here says:
 
-```
+```text
 [INFO] --- soliscode-performance:0.1-SNAPSHOT:run (default-cli) @ performance-run ---
 …
 [INFO] soliscode-performance: performance-run: measured 2 cases; the runner's output is in …/performance-run/target/soliscode-performance/raw
@@ -131,7 +131,7 @@ The module's last line is its outcome:
 
 A regression, from the `performance-regression-finding` child project:
 
-```
+```text
 [INFO] soliscode-performance: performance-regression-finding: re-measuring com.soliscode.it.Bench.get, which regressed
 [WARNING] soliscode-performance: performance-regression-finding: failed (regression): com.soliscode.it.Bench.get[mode=avgt,threads=1] score = 131.0 ns, limit 110.0 ns from its baseline src/performance/baselines/arm64-fixture-cpu-8c-16g-fixture-os-1-jdk25-g1-34e5bcf5.json; re-run it alone: mvn soliscode-performance:run -pl . -am -Dsoliscode.performance.include='^com\.soliscode\.it\.Bench\.get$'
 …
@@ -142,7 +142,7 @@ A regression, from the `performance-regression-finding` child project:
 
 A busy machine, from the `performance-noisy` child project, which waited the full 30 minutes:
 
-```
+```text
 [WARNING] soliscode-performance: performance-noisy: the machine stayed noisy for 30 minutes (load 6.000 of 8 cores, a quarter 2.000), so it is measured anyway, and the run is not checked
 …
 [INFO] soliscode-performance: performance-noisy: NOT CHECKED (noisy machine)
@@ -164,7 +164,7 @@ A baseline is a file under `src/performance/baselines/`, one per host key, that 
 
 Use `update` in place of `record` when the file exists, and `accept` after a run that failed only because it regressed against the baseline (when the slower code is what you want). Then commit, and run again, as in steps 4 and 5. `remove`, with `-Dsoliscode.performance.hostKey=<key>`, deletes one. Each prints every value it changes. An `accept`, from the `performance-baseline-accept` child project:
 
-```
+```text
 [INFO] --- soliscode-performance:0.1-SNAPSHOT:baseline (default-cli) @ performance-baseline-accept ---
 [INFO] soliscode-performance: performance-baseline-accept: com.soliscode.it.Bench.get[mode=avgt,threads=1] score: 100.0 -> 131.0 ns
 [INFO] soliscode-performance: performance-baseline-accept: accept: wrote src/performance/baselines/arm64-fixture-cpu-8c-16g-fixture-os-1-jdk25-g1-34e5bcf5.json from run 20261119T200242Z-931d; review it, and commit it
@@ -188,7 +188,7 @@ Run it from the library's root, with every module (no `-pl`), on a clean tree: a
 
 From the parent's `performance-release-check` child project:
 
-```
+```text
 [INFO] soliscode-performance: release-check: alpha: record alpha-1 (2026-01-01T00:00:00Z, commit 651afa4074d2)
 [INFO] soliscode-performance: release-check: beta: record beta-1 (2026-01-01T00:00:00Z, commit 651afa4074d2)
 [INFO] soliscode-performance: release-check: PASSED (2 modules)
@@ -196,7 +196,7 @@ From the parent's `performance-release-check` child project:
 
 A module that fails is named with the reason and the command that makes a new record:
 
-```
+```text
 [WARNING] soliscode-performance: release-check: changed: step 5: since the record's commit 1e3d60b34064, changed/src/main/resources/note.txt changed, so it is not the release's code; make a record with: mvn soliscode-performance:run -pl changed -am
 …
 [WARNING] soliscode-performance: release-check: baseline-edited: step 5: since the record's commit 91ae5a626fd6, baseline-edited/src/performance/baselines/host.json changed, and the baseline goal did not write it from the run baseline-edited-1: run the module again, and update its baseline from that run; make a record with: mvn soliscode-performance:run -pl baseline-edited -am

@@ -29,6 +29,7 @@ Replaces `documentation.md`, section 3's GitLab Pages design (#34, #35, #36, #38
 ### 2.1 Facts it rests on
 
 From GitHub's documentation, read for #45:
+
 - A Pages site whose source is "GitHub Actions" is deployed only by a workflow job, with `actions/upload-pages-artifact` and `actions/deploy-pages`, with the permissions `pages: write` and `id-token: write`. A deployment replaces the site.
 - On GitHub Free, Pages is available to public repositories only, and the site is public. Every SolisCode repository is public.
 - GitHub-hosted runners are free for public repositories. So no runner of our own is needed, and the runner's whole setup (`--register-runner`, Docker, `gitlab-runner`, its checks) goes.
@@ -46,6 +47,7 @@ On the GitHub release of its tag, as the asset `javadoc-<version>.zip`. `publish
 Section 2 is #45's design. Since #47 the workflow's input is `keep` (K) in place of `versions`: its run reads the stored versions itself, and the script no longer refuses while another run is going, whatever sections 2.1, 2.3, 2.4 and 2.7 say ([documentation.md](documentation.md), sections 3.2 and 3.3, which describe what is built).
 
 `scripts/publish-javadoc.sh [--check | --store-only] <version>`; `--register-runner` is removed. Its steps keep their numbers where they keep their meaning:
+
 1. The same refusals (the version `0.1.N` or `N.N.N`, its tag, no `-D` in the environment, no other Maven build).
 2. Finds the repository from `origin` (SSH or HTTPS on `github.com`), and reads it with `gh api repos/<repo>`: `visibility`, `default_branch`, `has_pages`; and `gh api repos/<repo>/pages`: `build_type` and `html_url`. `exposure_refusal <visibility> <pages build type>` refuses a repository that is not public (GitHub Free serves Pages only for public ones, and a private site would need plans this project does not have; a library's Javadoc is never readable more widely than its code), Pages not set up, or set up from a branch (`build_type` `legacy`) rather than from Actions, and any value it does not know. `branch_refusal` as before, on `default_branch`. There is no audience: the site is public, so every check of step 8 runs. `--check` stops here, printing the repository, the values, the branch and the verdict.
 3. Checks the release for the asset before building.
@@ -60,6 +62,7 @@ It writes to GitHub only through `gh`: the release and its asset, and the workfl
 ### 2.4 `.github/workflows/pages.yml`
 
 At the root of this repository and of each child that publishes (installed by `soliscode:docs`):
+
 - `on: workflow_dispatch` with two inputs, `versions` and `token` (section 2.3, step 7), strings, and `run-name: pages ${{ inputs.token }}`. No push, pull request or schedule starts it.
 - `permissions: contents: read, pages: write, id-token: write`, and `concurrency: { group: pages, cancel-in-progress: false }`, so that two deployments never run at once, as GitLab's `resource_group` did.
 - One job, `pages`, `runs-on: ubuntu-24.04`, `environment: github-pages`. Its steps: check out the default branch; check `versions` against `^[0-9]+(\.[0-9]+)*( [0-9]+(\.[0-9]+)*)*$` and refuse an empty list. The inputs reach every `run:` step through `env:` (`VERSIONS: ${{ inputs.versions }}`), never as `${{ inputs.versions }}` inside the script, so that an input cannot inject shell before the check runs (GitHub's own guidance for untrusted input); download each version's asset into a scratch directory (`gh release download v<version> --pattern javadoc-<version>.zip`, `GH_TOKEN` the job's token); run `sh scripts/pages-site.sh <zip directory> <versions>`; `actions/upload-pages-artifact` with `path: public`; `actions/deploy-pages`.

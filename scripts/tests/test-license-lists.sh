@@ -30,9 +30,11 @@ entries() {
   grep -v -e '^#' -e '^[[:space:]]*$' "$1"
 }
 
+allowed=$(entries "$dir/allowed-licenses.txt")
+shipped=$(entries "$dir/shipped-licenses.txt")
 for id in "${refused[@]}"; do
-  entries "$dir/allowed-licenses.txt" | grep -qxF -- "$id" || fail "$id is not on allowed-licenses.txt"
-  entries "$dir/shipped-licenses.txt" | grep -qxF -- "$id" && fail "$id is on shipped-licenses.txt"
+  grep -qxF -- "$id" <<< "$allowed" || fail "$id is not on allowed-licenses.txt"
+  grep -qxF -- "$id" <<< "$shipped" && fail "$id is on shipped-licenses.txt"
 done
 
 expected=$(entries "$dir/allowed-licenses.txt" | grep -vxF -f <(printf '%s\n' "${refused[@]}"))

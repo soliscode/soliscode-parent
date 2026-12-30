@@ -19,6 +19,7 @@ The profile `spotbugs`, active in a module with `src/main/java`, declared after 
 | `nested` | `false` | it opens jars inside the classes directory, whose third-party code no annotation can suppress; subpackages are analysed without it |
 
 The filter leaves out, for every child:
+
 - `EI_EXPOSE_REP`, `EI_EXPOSE_REP2` and `CT_CONSTRUCTOR_THROW`, which object to ordinary library design (the user's decision);
 - classes in a package with a part named `generated`, `artiogen` or `jmh_generated`, as the coverage gate does.
 
@@ -29,6 +30,7 @@ The filter leaves out, for every child:
 `@SuppressFBWarnings(value = "<PATTERN>", justification = "<why>")` on the smallest element that holds the finding (the user's decision). SpotBugs reports one that nothing needs (`US`, tried). What it accepts is wider than that, all tried in the design review: with no `value`, an empty one or a regular expression it silences everything; `value` matches as a prefix, so `D` silences every `DM_` pattern; a category name silences the category; and any annotation whose name ends with `SuppressWarnings` or `SuppressFBWarnings` works, but Java's own.
 
 So Checkstyle refuses (a new rule, the user's decision, main and test code alike):
+
 - a `@SuppressFBWarnings`, qualified or not, without a `value` and a `justification` that is not blank, an ordinary string (a text block is refused, for a simple rule); escapes do not count, so `"\t"` is blank, and a reason written in escapes alone is refused; strings joined with `+` are allowed, any other expression is refused, since its value could be blank, and so is a comment between them, for a simple rule;
 - a `value` that is not one or more string literals, each shaped as a full pattern name: upper-case words joined by underscores, or one of the three real patterns of another shape, `REDOS`, `ESync_EMPTY_SYNC` and `RpC_REPEATED_CONDITIONAL_TEST`; and not the categories of that shape, `BAD_PRACTICE`, `MT_CORRECTNESS` and `MALICIOUS_CODE`, nor the one abbreviation of that shape, `USELESS_STRING`, since SpotBugs matches a pattern's abbreviation too;
 - `matchType`, with any value: `SuppressMatchType.EXACT` makes every consumer's compile warn (`unknown enum constant`) without any `-Xlint`, and `failOnWarning` makes that an error;

@@ -56,7 +56,7 @@ None. The job reads the releases with its own `GITHUB_TOKEN`, and `publish-javad
 
 ## Dependency updates
 
-No bot opens update requests. Versions of plugins and managed libraries come from the SolisCode parent, and change when `<parent>` moves to a new release ([Moving to a new release](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/05-new-release.md)). The vulnerability check runs on request: `mvn -B -P dependency-check -DskipTests verify`, with an NVD API key in `NVD_API_KEY` ([the parent's dependency check](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/03-gates/dependency-check.md)).
+No bot opens update requests. Versions of plugins and managed libraries come from the SolisCode parent, and change when `<parent>` moves to a new release ([Moving to a new release](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/05-new-release.md)). The verify looks up every dependency in OSV, a public database of known vulnerabilities, and fails on a High or Critical finding ([the parent's page on it](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/03-gates/vulnerabilities.md)). <!-- GUIDANCE: keep this once the verify script runs scripts/checks.sh vulnerabilities; until then, say that no check runs. -->
 
 ## See also
 

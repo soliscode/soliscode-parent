@@ -21,8 +21,9 @@ assert log.contains('mutastic: PASS') && log.contains('score 100.0% (threshold 1
 assert log.contains('(soliscode-dependency-analysis) @ passing ---') && log.contains('No dependency problems found') : 'the dependency gate did not run, or not pass'
 assert log.contains('(soliscode-spotbugs) @ passing ---') && log.contains('BugInstance size is 0') : 'the bug pattern gate did not run, or not pass'
 assert new File(basedir, 'target/spotbugsXml.xml').text.contains('com.h3xstream.findsecbugs') : 'SpotBugs ran without FindSecBugs'
-// Added in #51: the API compatibility gate, with no release to compare with
-assert log =~ /\(soliscode-api-compatibility\) @ passing ---\s+\[INFO\] japicmp skipped/ : 'the API compatibility gate was not reached, or not skipped for none'
+// Added in #51: the API compatibility gate, with no release to compare with. Since #52 Maven's download lines may come
+// between, as they do when this project is the first to use the plugin, on an empty test repository.
+assert log =~ /\(soliscode-api-compatibility\) @ passing ---\s+(?:\[INFO\] Download(?:ing|ed) [^\n]*\s+)*+\[INFO\] japicmp skipped/ : 'the API compatibility gate was not reached, or not skipped for none'
 assert new File(basedir, 'target/site/en/checkstyle.html').exists() : 'the site has no Checkstyle report'
 assert log.contains('BUILD SUCCESS')
 

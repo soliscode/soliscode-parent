@@ -15,6 +15,7 @@ Run from the project's root, whose .claude/soliscode-project.md names the GitHub
 The script is the soliscode plugin's, at ${CLAUDE_PLUGIN_ROOT}/skills/github-task/scripts/issue_body.py.
 Only "- [ ]" becomes "- [x]", inside code blocks too; every other byte stays. Uses gh's stored login.
 """
+
 import json
 import os
 import re
@@ -48,7 +49,7 @@ def github_repo() -> str:
 
 
 def gh(*args: str) -> str:
-    r = subprocess.run(["gh", "api", *args], capture_output=True, text=True, encoding="utf-8")
+    r = subprocess.run(["gh", "api", *args], check=False, capture_output=True, text=True, encoding="utf-8")
     if r.returncode:
         sys.exit(r.stderr or r.stdout)
     return r.stdout

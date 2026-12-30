@@ -11,6 +11,8 @@
 # Since #51 the release is built twice, the second time in a worktree, and nothing is tagged unless both give the same
 # files; and the second commit moves soliscode.api.baseline, the release the API compatibility gate compares with, to
 # the new version (docs/design/reference/api-compatibility-and-releases.md, section 3).
+# Since #52 every commit here is scanned for secrets before the build, and what the build resolved for known
+# vulnerabilities after it, before anything is tagged (docs/design/reference/script-checks.md).
 #
 # Usage: scripts/release/release.sh --changes <file> [--trailer <line>]
 #   <file> holds the release's changes as Markdown bullets, without a heading.
@@ -107,17 +109,28 @@ fi
 commit=$(git rev-parse HEAD)
 short=$(git rev-parse --short HEAD)
 
+# Added in #52: no secret in any commit, and the vulnerability scan below able to run.
+scripts/checks.sh secrets-history || die "the secrets scan of the history failed (see above); nothing is built"
+scripts/checks.sh ready || die "the vulnerability scan could not run (see above); nothing is built"
+
 # 4. Build and install the release. The child projects run again, against this version: the record
 # shows them green for this tree, and this run shows the artifacts being installed are the ones tested.
 # Since #51 with a fixed timestamp, the commit's, so that the same files can be built again.
 timestamp=$(build_timestamp "$commit")
 echo "release.sh: building and installing $version from $short, at $timestamp"
-mvn -B -Drevision="$version" -Dproject.build.outputTimestamp="$timestamp" ${profile[@]+"${profile[@]}"} clean install
+mvn -B -Drevision="$version" -Dproject.build.outputTimestamp="$timestamp" ${profile[@]+"${profile[@]}"} clean install "${SBOM_GOAL[@]}"
 # The installed POM holds the gate guard's versions as literals (architecture.md, section 5): a marker left before
 # a property name means the literal step did not run, and the guard would follow a child's property.
 if grep -qE '\\Q\\E\\Q\$\{[A-Za-z]' .flattened-pom.xml; then
     die "the installed POM, .flattened-pom.xml, still holds a gate guard marker (\\Q\\E\\Q\${...}); the literal step did not run"
 fi
+
+# Added in #52: known vulnerabilities in what was just built, since one may have been published after the verify on record.
+# A finding makes every merge's verify a full one until a build's scan passes (records.sh, note_scan).
+status=0
+scripts/checks.sh vulnerabilities target/bom.json || status=$?
+locked note_scan "$status" "$(git rev-parse "$commit^{tree}")" || die "the vulnerability scan's result (status $status) could not be noted; nothing is tagged"
+[[ $status -eq 0 ]] || die "the vulnerability scan failed (see above); $version is installed locally, and nothing is tagged"
 
 # Added in #51: the second build, of the same commit in another directory, compared with the files just installed. It
 # makes the files alone: the build above is the one tested, so this one runs no test and stops at package (the user's
@@ -197,6 +210,13 @@ EOF
 
 # 6. Commit and tag, locally.
 git add RELEASES.md "$plugin_json" "$marketplace_json"
+# Added in #52: the changes come from a file no scan has read, and the pre-push hook reads no push of a tag.
+if ! scripts/checks.sh secrets-staged; then
+    git reset -q
+    restore
+    trap - ERR INT TERM
+    die "the release's changes did not pass the secrets scan (see above); $version is installed locally, and nothing is committed or tagged"
+fi
 if [[ -n "$trailers" ]]; then
     git commit -q -m "Release $version" -m "$trailers"
 else

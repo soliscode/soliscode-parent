@@ -1,0 +1,22 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
+# gitleaks' settings for scripts/checks.sh (docs/design/reference/script-checks.md, section 3): its default rules, and
+# what they take for a secret that is none. An entry needs the maintainer's approval.
+
+[extend]
+useDefault = true
+
+# The performance gate's host key, which names a machine (arm64-apple-m5-pro-18c-...-34e5bcf5). All three must hold: the
+# rule, the path, and a field of that name with a value of a host key's form.
+[[allowlists]]
+description = "A performance baseline's host key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "match"
+paths = [
+  '''(^|/)src/performance/baselines/[^/]+\.json$''',
+  '''(^|/)src/it/performance-passing/verify\.groovy$''',
+]
+regexes = [
+  '''^"?(hostKey"\s*:\s*"|run\.host\.key\s*==\s*')[a-z0-9]+(-[a-z0-9]+)+-[0-9a-f]{8}["']?,?$''',
+]

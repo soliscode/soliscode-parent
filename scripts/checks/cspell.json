@@ -1,0 +1,15 @@
+{
+  "version": "0.2",
+  "language": "en,en-GB",
+  "dictionaries": ["softwareTerms", "java", "python", "bash", "shellscript", "npm", "companies", "misc", "filetypes", "git", "soliscode", "project"],
+  "dictionaryDefinitions": [
+    { "name": "soliscode", "path": "./words-soliscode.txt" },
+    { "name": "project", "path": "../../cspell-words.txt" }
+  ],
+  "patterns": [
+    { "name": "fenced", "pattern": "/^\\s*(`{3,})[^\\n]*\\n[\\s\\S]*?^\\s*\\1`*\\s*$/gm" },
+    { "name": "code-span", "pattern": "/(`+)[^`][\\s\\S]*?\\1/g" },
+    { "name": "link-target", "pattern": "/\\]\\([^)\\s]*\\)/g" }
+  ],
+  "ignoreRegExpList": ["fenced", "code-span", "link-target", "Urls", "Email"]
+}

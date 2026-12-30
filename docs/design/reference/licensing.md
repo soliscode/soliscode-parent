@@ -1,6 +1,7 @@
 # Licensing, copyright and contributions
 
 This document covers:
+
 - who holds the copyright in this repository, and how that is stated;
 - the copyright header every Java file carries, and the Checkstyle rule that checks it;
 - what the shipped jars carry;
@@ -9,6 +10,7 @@ This document covers:
 Each part is marked **Built** or **Designed**, with the issue that builds it. All of it is Built (#32).
 
 Built (#32). The user's decisions of 2026-11-21 on #32 are recorded on the issue:
+
 - an individual CLA only, no corporate one yet;
 - a copyright header on every source file, checked by a Checkstyle rule that accepts any copyright holder and any SPDX licence id;
 - the first year alone in the copyright lines;
@@ -39,7 +41,7 @@ The holder is stated in these places, and they agree:
 
 Built (#32). `NOTICE` is in Apache's form: the product, its copyright, and its attribution.
 
-```
+```text
 SolisCode Parent
 Copyright 2025 Evan Bergstrom
 
@@ -49,6 +51,7 @@ This product includes software developed by Evan Bergstrom (SolisCode, https://s
 **Third-party material.** The repository bundles one third-party file: `soliscode-build-tools/src/main/resources/soliscode/javadoc/stylesheet.css`, the JDK's Javadoc stylesheet. It is copyright Oracle and licensed under the Universal Permissive License 1.0 (UPL), as its own header says, and it ships in the build-tools jar. Under the ASF's practice, a permissively licensed bundled work is named in `LICENSE`, not `NOTICE`, unless its licence asks for a notice. The UPL asks only that its text, or a pointer to it, go with the copies.
 
 So `LICENSE.txt` keeps the Apache 2.0 text unchanged and gains a short section after it. The section is worded to be true in every copy of the file, the jars that do not bundle the stylesheet included:
+
 - it says that the `soliscode-build-tools` jar bundles `soliscode/javadoc/stylesheet.css`, copyright Oracle, under the UPL;
 - it says that the UPL's text is in `licenses/UPL-1.0.txt` in this repository, and in `META-INF/licenses/UPL-1.0.txt` in that jar.
 
@@ -72,6 +75,7 @@ Built (#32). Every `.java` file starts with this comment. It comes before the fi
 `SPDX-License-Identifier` is the [SPDX](https://spdx.dev/learn/handling-license-info/) way to name a licence in one line, which licence-scanning tools read. The full licence text is kept in `LICENSE.txt` alone, so each file does not need Apache's fifteen-line boilerplate.
 
 **Scripts** carry the same two lines as `#` comments, after the shebang line if there is one. These are the tracked `.sh` and `.py` files and the extensionless git hooks under `scripts/git-hooks/`.
+
 - Seven scripts carry the long Apache header today. They now get the short one:
   - `scripts/verify.sh`, `scripts/test-plugin.sh`, `scripts/install-git-hooks.sh`, `scripts/lib/records.sh` and `scripts/release/release.sh`;
   - the two git hooks.
@@ -83,6 +87,7 @@ Built (#32). Every `.java` file starts with this comment. It comes before the fi
 ### The Checkstyle rule
 
 Built (#32). A new rule in `soliscode/checkstyle.xml`, with the `id` `CopyrightHeader`:
+
 - it is Checkstyle's `RegexpHeader`, at the `Checker` level;
 - it runs on main and test sources alike;
 - its severity is error, like every other rule.
@@ -103,22 +108,24 @@ The rule does not check that the holder is right, or that the id names a real li
 
 **The message.** It names the header, in place of Checkstyle's default (`Line does not match expected header line of '<pattern>'.`). It is written for `MessageFormat`, as the file's other messages are: `''` for each quote, and `{0}` for the header pattern that the line does not match.
 
-```
+```text
 The file must start with the copyright header: ''/*'', '' * Copyright <year> <holder>'', '' * SPDX-License-Identifier: <id>'', '' */'' (this line does not match ''{0}'').
 ```
 
 **When it fires.**
+
 - The finding is at the first line that does not match, and names the pattern it was compared with.
 - A file of fewer than four lines gets Checkstyle's `header.missing` message instead. That is five header lines less the one in `multiLines`. It is given the same text, without the pattern.
 - The line Checkstyle prints, from `copyright-header-finding`:
 
-  ```
+  ```text
   [ERROR] …/src/main/java/com/soliscode/it/NoSpdx.java:3: The file must start with the copyright header: '/*', ' * Copyright <year> <holder>', ' * SPDX-License-Identifier: <id>', ' */' (this line does not match '^ \* SPDX-License-Identifier: \S+$'). [CopyrightHeader]
   ```
 
 As with the other rules, there is no suppression for one file, and a `<SuppressionSingleFilter>` for one file stays on the flags never to use.
 
 **What it changes for a child.** Every `.java` file of a child needs the header when the child moves to the release that has the rule.
+
 - A count of the files tracked under `src/` on 2026-11-21 found none with a header:
   - soliscode-test, 776 files;
   - soliscode-common, 252;
@@ -128,6 +135,7 @@ As with the other rules, there is no suppression for one file, and a `<Suppressi
 - The entry under `## Unreleased` and the guide's Checkstyle page say so ("Where it is said", below).
 
 **Child projects.** `copyright-header-finding` shows the rule fail, with Checkstyle's switches set as in `checkstyle-finding`.
+
 - These files fail:
   - in main code, a file with no header;
   - a file whose header is a Javadoc comment (`/**`);
@@ -145,6 +153,7 @@ As with the other rules, there is no suppression for one file, and a `<Suppressi
 ## The shipped jars
 
 Built (#32). This repository ships four jars:
+
 - `soliscode-build-tools`;
 - `soliscode-architecture`;
 - `soliscode-performance-api`;
@@ -153,11 +162,13 @@ Built (#32). This repository ships four jars:
 Each carries `META-INF/LICENSE.txt` and `META-INF/NOTICE`, as Apache 2.0 asks of a redistributed work (section 4). The build-tools jar also carries `META-INF/licenses/UPL-1.0.txt`, for the stylesheet it bundles.
 
 **How they are copied.** Each module's POM copies the root's `LICENSE.txt` and `NOTICE` (and, in build-tools, `licenses/UPL-1.0.txt`) into `${project.build.outputDirectory}/META-INF/`.
+
 - It does so with a `maven-resources-plugin` execution of its own, `soliscode-legal`, at `process-resources`. `<resources>` would replace the module's default resource directory. The plugin copies a file under its own name, so the licence is `META-INF/LICENSE.txt`, as the root's file is named.
 - The execution is in the modules' POMs, not in the parent's `<build>`, which a child inherits: a child's files are its own to ship.
 - `soliscode-performance-fixtures` is left out, since it is never installed outside `target/it-repo`. The parent is a POM, with no jar.
 
 **The check.** A child project, `shipped-jars-legal`, checks that every shipped jar has them.
+
 - Its `verify.groovy` opens each of the four jars in the invoker's test repository (`target/it-repo`), at this build's version, as the invoker installed them.
 - It checks that `META-INF/LICENSE.txt` and `META-INF/NOTICE` are there, and are byte for byte the root's `LICENSE.txt` and `NOTICE`. It checks the UPL file in build-tools the same way.
 - So a missing execution, a wrong output directory, or a later `<resources>` change fails the full verify.
@@ -165,10 +176,12 @@ Each carries `META-INF/LICENSE.txt` and `META-INF/NOTICE`, as Apache 2.0 asks of
 ## The CLA
 
 Built (#32). `CLA.md` is the **SolisCode Individual Contributor License Agreement**, at **version 1.0**. It is adapted from the Apache Software Foundation's Individual Contributor License Agreement (ICLA). Under it, a contributor keeps the copyright in their contribution, and grants two licences.
+
 - **A copyright licence**: perpetual, worldwide, non-exclusive, no-charge, royalty-free and irrevocable. It covers reproducing their contribution, preparing derivative works of it, displaying and performing it publicly, sublicensing it and distributing it, under any terms, open source or not. This is what lets the project be relicensed, or offered under a commercial licence, later.
 - **A patent licence** of the same kind, for the claims their contribution infringes. As in the ICLA, it ends for anyone who sues over the contribution.
 
 The contributor states:
+
 - that the contribution is their original work, and theirs to grant;
 - that their employer has waived its rights or given permission, where it has rights in their work;
 - that they will submit any third-party material separately, marked as such, with its licence.
@@ -186,6 +199,7 @@ A changed text is a new version (`1.1`, `2.0`). A contributor signs the new vers
 Built (#32), by the user's decision of 2026-11-21. GitLab has no CLA service like GitHub's CLA Assistant, and this repository has no CI that could check one (its one pipeline, since #34, only publishes the Javadoc). So a signature is a committed row, checked when the branch is merged. Since #45 the repository is on GitHub, and a signature stays a committed row, checked the same way ([github.md](github.md), section 1).
 
 **`CLA-SIGNATURES.md`**, at the root, holds two tables:
+
 - **Copyright holder**: the copyright holder's commit emails. The holder signs nothing.
 - **Signatures**: one row per contributor, with:
   - their name;
@@ -196,12 +210,14 @@ Built (#32), by the user's decision of 2026-11-21. GitLab has no CLA service lik
   - the pull request they signed in.
 
 **How a contributor signs.**
+
 - They add their row in their first pull request, in a commit of its own whose message says `I have read and agree to the SolisCode Individual CLA, version 1.0.`
 - That commit, made from their GitHub account, is the signature.
 - `CONTRIBUTING.md` says how. The pull request template, `.github/pull_request_template.md` (`.gitlab/merge_request_templates/Default.md` until #45), has a checkbox for it and links to the CLA.
 - A contributor who cannot commit a signature (an employer's rule, say) signs `CLA.md` and sends it by email. The maintainer adds their row, marked `by email`, in a commit on the branch.
 
 **How the evidence survives the squash.** `soliscode:commit-and-merge` squashes a branch into one commit, made by the maintainer, so the signing commit itself does not reach `main`. Three things keep the record:
+
 - The row names the pull request (`#N`), where the discussion stays. The signing commit itself is not relied on after the merge: it is on the contributor's fork and the pull request's ref, neither of which this repository's history keeps. (On GitLab, before #45, a closed merge request's head ref was removed after 14 days.)
 - The squash commit carries a `Co-Authored-By: <name> <email>` trailer for each contributor whose commits it holds. This credits them in `main`'s history, so that it does not read as the maintainer's work alone.
 - The squash commit also carries the evidence itself, on `main`, for each contributor:
@@ -211,6 +227,7 @@ Built (#32), by the user's decision of 2026-11-21. GitLab has no CLA service lik
   So the record survives the pull request's refs and the task branch alike. The maintainer's local task branch, which `soliscode:commit-and-merge` never deletes, keeps the commit too. The check prints these lines, and the trailers above ("The check", below).
 
 **An outside pull request.** A contributor's pull request enters `soliscode:commit-and-merge` as follows:
+
 - The maintainer fetches it as a local task branch: `git fetch origin pull/<M>/head:T-####-<slug>`.
 - They work it as any task (review, gates), and merge it with the skill.
 - The squash commit is not the pull request's own commit, so GitHub does not mark the pull request merged. The skill closes it with a comment naming the squash commit: `gh pr close <M> --comment <text>`.
@@ -223,6 +240,7 @@ Electronic signing (the E-SIGN Act in the United States, eIDAS in the EU) is one
 ### The check
 
 Built (#32). The check is `check_cla.py`, in the plugin, under `claude-plugin/skills/commit-and-merge/scripts/`. It is there in place of the `scripts/check-cla.sh` first decided, by the user's decision on the design review:
+
 - the check is the same in every SolisCode project that adopts the CLA;
 - the merge that runs it is the plugin's `soliscode:commit-and-merge`;
 - a plugin script is tested by `scripts/test-plugin.sh`, which `verify.sh` runs.
@@ -253,12 +271,13 @@ A commit's email is not proof of who made it: anyone can set one. So the check d
    The skill puts the list to the user. On their word, it runs the check again with `--confirmed`, which accepts the list. Exit 0 is a pass, 1 a failure, and 2 a list to confirm. Only the skill's text makes the user's word come before `--confirmed`: no hook enforces it.
 6. **What it prints for the commit.** On a pass, it prints the lines the skill adds to the squash commit's message:
    - a `Co-Authored-By:` trailer for each email from step 3 that is not the holder's;
-   - for every row added or renewed on the branch, a `CLA:` line, `CLA: <name> <email> signed version <N> in !<M>, commit <hash>, <author> <author's email>, <date>`. Below it comes the adding commit's message, each line prefixed with `> `. A `by email` row gets `by email, confirmed by the maintainer` in place of the quote;
+   - for every row added or renewed on the branch, a `CLA:` line, `CLA: <name> <email> signed version <N> in !<M>, commit <hash>, <author> <author's email>, <date>`. Below it comes the adding commit's message, each line prefixed with `> `. A `by email` row gets `by email, confirmed by the maintainer` in place of the quote; <!-- markdownlint-disable-line MD038 -->
    - for a returning contributor, whose row is in `<base>`, a line `CLA: <email> signed version <N> earlier (CLA-SIGNATURES.md)`.
 
    The `CLA:` lines and quotes go in the message's body, and the trailers in its last paragraph. Git reads trailers from the last paragraph alone, so a quoted message's own trailers are never read as the squash commit's.
 
 **Where the skill runs it.** `soliscode:commit-and-merge` runs it in step 3:
+
 - after `git checkout main && git pull --ff-only`, and before `git merge --squash`;
 - so that `main` is current, and step 2's commit (a `by email` row, say) is on the branch;
 - as `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/commit-and-merge/scripts/check_cla.py" main <branch>`, with `--merge-request <M>` for a branch fetched from a pull request.
@@ -266,6 +285,7 @@ A commit's email is not proof of who made it: anyone can set one. So the check d
 The skill stops on a failure. On exit 2 it asks the user, as step 5 says. It adds what the check prints to the squash commit's message. If `git merge --squash` reports a conflict in `CLA.md` or `CLA-SIGNATURES.md`, the skill stops and asks the user. In that case the branch is brought up to date, and the check runs again on it, before the merge.
 
 **Tests.** They are in `claude-plugin/tests/test_cla.py`. Each builds a small git repository in a temporary directory, and they cover:
+
 - no CLA file;
 - a branch that adds `CLA.md` and `CLA-SIGNATURES.md` to a base without them (adopted, nothing checked), and one that adopts it at a version that is not numbers (refused);
 - `CLA-SIGNATURES.md` in the base, and `CLA.md` missing or with no `Version` line (refused);
@@ -293,6 +313,7 @@ The skill stops on a failure. On exit 2 it asks the user, as step 5 says. It add
 ## Where it is said
 
 Built (#32).
+
 - **`CONTRIBUTING.md`** says:
   - how to propose a change: an issue first, then a pull request;
   - the gates a change must pass (`scripts/verify.sh`);
@@ -311,7 +332,7 @@ Built (#32).
   - `03-gates/checkstyle.md`, which also describes the rule;
   - `04-everyday-work.md`;
   - `05-new-release.md`, which also says what a child fixes when it moves;
-  - and any other page the guide's search for `package ` shows.
+  - and any other page the guide's search for `package ` shows. <!-- markdownlint-disable-line MD038 -->
 - **`RELEASES.md`**, under `## Unreleased`, has four entries for what a child sees:
   - the header rule, and the counts above;
   - the inherited `<organization>`, and what the footer and Javadoc now print;

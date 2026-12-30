@@ -30,7 +30,7 @@ You need to know Java and Maven. You don't need to know how the parent is built.
    - [Licences](03-gates/licences.md): every dependency under an open-source licence. **Since 0.1.19:** no strong copyleft at `compile` or `runtime` scope.
    - [Architecture](03-gates/architecture.md): **Since 0.1.9:** rules on how the main code is put together, such as no package cycles.
    - [Performance](03-gates/performance.md): **Since 0.1.11:** your benchmarks against their limits and a baseline for your machine, on a command of their own and at a release.
-   - [Dependency check](03-gates/dependency-check.md): known vulnerabilities, on request.
+   - **From the next release:** the checks you [copy into your library](03-gates/copying-the-checks.md): [known vulnerabilities](03-gates/vulnerabilities.md) in your dependencies, [secrets](03-gates/secrets.md) in git, and mistakes in your [scripts](03-gates/scripts.md), [documents](03-gates/documents.md) and [workflows](03-gates/workflows.md).
 4. [Everyday work](04-everyday-work.md): the commands you use, dependencies, tests, benchmarks (since 0.1.10) and the site; **Since 0.1.14:** your documentation and its published Javadoc; **Since 1.1.0:** deploying your library to Maven Central.
 5. [Moving to a new release](05-new-release.md): change the parent's version and read what changed; **Since 1.1.0:** the move from 0.1.19 to 1.1.0.
 6. [Troubleshooting](06-troubleshooting.md): a build failed; find the message, the cause and the fix.

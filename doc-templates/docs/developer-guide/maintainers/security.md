@@ -34,7 +34,7 @@ flowchart LR
 4. **Release** the fix in the next release ([Release process](release-process.md)). Only the newest release gets fixes before 1.0.0.
 5. **Disclose:** once the release is out, publish the advisory if the reporter agrees, and credit them if they wish.
 
-A vulnerability in a dependency is found with the parent's [dependency check](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/03-gates/dependency-check.md). A fix to a managed dependency's version is made in the SolisCode parent, and reaches {{PROJECT_NAME}} when `<parent>` moves.
+A vulnerability in a dependency is found with the parent's [check for known vulnerabilities](https://github.com/soliscode/soliscode-parent/blob/v{{PARENT_VERSION}}/docs/guide/03-gates/vulnerabilities.md), which the verify and the release script run. A fix to a managed dependency's version is made in the SolisCode parent, and reaches {{PROJECT_NAME}} when `<parent>` moves.
 
 ## Who responds
 

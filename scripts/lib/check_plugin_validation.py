@@ -11,11 +11,13 @@ hooks.json: its "contents"), but one: where the plugin has no version (on main, 
 validator's warning that it has none. It also checks that the marketplace lists the plugin once, at
 ./claude-plugin, without a version, and is named for the plugin's version (soliscode-main without one).
 """
+
 import json
 import sys
+from typing import Any
 
 
-def problems(marketplace: dict, plugin: dict, results: list[dict]) -> list[str]:
+def problems(marketplace: dict[str, Any], plugin: dict[str, Any], results: list[Any]) -> list[str]:
     version = plugin.get("version")
     found = []
     for result in results:
@@ -27,14 +29,19 @@ def problems(marketplace: dict, plugin: dict, results: list[dict]) -> list[str]:
             for e in part.get("errors") or []:
                 found.append(f"{where}: {e.get('path')}: {e.get('message')}")
             for w in part.get("warnings") or []:
-                if (version is None and (w.get("path") or "").endswith("version")
-                        and "No version specified" in (w.get("message") or "")):
+                if (
+                    version is None
+                    and (w.get("path") or "").endswith("version")
+                    and "No version specified" in (w.get("message") or "")
+                ):
                     continue
                 found.append(f"{where}: {w.get('path')}: {w.get('message')} (warning)")
     expected = "soliscode-main" if version is None else f"soliscode-{version}"
     if marketplace.get("name") != expected:
-        found.append(f"the marketplace is named {marketplace.get('name')!r}; with the plugin at "
-                     f"{version or 'no version (main)'} it must be {expected!r}")
+        found.append(
+            f"the marketplace is named {marketplace.get('name')!r}; with the plugin at "
+            f"{version or 'no version (main)'} it must be {expected!r}"
+        )
     entries = [p for p in marketplace.get("plugins") or [] if p.get("name") == "soliscode"]
     if len(entries) != 1 or entries[0].get("source") != "./claude-plugin":
         found.append("the marketplace must list the plugin soliscode once, at ./claude-plugin")
@@ -43,7 +50,7 @@ def problems(marketplace: dict, plugin: dict, results: list[dict]) -> list[str]:
     return found
 
 
-def load(path: str):
+def load(path: str) -> Any:
     try:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
@@ -59,7 +66,9 @@ def main() -> None:
     if found:
         sys.exit("the plugin does not validate:\n- " + "\n- ".join(found))
     name = marketplace.get("name")
-    print(f"test-plugin.sh: the marketplace {name} and the plugin soliscode {plugin.get('version') or '(main)'} validate")
+    print(
+        f"test-plugin.sh: the marketplace {name} and the plugin soliscode {plugin.get('version') or '(main)'} validate"
+    )
 
 
 if __name__ == "__main__":

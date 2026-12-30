@@ -22,7 +22,7 @@ import time
 USAGE = "usage: with_lock.py [--timeout SECONDS] <lock file> <command> [<argument>...]"
 
 
-def main(argv):
+def main(argv: list[str]) -> None:
     timeout = 60.0
     if len(argv) >= 2 and argv[0] == "--timeout":
         timeout = float(argv[1])

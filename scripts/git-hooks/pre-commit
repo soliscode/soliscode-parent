@@ -8,7 +8,8 @@
 # soliscode-architecture and the performance modules: the POMs
 # parse, the enforcer passes, and the jars build, each with its tests and gates. The child
 # projects are left to the full verify, which takes minutes. On success it records the staged tree,
-# which pre-push looks for (docs/design/reference/build-and-test.md, "Git hooks").
+# which pre-push looks for (docs/design/reference/build-and-test.md, "Git hooks"). Since #52 it first scans what is staged
+# for secrets (docs/design/reference/script-checks.md, section 3).
 
 set -euo pipefail
 
@@ -18,6 +19,9 @@ cd "$root"
 source "$root/scripts/lib/records.sh"
 records="$(records_dir)/pre-commit"
 mkdir -p "$records"
+
+# Before anything is recorded: a secret stops the commit.
+"$root/scripts/checks.sh" secrets-staged
 
 build_files=(pom.xml .mvn soliscode-build-tools soliscode-architecture soliscode-performance-api
     soliscode-performance-maven-plugin soliscode-performance-fixtures soliscode-parent-it)

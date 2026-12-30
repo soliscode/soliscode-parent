@@ -15,7 +15,7 @@ Run each from your library's root.
 | `mvn -B -P soliscode-merge verify` | **Since 0.1.19:** what a branch must pass before you merge it: every gate, and the untagged integration tests |
 | `mvn -B -Dtest='GreeterTest#greetReturnsGreeting' test` | One test class, or one test method, and nothing after the tests |
 | `mvn -B site` | The site: Javadoc and the reports |
-| `mvn -B -P dependency-check -DskipTests verify` | The vulnerability check, on request |
+| `scripts/checks.sh lint` | **From the next release:** checks your scripts, documents and workflows in a few seconds, once you have [copied the script checks](03-gates/copying-the-checks.md) |
 | `mvn -B install` | Puts your library into your local Maven repository, for another library to use |
 | `mvn -B test-compile exec:exec@soliscode-benchmark` | **Since 0.1.10:** runs the module's JMH benchmarks, on their own: from the module's root, or with `-pl <module>` ([Benchmarks](#benchmarks)) |
 
@@ -25,7 +25,7 @@ Run each from your library's root.
 mvn -B verify
 ```
 
-```
+```text
 …
 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 …
@@ -55,7 +55,7 @@ A green quick build is not a green build for a merge: only the merge build, or t
 
 Here is the quick build of a module whose code would fail the Javadoc, coverage, licence, architecture and enforcer gates, with an integration test that fails (the `category-iterate` [child project](09-glossary.md#child-project), built on `main` before 0.1.19). Only the checks the quick build keeps run, and it passes:
 
-```
+```text
 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard-checkstyle) @ category-iterate ---
 …
 [INFO] --- enforcer:3.7.0:enforce (soliscode-guard-error-prone) @ category-iterate ---
@@ -79,7 +79,7 @@ Here is the quick build of a module whose code would fail the Javadoc, coverage,
 
 A lighter build never installs or deploys anything. `mvn -B -P soliscode-iterate install` fails, and puts nothing in your local Maven repository:
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-category) on project category-iterate: 
 [ERROR] Rule 0: org.apache.maven.enforcer.rules.AlwaysFail failed with message:
 [ERROR] This build ran the iteration category (-P soliscode-iterate). A build that is installed or deployed runs the full suite: run it without the profile (docs/design/reference/categories.md in soliscode-parent, section 2).
@@ -95,7 +95,7 @@ So a release, which installs, always runs the full suite, and the performance ga
 mvn -B -Dtest='GreeterTest#greetReturnsGreeting' test
 ```
 
-```
+```text
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
 [INFO] ---com.soliscode.greeter.GreeterTest - 0.353 s
@@ -116,7 +116,7 @@ In the library with two modules, `-Dtest` fails in each module that has no test 
 mvn -B -Dtest=GreeterTest test
 ```
 
-```
+```text
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.6.1:test (default-test) on project greetings-app: No tests matching pattern "GreeterTest" were executed! (Set -Dsurefire.failIfNoSpecifiedTests=false to ignore this error.) -> [Help 1]
 ```
 
@@ -142,7 +142,7 @@ The [licence gate](03-gates/licences.md) runs at `validate` in every module with
 cat target/generated-sources/license/THIRD-PARTY.txt
 ```
 
-```
+```text
 Lists of 11 third-party dependencies.
      (Apache-2.0) Byte Buddy (without dependencies) (net.bytebuddy:byte-buddy:1.18.3 - https://bytebuddy.net/byte-buddy)
      (Apache-2.0) org.apiguardian:apiguardian-api (org.apiguardian:apiguardian-api:1.1.2 - https://github.com/apiguardian-team/apiguardian)
@@ -156,28 +156,7 @@ In a library with one module, `mvn -B validate` is the quickest way to run it. I
 
 ### The vulnerability check
 
-The [dependency check](03-gates/dependency-check.md) looks up your dependencies in the NVD, the US list of known vulnerabilities. It needs an NVD API key in the environment variable `NVD_API_KEY`, never in a file. It reports and never fails the build.
-
-```bash
-mvn -B -P dependency-check -DskipTests verify
-```
-
-```
-[INFO] --- dependency-check:13.0.0:aggregate (dependency-check) @ soliscode-greeter ---
-[INFO] Checking for updates
-[INFO] NVD API has 61,592 records in this update
-…
-[INFO] Check for updates complete (36381 ms)
-…
-[INFO] Analysis Complete (2 seconds)
-[INFO] Writing HTML report to: …/target/dependency-check-report.html
-…
-[INFO] BUILD SUCCESS
-```
-
-Open `target/dependency-check-report.html` for the findings. The first run on a machine downloads the whole NVD database, which takes much longer.
-
-`-DskipTests` is fine here, since this run is for the report only. It is never part of the build you rely on: without tests, the coverage check passes without checking.
+**From the next release:** the old `dependency-check` profile is gone. A [new check](03-gates/vulnerabilities.md) looks up every library your build uses, needs no key, and fails on a High or Critical finding. It is one of the [checks you copy](03-gates/README.md#the-checks-you-copy) from the parent's repository.
 
 ### Installing for another library
 
@@ -187,7 +166,7 @@ When one of your libraries needs another that you have changed but not released,
 mvn -B install
 ```
 
-```
+```text
 …
 [INFO] --- install:3.2.0:install (default-install) @ soliscode-greeter ---
 [INFO] Installing …/.flattened-pom.xml to …/soliscode-greeter-1.0-SNAPSHOT.pom
@@ -327,7 +306,7 @@ A tag on a unit test (`*Test`) changes nothing: unit tests run in every build. T
 mvn -B -P soliscode-merge verify
 ```
 
-```
+```text
 …
 [INFO] --- failsafe:3.6.1:integration-test (soliscode-integration-test) @ integration-test-categories ---
 [INFO] Using configured provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
@@ -415,14 +394,14 @@ or, in Surefire's own configuration, after `@{argLine}`:
 
 Never as a plain `<argLine>` in Surefire's configuration. JaCoCo measures coverage with an agent that it adds to `argLine`:
 
-```
+```text
 [INFO] --- jacoco:0.8.16:prepare-agent (default-prepare-agent) @ soliscode-greeter ---
 [INFO] argLine set to -javaagent:…/org.jacoco.agent-0.8.16-runtime.jar=destfile=…/target/jacoco.exec
 ```
 
 A plain `<argLine>` replaces the agent. Since 0.1.4 the build refuses one (below). On 0.1.3 and earlier the tests run, but JaCoCo records nothing, and the coverage check passes without checking. The trial library, on 0.1.2, with `<argLine>--add-opens java.base/java.lang=ALL-UNNAMED</argLine>` in Surefire's configuration:
 
-```
+```text
 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 …
 [INFO] --- jacoco:0.8.16:report (report) @ soliscode-greeter ---
@@ -530,7 +509,7 @@ mvn -B test-compile exec:exec@soliscode-benchmark -Djmh.args='-foe true -f 1 -wi
 
 From the `benchmark-test-sources` [child project](09-glossary.md#child-project), which runs that command:
 
-```
+```text
 [INFO] --- exec:3.7.0:exec (soliscode-benchmark) @ benchmark-test-sources ---
 …
 # JMH version: 1.37
@@ -572,7 +551,7 @@ mvn -B -pl <module> test-compile exec:exec@soliscode-benchmark
 mvn -B site
 ```
 
-```
+```text
 [INFO] Generating "Documentation" report        --- maven-javadoc-plugin:3.12.0:javadoc
 [INFO] Generating "Surefire" report             --- maven-surefire-report-plugin:3.6.1:report
 [INFO] Generating "Source Xref" report          --- maven-jxr-plugin:3.6.0:aggregate
@@ -602,7 +581,7 @@ The site is in `target/site/en/`; open `target/site/en/index.html`. Its reports:
 
 The site has a "JaCoCo" report, in `target/site/en/jacoco/index.html`. It shows the module's own classes, with the same line counts as the report `mvn -B verify` writes and the [coverage gate](03-gates/coverage.md) checks. Since `mvn -B site` runs the tests, the report has data after `mvn -B clean site` too. The parent's `passing` [child project](09-glossary.md#child-project), a library with one module, built with `mvn -B verify site` before 0.1.4 was released:
 
-```
+```text
 [INFO] Generating "Checkstyle" report           --- maven-checkstyle-plugin:3.6.0:checkstyle
 …
 [INFO] Generating "JaCoCo" report               --- jacoco-maven-plugin:0.8.16:report
@@ -616,7 +595,7 @@ You add nothing for it.
 
 **In a library with several modules**, run `mvn -B site` from the root. It works from clean; unlike `mvn -B validate`, it does not trip over one module needing another's jar ([Troubleshooting](06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module)). Each module gets a site of its own, in `<module>/target/site/en/`. The root's site, in `target/site/en/`, has the Javadoc, the Surefire report, the source cross-reference and the Checkstyle report of every module together, and a list of the modules:
 
-```
+```text
 [INFO] Generating "Documentation" report        --- maven-javadoc-plugin:3.12.0:aggregate
 [INFO] Generating "Surefire" report             --- maven-surefire-report-plugin:3.6.1:report
 [INFO] Generating "Source Xref" report          --- maven-jxr-plugin:3.6.0:aggregate
@@ -631,7 +610,7 @@ You add nothing for it.
 
 Each module with main code and tests has a "JaCoCo" report in its site, with that module's coverage alone: the classes in the module, counted by the module's own tests. A test in another module that runs them does not count, just as in the coverage gate. The root's site has no coverage report: the root has no code, and the parent makes no report of the whole library, since coverage per module is what the gate checks. The parent's `multi-module-site` [child project](09-glossary.md#child-project), a library with two modules, built with `mvn -B clean site` before 0.1.4 was released, at its root and in its module `core`:
 
-```
+```text
 [INFO] Skipping JaCoCo execution due to missing execution data file.
 [INFO] Skipping org.jacoco:jacoco-maven-plugin:0.8.16:report report
 …
@@ -711,6 +690,7 @@ The script reads it from your working copy each time it runs, so a change takes 
 `latest/` is not a second copy of the newest version, which would make your site one version larger. **Since 1.1.0:** every page under `latest/`, such as `latest/allclasses-index.html`, is a small page that sends you on to the newest release's same page, and keeps the part of a link after `#`, such as a method's anchor.
 
 `pages-site.sh`, the file the workflow's job runs, measures your site before it is deployed, and `publish-javadoc.sh` prints the job's lines, the site's size among them. Above 80% of the cap it warns. Over it, the job refuses the site, nothing is deployed, your previous site stays, and `publish-javadoc.sh` says what to change:
+
 - a smaller `soliscode.javadoc.site.versions`, where a site of your newest release alone would fit, and more than one version was deployed;
 - or more left out of your Javadoc, with the two properties above. That shrinks your site from your next release on, as older versions leave it.
 
@@ -729,6 +709,7 @@ On 1.1.0, publish from one place at a time. The script refuses while another run
 **Since 1.1.0:** your library can deploy its releases to [Maven Central](09-glossary.md#maven-central) itself, by hand, with the parent's profile `soliscode-publish`. Nothing requires it: until you deploy, your releases stay in the local repositories where they are installed, as before.
 
 What you need, once:
+
 1. Your own `<url>` and `<scm>` in the root POM ([Getting started](02-getting-started.md#7-your-own-url-and-scm)). Central refuses a POM without them, and a POM on Central can never be changed.
 2. An account on the Central Portal, <https://central.sonatype.com>, that may deploy under your `groupId`'s namespace. `com.soliscode` is verified there; ask the parent's maintainer about deploying under it.
 3. A GPG key to sign with, `gpg` on your `PATH`, and the key's public half on a key server Central reads, such as `keys.openpgp.org` or `keyserver.ubuntu.com`.

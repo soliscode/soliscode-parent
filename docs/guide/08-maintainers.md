@@ -17,7 +17,7 @@ The repository is one Maven build of seven modules. Its only Java code is what i
 | `soliscode-performance-fixtures/` | The code that reads the stand-in host, machine and measurements a performance child project keeps in its `src/fixtures/`, named with the `soliscode.performance.fixture.host`, `.machine` and `.raw` properties, so that each outcome shows the same on every machine. A fourth property, `soliscode.performance.fixture.clock=simulated`, puts only the quiet wait on a simulated clock: the machine is still read, but the 30-minute wait takes no time, so a full verify's load cannot hold a run for half an hour. A child project gives it to the gate's plugin as a dependency. Its install and deploy are skipped: only the invoker installs it, into its test repository, and it is never released |
 | `.mvn/jvm.config` | The JVM options ErrorProne needs to compile the rules jar and the performance jars, as in a library |
 | `soliscode-parent-it/` | The [child projects](09-glossary.md#child-project) under `src/it/`, which test the parent. This module is never installed into your local repository; the setup projects go only into the invoker's test repository under `soliscode-parent-it/target/` |
-| `scripts/` | `verify.sh`, `test-plugin.sh`, `release/release.sh`, `release/deploy.sh`, which deploys a release to Maven Central (from 1.1.0), the git hooks and their installer; **Since 0.1.14:** `publish-javadoc.sh`, which publishes a release's Javadoc, and its test under `scripts/tests/`; **since 0.1.19**, `pages-site.sh`, the work of the workflow's job, and its test, `scripts/tests/test-pages-site.sh` |
+| `scripts/` | `verify.sh`, `test-plugin.sh`, `release/release.sh`, `release/deploy.sh`, which deploys a release to Maven Central (from 1.1.0), the git hooks and their installer; **Since 0.1.14:** `publish-javadoc.sh`, which publishes a release's Javadoc, and its test under `scripts/tests/`; **since 0.1.19**, `pages-site.sh`, the work of the workflow's job, and its test, `scripts/tests/test-pages-site.sh`; **from the next release**, `checks.sh`, with its settings in `checks/`: [the script checks](03-gates/README.md#the-checks-you-copy) |
 | `doc-templates/`, `.github/workflows/pages.yml` | **Since 0.1.14:** the documentation templates a library can use, and the one workflow, which only deploys the stored Javadoc to Pages ([documentation.md](../design/reference/documentation.md), [github.md](../design/reference/github.md)) |
 | `claude-plugin/`, `.claude-plugin/` | The Claude Code [plugin](09-glossary.md#plugin) the libraries share, and its marketplace ([Claude Code](10-claude-code.md)). It is released with the parent, but is not part of the Maven build |
 | `RELEASES.md` | The version scheme, and an entry for each release |
@@ -28,12 +28,12 @@ The repository is one Maven build of seven modules. Its only Java code is what i
 
 ## Building it
 
-Run every command from the repository root. You need JDK 25 on the `PATH` and Maven 3.9 or later; the build refuses anything older. `scripts/verify.sh` also needs `claude` (Claude Code) on the `PATH`: it validates the plugin and runs its hooks' tests before Maven, and stops if `claude` is missing.
+Run every command from the repository root. You need JDK 25 on the `PATH` and Maven 3.9 or later; the build refuses anything older. **From the next release:** `scripts/verify.sh` also runs [the script checks](03-gates/README.md#the-checks-you-copy), so install what they need: `brew install uv node osv-scanner gitleaks`, and have git 2.41 and Python 3.11 or later. `scripts/verify.sh` also needs `claude` (Claude Code) on the `PATH`: it validates the plugin and runs its hooks' tests before Maven, and stops if `claude` is missing.
 
 ```bash
-scripts/verify.sh --iterate             # (since 0.1.19) the iteration category, while you work: the plugin's and scripts' tests, the link check and mvn -P soliscode-iterate verify with the child project passing alone; not recorded
-scripts/verify.sh                       # a merge's verify, recorded: the full one (since 0.1.19, -P soliscode-merge), or (since 0.1.17) only the plugin's and scripts' tests and the guide's link check, where every changed path is on the scoped list
-scripts/verify.sh --full                # (since 0.1.17) the full verify from clean, recorded: every child project but the performance-* ones
+scripts/verify.sh --iterate             # (since 0.1.19) the iteration category, while you work: the plugin's and scripts' tests, the link check, (from the next release) the linters, and mvn -P soliscode-iterate verify with the child project passing alone; not recorded
+scripts/verify.sh                       # a merge's verify, recorded: the full one (since 0.1.19, -P soliscode-merge), or (since 0.1.17) only the plugin's and scripts' tests, the guide's link check and (from the next release) the linters, where every changed path is on the scoped list
+scripts/verify.sh --full                # (since 0.1.17) the full verify from clean, recorded: every child project but the performance-* ones; (from the next release) then the scan for known vulnerabilities, which needs the network, as in every full run
 scripts/verify.sh --release             # a release's: the performance-* ones too, where the performance gate's code changed since the last release; (from the next release) every mutant of the performance modules, about half an hour more
 mvn -B verify                           # the full verify's build, not from clean and not recorded; since 0.1.19 the full suite, every child project, and -P soliscode-merge the merge's build
 mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/ (a performance-* one too)
@@ -48,7 +48,7 @@ mvn -B package site                     # this project's site; package first, si
 
 A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git/soliscode/verify.log`; it took about four minutes on the machine it ran on):
 
-```
+```text
 [INFO] Build Summary:
 [INFO]   Passed: 75, Failed: 0, Errors: 0, Skipped: 0
 [INFO] -------------------------------------------------
@@ -69,18 +69,18 @@ A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git
 
 and `verify.sh` then prints this line to the terminal (it is not in the log). The tree it names is the one in its record for that build, `.git/soliscode/verified/17809b34756ea9fc209e2231583c07fc72278dc4`:
 
-```
+```text
 verify.sh: green. Child projects: 75, all as expected; the performance-* ones: left-out (a merge's verify). Recorded for tree 17809b34756ea9fc209e2231583c07fc72278dc4.
 ```
 
 **Since 0.1.17:** `verify.sh` with no option looks at what your branch changed since `main`, and picks one of two runs:
 
-- **Scoped**, where every changed path is on the scoped list: the plugin and its marketplace (`claude-plugin/`, `.claude-plugin/`), `.claude/`, the documents under `docs/` and `doc-templates/` and the root's `README.md`, `CLAUDE.md` and the other Markdown files the list names, `scripts/publish-javadoc.sh`, `scripts/pages-site.sh` (since 0.1.19), `scripts/test-plugin.sh`, `scripts/tests/` and `.github/`. The list is in [build-and-test.md](../design/reference/build-and-test.md#what-a-merges-verify-runs). It runs the plugin's tests, the scripts' tests and the guide's link check (`.claude/skills/guide/scripts/check_links.py`), with no Maven, in about a minute (57 seconds on the machine the sample below ran on), and records a scoped run, which is enough to merge.
-- **Full**, for any other path, including one the list does not name, and for a branch with no change from `main`: the full verify above. `--full` runs it whatever changed.
+- **Scoped**, where every changed path is on the scoped list: the plugin and its marketplace (`claude-plugin/`, `.claude-plugin/`), `.claude/`, the documents under `docs/` and `doc-templates/` and the root's `README.md`, `CLAUDE.md` and the other Markdown files the list names, `scripts/publish-javadoc.sh`, `scripts/pages-site.sh` (since 0.1.19), `scripts/test-plugin.sh`, `scripts/tests/` and `.github/`. The list is in [build-and-test.md](../design/reference/build-and-test.md#what-a-merges-verify-runs). It runs the plugin's tests, the scripts' tests and the guide's link check (`.claude/skills/guide/scripts/check_links.py`), with no Maven, in about a minute (57 seconds on the machine the sample below ran on), and records a scoped run, which is enough to merge. **From the next release:** it runs the linters too, `scripts/checks.sh lint`, and the list has their settings: `scripts/checks/` but `osv_report.py`, `.gitleaks.toml` and `cspell-words.txt`.
+- **Full**, for any other path, including one the list does not name, and for a branch with no change from `main`: the full verify above. `--full` runs it whatever changed. **From the next release:** also after a build whose scan found a [known vulnerability](03-gates/vulnerabilities.md), whatever you changed. Nothing merges from this clone until you update the library, or the owner accepts the finding.
 
 Its first line says which, and why: it begins `verify.sh: the run: full (pom.xml needs the build): …`, or, for a branch that changed only a guide page:
 
-```
+```text
 verify.sh: the run: scoped (no changed path needs the build): the plugin's tests, the scripts' tests and the guide's link check, no Maven, for tree c44ee9065c311f63bc2b1326c88829397e3b7e70 (HEAD 3bfda641be24e987c98b6fd91e8514a52b2a03b2); log in …/.git/soliscode/verify.log
 verify.sh: green (scoped: 1 changed path, none needs the build). Recorded for tree c44ee9065c311f63bc2b1326c88829397e3b7e70.
 ```
@@ -117,7 +117,7 @@ Every child project with main code sets `mutation.minimum.score`, most of them t
 
 So the invoker's `SUCCESS` next to a `*-finding` project means that project's build failed as it should. Each one says so in its `invoker.properties`, and its `verify.groovy` checks that the failure came from the right gate. From `checkstyle-finding`:
 
-```
+```text
 # The build fails on the one finding this project holds (verify.groovy checks the gate)
 invoker.buildResult = failure
 ```
@@ -142,8 +142,8 @@ Install them once per clone:
 scripts/install-git-hooks.sh
 ```
 
-- **pre-commit** builds the parent, build-tools, the rules jar and the performance jars (in seconds, without the child projects) when a commit changes a build file: a POM, `.mvn/`, `soliscode-build-tools/`, `soliscode-architecture/`, `soliscode-performance-api/`, `soliscode-performance-maven-plugin/` or `soliscode-parent-it/`. It refuses a commit that leaves a build file unstaged.
-- **pre-push** refuses a push to `main` of any commit that skipped the pre-commit hook (`git commit --no-verify`). Commit it again with the hook, then push.
+- **pre-commit** builds the parent, build-tools, the rules jar and the performance jars (in seconds, without the child projects) when a commit changes a build file: a POM, `.mvn/`, `soliscode-build-tools/`, `soliscode-architecture/`, `soliscode-performance-api/`, `soliscode-performance-maven-plugin/` or `soliscode-parent-it/`. It refuses a commit that leaves a build file unstaged. **From the next release:** first, it refuses a commit that adds a [secret](03-gates/secrets.md).
+- **pre-push** refuses a push to `main` of any commit that skipped the pre-commit hook (`git commit --no-verify`). Commit it again with the hook, then push. **From the next release:** it also refuses a push whose commits add a secret.
 
 The hooks start Maven, so don't commit while another build is running.
 
@@ -171,8 +171,9 @@ A release is made only when the [project owner](09-glossary.md#owner) asks for o
 
 The script picks the version (`1.1.N`, one past the highest `v1.1.*` tag, starting at `1.1.0`; the `v0.1.*` tags before it are not counted), builds and installs it from clean with every child project run again, writes its entry in `RELEASES.md`, commits `Release 1.1.N` and tags `v1.1.N`. That commit also sets the plugin's version and marketplace name to the release, a second commit, `Start 1.1-SNAPSHOT after 1.1.N`, sets them back for `main`, and the script pushes the tag.
 
-**From the next release:** it does two things more:
+**From the next release:** it does three things more:
 
+- **It looks for secrets and known vulnerabilities.** Before the build it reads every commit for [secrets](03-gates/secrets.md); after it, it looks up every library the build used ([known vulnerabilities](03-gates/vulnerabilities.md)). A finding stops it before it makes any commit or tag.
 - **It builds the release twice**, the second time in another directory and without tests, and compares the files. If one differs, it stops before it makes any commit or tag. Both builds use the time of the commit in place of the clock. The release's entry records that time, so anyone can build the same files again.
 - **It moves the API baseline.** The commit `Start 1.1-SNAPSHOT after 1.1.N` also sets `soliscode.api.baseline` to the release, in the three modules that have code and are published ([API compatibility](03-gates/api-compatibility.md)). Until the release is published on Maven Central, only your machine has it, and the gate fails in any other clone of `main`.
 
@@ -199,6 +200,7 @@ scripts/publish-javadoc.sh 1.1.N
 From 1.1.0, each release is deployed to Maven Central by hand, from your Mac, after `release.sh` and the push of `main`: the parent, build-tools, the architecture rules, the performance gate's API jar and its Maven plugin, five artifacts at one version. A library then gets them from Central, with nothing to install. Nothing deploys by itself: no pipeline runs it, and the upload always stops at the Central Portal until you publish it there.
 
 What you need, once:
+
 - an account on the Central Portal, <https://central.sonatype.com>, that may deploy under the namespace `com.soliscode`;
 - a GPG key, with `gpg` on the `PATH` and the key's public half on a key server Central reads (`keys.openpgp.org`, `keyserver.ubuntu.com`);
 - in your Maven settings, a server with the id `central`, holding the Portal's user token, and an active profile that sets the property `env.GPG_KEY_ID` to the key's fingerprint. The POM names those two and nothing else of the settings. They hold credentials: never print them or paste them anywhere, and never let Claude read or change them.
@@ -298,7 +300,7 @@ The desktop app can't start Claude Code with `--plugin-dir`, so you install the 
 
    On a clone of the repository they printed:
 
-   ```
+   ```text
    Adding marketplace…✔ Successfully added marketplace: soliscode-main (declared in local settings)
    Installing plugin "soliscode@soliscode-main"...✔ Successfully installed plugin: soliscode@soliscode-main (scope: local)
    ```

@@ -16,6 +16,7 @@ glob, a recursive grep or a cd into ~/.m2 all pass one), so the hook refuses:
 A false refusal costs a rephrased command; a missed one can expose or destroy the credentials.
 Exit 2 blocks the call.
 """
+
 import json
 import re
 import sys
@@ -25,7 +26,8 @@ EFFECTIVE = re.compile(r"\beffective-settings\b")
 # ".m2" as a path component, then the end of the path or a "/" not followed by "repository/".
 M2_OUTSIDE_REPOSITORY = re.compile(
     r"(?:^|[\s'\"=:(`/~}])\.m2(?:$|[\s'\"*?\[{;|&)`]|/(?!repository(?:/|$|[\s'\";|&)`]))|/repository/(?:\S*/)?\.\.)",
-    re.MULTILINE)
+    re.MULTILINE,
+)
 
 try:
     event = json.load(sys.stdin)
@@ -33,9 +35,11 @@ except ValueError:
     sys.exit(0)  # never block on a malformed event
 command = (event.get("tool_input") or {}).get("command") or ""
 if NAMES_SETTINGS.search(command) or EFFECTIVE.search(command) or M2_OUTSIDE_REPOSITORY.search(command):
-    print("~/.m2 outside its repository/ directory holds the user's credentials (settings.xml): never print, "
-          "change, search or remove it, and never name it in a command. Maven reads it without being told to; "
-          "ask the user if something in it seems wrong.",
-          file=sys.stderr)
+    print(
+        "~/.m2 outside its repository/ directory holds the user's credentials (settings.xml): never print, "
+        "change, search or remove it, and never name it in a command. Maven reads it without being told to; "
+        "ask the user if something in it seems wrong.",
+        file=sys.stderr,
+    )
     sys.exit(2)
 sys.exit(0)

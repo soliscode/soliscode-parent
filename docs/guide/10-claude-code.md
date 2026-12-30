@@ -14,7 +14,7 @@ The SolisCode libraries are developed with [Claude Code](https://claude.com/clau
 | `soliscode:docs` | **Since 0.1.14:** your library's documentation from the parent's templates, its Javadoc published to Pages (**since 1.1.0:** GitHub Pages), and both updated when you move to a new release ([Everyday work](04-everyday-work.md#your-librarys-documentation)) |
 | `soliscode:code-reviewer`, `soliscode:design-reviewer` | The reviewer agents that check a design or a branch first, before the review by OpenAI's Codex |
 | Two hooks that refuse | An edit to build output (`target/`, generated sources, `.flattened-pom.xml`), and a command that could show or change your Maven settings file |
-| A hook that asks you | Before a command with a flag on the shared approval list ([Ground rules](07-ground-rules.md)), such as `-DskipTests` in a verify or `-Dcheckstyle.skip`. **Since 0.1.11:** also before the performance gate's `baseline` command, `-P '!performance'`, and an edit of a file under `src/performance/baselines/` or a shell command that writes to that directory by name ([Performance](03-gates/performance.md#recording-a-baseline)). **From the next release:** also before the flags of the mutation gate, SpotBugs, the dependency analysis and the API compatibility gate, before `mutastic:ignore`, and an edit of `mutastic.yaml` or `.mutastic/ignores.yaml` ([Mutation](03-gates/mutation.md#a-mutant-no-test-can-catch)). Claude Code shows you the command and the rule, and you approve or refuse it. A flag that only your `CLAUDE.md` lists is not asked about: that rule still holds, but nothing checks it |
+| A hook that asks you | Before a command with a flag on the shared approval list ([Ground rules](07-ground-rules.md)), such as `-DskipTests` in a verify or `-Dcheckstyle.skip`. **Since 0.1.11:** also before the performance gate's `baseline` command, `-P '!performance'`, and an edit of a file under `src/performance/baselines/` or a shell command that writes to that directory by name ([Performance](03-gates/performance.md#recording-a-baseline)). **From the next release:** also before the flags of the mutation gate, SpotBugs, the dependency analysis and the API compatibility gate, before `mutastic:ignore`, and an edit of `mutastic.yaml` or `.mutastic/ignores.yaml` ([Mutation](03-gates/mutation.md#a-mutant-no-test-can-catch)), or of `osv-scanner.toml`, `.gitleaks.toml` or `.gitleaksignore` ([Known vulnerabilities](03-gates/vulnerabilities.md), [Secrets](03-gates/secrets.md)). Claude Code shows you the command and the rule, and you approve or refuse it. A flag that only your `CLAUDE.md` lists is not asked about: that rule still holds, but nothing checks it |
 | A hook at session start | Loads the shared rules, and the path and GitHub values of your project file, and checks that the plugin's release is your parent's |
 
 Your library keeps its own `gates` and `release` skills: they build and release your library, which no other library does the same way.
@@ -79,7 +79,7 @@ You do this once, in the change that moves your library onto the plugin. Use you
 
    Then restart Claude Code. For 0.1.8, in a trial library, they printed:
 
-   ```
+   ```text
    ✔ Successfully added marketplace: soliscode-0.1.8 (declared in user settings)
    Installing plugin "soliscode@soliscode-0.1.8"...✔ Successfully installed plugin: soliscode@soliscode-0.1.8 (scope: project)
    ```

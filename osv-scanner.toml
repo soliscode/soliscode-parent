@@ -1,0 +1,9 @@
+# Copyright 2025 Evan Bergstrom
+# SPDX-License-Identifier: Apache-2.0
+# The known vulnerabilities this project accepts, for scripts/checks.sh vulnerabilities
+# (docs/design/reference/script-checks.md, section 2). None. An entry needs the maintainer's approval, and has one form:
+#
+#   [[IgnoredVulns]]
+#   id = "GHSA-xxxx-xxxx-xxxx"
+#   reason = "why it cannot be reached here"
+#   effectiveUntil = 2027-01-31    # optional: the date the entry stops counting

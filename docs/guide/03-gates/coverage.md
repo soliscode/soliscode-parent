@@ -32,7 +32,7 @@ Those are the packages that code generators write into: SBE's codecs (`…codec.
 
 From a module whose one hand-written class, a JMH benchmark, its tests cover, beside SBE, Artio and JMH classes that no test runs, with a minimum of 0.90 (the `coverage-generated` [child project](../09-glossary.md#child-project)). JaCoCo counts only the benchmark (`with 1 classes`):
 
-```
+```text
 [INFO] --- jacoco:0.8.16:check (soliscode-coverage-check) @ coverage-generated ---
 [INFO] Loading execution data file …/target/jacoco.exec
 [INFO] Analyzed bundle 'coverage-generated' with 1 classes
@@ -57,7 +57,7 @@ From a library whose `farewell` method no test calls, with a minimum of 0.90 (th
     }
 ```
 
-```
+```text
 [INFO] --- jacoco:0.8.16:check (check) @ coverage-finding ---
 [INFO] Loading execution data file …/target/jacoco.exec
 [INFO] Analyzed bundle 'coverage-finding' with 1 classes
@@ -123,7 +123,7 @@ From a library whose `letter` method no test calls, under a line minimum of 0.50
     }
 ```
 
-```
+```text
 [INFO] --- jacoco:0.8.16:check (soliscode-coverage-check) @ coverage-complexity-finding ---
 [INFO] Loading execution data file …/target/jacoco.exec
 [INFO] Analyzed bundle 'coverage-complexity-finding' with 1 classes

@@ -25,7 +25,7 @@ From a library with a protected method that has no comment (the `javadoc-finding
     }
 ```
 
-```
+```text
 [INFO] --- javadoc:3.12.0:javadoc-no-fork (javadoc) @ javadoc-finding ---
 [WARNING] Javadoc Warnings
 [WARNING] …/src/main/java/com/soliscode/it/Greeter.java:16: warning: no comment
@@ -67,7 +67,7 @@ The usual findings, by what doclint checks (the missing comment is captured abov
 
 A class needs a comment of its own, as a member does. A package comment is optional: a package with no `package-info.java` passes. A `package-info.java` with no comment fails:
 
-```
+```text
 [WARNING] Javadoc Warnings
 [WARNING] …/src/main/java/com/example/greeting/package-info.java:1: warning: no comment
 [WARNING] package com.example.greeting;
@@ -85,7 +85,7 @@ The SolisCode libraries each have a `package-info.java`, with a comment.
 
 If a module has [JMH](https://github.com/openjdk/jmh) benchmarks in `src/main/java`, JMH's annotation processor writes classes for each benchmark into a `jmh_generated` subpackage of the benchmark's package, under `target/generated-sources/annotations`. The compiler adds that directory to the module's sources, so the gate reads those classes, and they have no documentation comments. On 0.1.4, from a library with one benchmark (the `javadoc-generated` [child project](../09-glossary.md#child-project), built before the change):
 
-```
+```text
 [INFO] --- javadoc:3.12.0:javadoc-no-fork (soliscode-javadoc) @ javadoc-generated ---
 [WARNING] Javadoc Warnings
 [WARNING] …/target/generated-sources/annotations/com/soliscode/it/jmh_generated/GreetingBenchmark_greet_jmhTest.java:36: warning: no comment
@@ -99,7 +99,7 @@ If a module has [JMH](https://github.com/openjdk/jmh) benchmarks in `src/main/ja
 
 Since 0.1.5, the gate neither documents nor checks any file in a `jmh_generated` directory. Your benchmark classes, and the rest of your code, are checked as before. Don't name a package of your own `jmh_generated`: the gate would skip it too. A benchmark with an undocumented method still fails (the `javadoc-generated-finding` project):
 
-```
+```text
 [INFO] --- javadoc:3.12.0:javadoc-no-fork (soliscode-javadoc) @ javadoc-generated-finding ---
 [WARNING] Javadoc Warnings
 [WARNING] …/src/main/java/com/soliscode/it/GreetingBenchmark.java:33: warning: no comment
@@ -138,7 +138,7 @@ A library can give its module a name before it writes a `module-info.java`, by a
 
 The Javadoc plugin reads that name from the jar the build has just made, and on 0.1.17 and earlier it then documents the module as a module. It puts the module's dependencies inside the module instead of beside it, so `javadoc` does not find the method that a method overrides when its supertype is in a dependency, and every `{@inheritDoc}` on such a method is a warning, which fails the build. On 0.1.17, from a library whose `Square` overrides the methods of a `Shape` interface in another of its modules (the `shapes` and `squares` modules of the `javadoc-automatic-module` [child project](../09-glossary.md#child-project), built on that release):
 
-```
+```text
 [INFO] --- javadoc:3.12.0:javadoc-no-fork (soliscode-javadoc) @ javadoc-automatic-module-squares ---
 [WARNING] Javadoc Warnings
 [WARNING] …/squares/src/main/java/com/soliscode/it/squares/Square.java:28: warning: @inheritDoc used but copy() does not override or implement any method.

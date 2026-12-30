@@ -21,7 +21,7 @@ JUnit needs nothing special. `junit-jupiter` in your POM is enough: the parent k
 
 From the `dependency-undeclared-finding` [child project](../09-glossary.md#child-project), whose POM names `jackson-databind` and whose code also uses a class of `jackson-core`:
 
-```
+```text
 [INFO] --- dependency:3.11.0:analyze-only (soliscode-dependency-analysis) @ dependency-undeclared-finding ---
 [ERROR] Used undeclared dependencies found:
 [ERROR]    com.fasterxml.jackson.core:jackson-core:jar:2.23.0:compile
@@ -31,7 +31,7 @@ From the `dependency-undeclared-finding` [child project](../09-glossary.md#child
 
 And from `dependency-unused-finding`, which names a library it never uses:
 
-```
+```text
 [ERROR] Unused declared dependencies found:
 [ERROR]    org.apache.commons:commons-lang3:jar:3.21.0:compile
 ```

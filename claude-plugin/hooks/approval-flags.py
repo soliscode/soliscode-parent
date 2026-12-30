@@ -8,14 +8,15 @@ that demotes a check, a property passed to Maven through the JVM's options, and 
 gate's baselines (its `baseline` goal, an edit under src/performance/baselines/, a shell command that writes
 there), since #48 the mutation gate's (what skips, narrows or lowers it, and its exclusion files), and
 since #50 the bug pattern gate's properties and profile and the dependency analysis's properties, and since #51
-the API compatibility gate's, and what leaves out a release's comparison or a deploy's SBOM. This
-hook spots those in a command that runs Maven or the project's scripts, in an edit, or in a command that
-writes to a baseline or an exclusion file, and returns "ask", so that Claude Code's permission
+the API compatibility gate's, and what leaves out a release's comparison or a deploy's SBOM, and since #52 the files that accept a known
+vulnerability or a secret. This hook spots those in a command that runs Maven or the project's scripts, in an edit, or in a command that
+writes to a baseline, an exclusion file or one of those, and returns "ask", so that Claude Code's permission
 prompt puts the command, and the rule, to the user; their answer is the approval, for that command
 only. It refuses nothing itself (the user's decision on soliscode/soliscode-parent#13), and the list
 in CLAUDE.md still holds where the hook cannot see (a command built from a variable, say).
 docs/design/reference/claude-plugin.md in soliscode-parent, "The approval hook", has the table.
 """
+
 import json
 import os
 import re
@@ -89,8 +90,17 @@ NOT_ITERATING = {
     "mutastic.since": "-Dmutastic.since narrows the mutation gate to changed lines",
 }
 GATE_PROFILES = {
-    "error-prone", "checkstyle-main", "checkstyle-test", "coverage", "license-main", "license-test", "architecture",
-    "performance", "mutation", "spotbugs", "api-compatibility",
+    "error-prone",
+    "checkstyle-main",
+    "checkstyle-test",
+    "coverage",
+    "license-main",
+    "license-test",
+    "architecture",
+    "performance",
+    "mutation",
+    "spotbugs",
+    "api-compatibility",
     # Added in #43 (the user's decision): not a gate's, but the integration tests', which -DskipITs also skips
     "soliscode-integration-test",
 }
@@ -105,27 +115,54 @@ ZERO_FORKS = re.compile(r"0(?:\.0+)?C?")
 # The performance gate's baseline goal, by its prefix or full coordinates, with or without a version and an
 # execution id (design.md in soliscode-parent, section 12.7).
 BASELINE_GOAL = re.compile(
-    r"(?:soliscode-performance|com\.soliscode:soliscode-performance-maven-plugin(?::[^:@\s]+)?):baseline(?:@\S*)?")
+    r"(?:soliscode-performance|com\.soliscode:soliscode-performance-maven-plugin(?::[^:@\s]+)?):baseline(?:@\S*)?"
+)
 BASELINE_GOAL_REASON = "the baseline goal records, updates, accepts or removes a performance baseline"
 # Added in #45 (the user's decision of 2026-12-19): an upload to the Maven Central Portal, by deploy.sh or by a Maven
 # build that turns on the profile soliscode-publish and runs deploy (or the publish goal itself). It stops at the
 # Portal's validation, but it is outward-facing, and a release on Central can never be changed or deleted.
 DEPLOY_SCRIPT = re.compile(r"(?:^|/)deploy\.sh$")
-PUBLISH_GOAL = re.compile(r"(?:central-publishing|org\.sonatype\.central:central-publishing-maven-plugin(?::[^:]+)?):publish(?:@.*)?")
+PUBLISH_GOAL = re.compile(
+    r"(?:central-publishing|org\.sonatype\.central:central-publishing-maven-plugin(?::[^:]+)?):publish(?:@.*)?"
+)
 DEPLOY_REASON = "it uploads a release to the Maven Central Portal (deploy.sh, or -P soliscode-publish with deploy)"
 # A baseline's directory, in any case: macOS's default file system ignores case.
 BASELINES = re.compile(r"(?:^|[/*])src/performance/baselines(?:/|$|\*)", re.IGNORECASE)
 BASELINE_FILE = re.compile(r"(?:^|/)src/performance/baselines/", re.IGNORECASE)
 # Added in #48: the files that leave a test or a mutant out of the mutation gate, and Mutastic's own way to write one. A
 # proposal (propose) counts for nothing until a person accepts it, so it passes.
-EXCLUSIONS = re.compile(r"(?:^|[/=*])(?:mutastic\.(?:ya?ml|\*)|\.mutastic(?:/ignores\.(?:ya?ml|\*)|/?|/\*\S*))$", re.IGNORECASE)
+EXCLUSIONS = re.compile(
+    r"(?:^|[/=*])(?:mutastic\.(?:ya?ml|\*)|\.mutastic(?:/ignores\.(?:ya?ml|\*)|/?|/\*\S*))$", re.IGNORECASE
+)
 IGNORE_GOAL = re.compile(r"(?:mutastic|io\.mutastic:mutastic-maven-plugin(?::[^:@\s]+)?):ignore(?:@\S*)?")
 IGNORE_REASON = "it leaves a mutant out of the mutation gate, or accepts a proposal to"
-EXCLUSION_REASON = "this changes mutastic.yaml or .mutastic/ignores.yaml, which leave tests or mutants out of the mutation gate"
+EXCLUSION_REASON = (
+    "this changes mutastic.yaml or .mutastic/ignores.yaml, which leave tests or mutants out of the mutation gate"
+)
+# Added in #52 (the user's decision): the files that accept a known vulnerability or a secret. The script checks have no
+# flag that skips one.
+ACCEPTED = re.compile(r"(?:^|[/=*])(?:osv-scanner\.(?:toml|\*)|\.gitleaks(?:\.toml|ignore|\.\*|\*))$", re.IGNORECASE)
+ACCEPTED_REASON = (
+    "this changes osv-scanner.toml, .gitleaks.toml or .gitleaksignore, which accept a known vulnerability or a secret"
+)
 EDITS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 # The shell's writers of a path they name, and git's, find's and a pipeline's (section 12.7).
-WRITERS = {"rm", "rmdir", "mv", "cp", "ln", "tee", "touch", "truncate", "dd", "install", "rsync", "unlink", "xargs",
-           "parallel"}
+WRITERS = {
+    "rm",
+    "rmdir",
+    "mv",
+    "cp",
+    "ln",
+    "tee",
+    "touch",
+    "truncate",
+    "dd",
+    "install",
+    "rsync",
+    "unlink",
+    "xargs",
+    "parallel",
+}
 WRAPPERS = {"sudo", "command", "builtin", "exec", "nohup", "time", "nice"}
 IN_PLACE = {"sed", "perl"}
 GIT_WRITERS = {"rm", "mv", "checkout", "restore", "reset", "stash", "clean", "apply"}
@@ -133,12 +170,17 @@ FIND_WRITERS = {"-delete", "-exec", "-execdir", "-ok", "-okdir"}
 PIPED = {"xargs", "parallel"} | SHELLS
 REDIRECT = re.compile(r">>?\|?&?(.*)$")  # anywhere in a word: x>file, 2>file, &>file, >|file
 # Wrappers' options that take an argument, so that it is not read as the program.
-WRAPPER_ARGS = {"sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "--user", "--group", "--chdir"},
-                "env": {"-u", "-C", "-S", "--unset", "--chdir", "--split-string"},
-                "timeout": {"-s", "-k", "--signal", "--kill-after"}, "nice": {"-n", "--adjustment"}}
+WRAPPER_ARGS = {
+    "sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "--user", "--group", "--chdir"},
+    "env": {"-u", "-C", "-S", "--unset", "--chdir", "--split-string"},
+    "timeout": {"-s", "-k", "--signal", "--kill-after"},
+    "nice": {"-n", "--adjustment"},
+}
 # A command's segments, split only where one command ends: a writer's substitutions stay its own words.
 COMMANDS = re.compile(r"\n|;|&&|\|\||(?<!>)\|")
 BASELINE_SHELL_REASON = "this command writes under src/performance/baselines/, which changes a performance baseline"
+# The kinds of file a shell command may not write to without approval, with the reason for each.
+PROTECTED = ((BASELINES, BASELINE_SHELL_REASON), (EXCLUSIONS, EXCLUSION_REASON), (ACCEPTED, ACCEPTED_REASON))
 
 
 def words(part: str) -> list[str]:
@@ -158,7 +200,7 @@ def properties(ws: list[str]) -> list[tuple[str, str]]:
         elif w in ("-D", "--define") and i + 1 < len(ws):
             value = ws[i + 1]
         elif w.startswith("--define="):
-            value = w[len("--define="):]
+            value = w[len("--define=") :]
         if value is not None:
             name, _, val = value.partition("=")
             names.append((name, val))
@@ -187,7 +229,7 @@ def iterating(ws: list[str]) -> bool:
     return "soliscode-iterate" in named and not {"!soliscode-iterate", "-soliscode-iterate"} & named
 
 
-def names(word: str, paths: re.Pattern) -> bool:
+def names(word: str, paths: re.Pattern[str]) -> bool:
     return bool(paths.search(word))
 
 
@@ -210,7 +252,7 @@ def program(ws: list[str]) -> tuple[str, list[str]]:
             wrapper = name
             i += 1
         else:
-            return name, ws[i + 1:]
+            return name, ws[i + 1 :]
     return "", []
 
 
@@ -226,7 +268,7 @@ def git_subcommand(args: list[str]) -> str:
     return ""
 
 
-def redirects_to(ws: list[str], paths: re.Pattern) -> bool:
+def redirects_to(ws: list[str], paths: re.Pattern[str]) -> bool:
     for i, w in enumerate(ws):
         m = REDIRECT.search(w)
         if not m:
@@ -237,7 +279,7 @@ def redirects_to(ws: list[str], paths: re.Pattern) -> bool:
     return False
 
 
-def writes(ws: list[str], paths: re.Pattern) -> bool:
+def writes(ws: list[str], paths: re.Pattern[str]) -> bool:
     """Whether a part of a command writes to a path of the given kind that it names."""
     if redirects_to(ws, paths):
         return True
@@ -247,8 +289,10 @@ def writes(ws: list[str], paths: re.Pattern) -> bool:
     if name in WRITERS:
         return True
     if name in IN_PLACE:
-        return any(re.fullmatch(r"-[A-Za-z]*i\S*", a) and not a.startswith(("-M", "-I")) or a.startswith("--in-place")
-                   for a in args)
+        return any(
+            re.fullmatch(r"-[A-Za-z]*i\S*", a) and not a.startswith(("-M", "-I")) or a.startswith("--in-place")
+            for a in args
+        )
     if name == "git":
         return git_subcommand(args) in GIT_WRITERS
     if name == "find":
@@ -256,7 +300,7 @@ def writes(ws: list[str], paths: re.Pattern) -> bool:
     return False
 
 
-def pipes(command: str, paths: re.Pattern) -> bool:
+def pipes(command: str, paths: re.Pattern[str]) -> bool:
     """Whether a pipeline hands what a part naming such a path lists to xargs, parallel or a shell."""
     for line in re.split(r"\n|;|&&|\|\|", command):
         named = False
@@ -268,12 +312,14 @@ def pipes(command: str, paths: re.Pattern) -> bool:
     return False
 
 
-def edit_reasons(tool_input: dict) -> list[str]:
+def edit_reasons(tool_input: dict[str, object]) -> list[str]:
     path = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
     if isinstance(path, str) and BASELINE_FILE.search(path):
         return ["an edit under src/performance/baselines/ changes a performance baseline"]
     if isinstance(path, str) and EXCLUSIONS.search(path):
         return [EXCLUSION_REASON]
+    if isinstance(path, str) and ACCEPTED.search(path):
+        return [ACCEPTED_REASON]
     return []
 
 
@@ -287,14 +333,14 @@ def reasons(command: str) -> list[str]:
         flag = whole[i + 1]
         if os.path.basename(w) in SHELLS and re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", flag):  # -c, -lc, -ec
             found += reasons(whole[i + 2])
-    for paths, reason in ((BASELINES, BASELINE_SHELL_REASON), (EXCLUSIONS, EXCLUSION_REASON)):
+    for paths, reason in PROTECTED:
         if pipes(command, paths) or any(writes(words(c), paths) for c in COMMANDS.split(command)):
             found.append(reason)
     for part in SEPARATORS.split(command):
         ws = words(part)
         if not ws:
             continue
-        for paths, reason in ((BASELINES, BASELINE_SHELL_REASON), (EXCLUSIONS, EXCLUSION_REASON)):
+        for paths, reason in PROTECTED:
             if writes(ws, paths):
                 found.append(reason)
         for w in ws:
@@ -312,8 +358,9 @@ def reasons(command: str) -> list[str]:
         if not any(RUNS_BUILD.search(w) for w in ws):
             continue
         goals = set(ws)
-        if any(PUBLISH_GOAL.fullmatch(w) for w in ws) or ("deploy" in goals and any(
-                p.lstrip("+?") == "soliscode-publish" for p in profiles(ws))):
+        if any(PUBLISH_GOAL.fullmatch(w) for w in ws) or (
+            "deploy" in goals and any(p.lstrip("+?") == "soliscode-publish" for p in profiles(ws))
+        ):
             found.append(DEPLOY_REASON)
         for name, value in properties(ws):
             if name in ALWAYS:
@@ -332,8 +379,9 @@ def reasons(command: str) -> list[str]:
             if p[:1] in ("!", "-") and p[1:].lstrip("?") in GATE_PROFILES:
                 found.append(f"-P {p} turns off a gate's profile")
         for w in ws:
-            if DEMOTE.search(w):
-                found.append(f"{DEMOTE.search(w).group(0)} turns an ErrorProne check off or demotes it")
+            demoted = DEMOTE.search(w)
+            if demoted:
+                found.append(f"{demoted.group(0)} turns an ErrorProne check off or demotes it")
             if BASELINE_GOAL.fullmatch(w):
                 found.append(BASELINE_GOAL_REASON)
             if IGNORE_GOAL.fullmatch(w):
@@ -359,11 +407,22 @@ def main() -> None:
         found = reasons(command) if isinstance(command, str) else []
     if not found:
         sys.exit(0)
-    reason = ("This call uses what CLAUDE.md says needs the user's approval in this session: "
-              + "; ".join(found) + ". Approve it only if you mean to.")
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
-                                             "permissionDecision": "ask",
-                                             "permissionDecisionReason": reason}}))
+    reason = (
+        "This call uses what CLAUDE.md says needs the user's approval in this session: "
+        + "; ".join(found)
+        + ". Approve it only if you mean to."
+    )
+    print(
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "ask",
+                    "permissionDecisionReason": reason,
+                }
+            }
+        )
+    )
     sys.exit(0)
 
 
