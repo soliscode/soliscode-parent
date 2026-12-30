@@ -217,13 +217,13 @@ on_exit() {
     fi
 }
 
-# Removes a build's temporary worktree, its entry under .git/worktrees/, and the work directory.
+# Removes a build's temporary worktree, its entry under .git/worktrees/, and the work directory. Its own alone: git
+# worktree prune would also drop the record of another worktree that is out of reach for now (#54).
 cleanup_root=""
 cleanup_work=""
 remove_worktree() {
     [[ -n "$cleanup_work" ]] || return 0
     git -C "$cleanup_root" worktree remove --force "$cleanup_work/src" > /dev/null 2>&1 || true
-    git -C "$cleanup_root" worktree prune || true
     rm -rf "$cleanup_work"
 }
 

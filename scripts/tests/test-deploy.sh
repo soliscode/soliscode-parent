@@ -5,9 +5,10 @@
 # The test of scripts/release/deploy.sh (#45; docs/design/reference/maven-central.md, sections 6 and 7): its refusals
 # (the version, a tag missing here or on origin, a tag whose commit changes more than release.sh's files, a dry run of
 # a released version, no record, a merge's record, a record that did not run the performance-* child projects where
-# they were needed, compared with the tag before the one deployed), the bundle check on bundles it makes, and the
-# Maven command line, all against a scratch repository with a bare origin and stubs of mvn and gpg. Nothing is built
-# or uploaded. scripts/verify.sh runs it.
+# they were needed, compared with the tag before the one deployed), the bundle check on bundles it makes, the
+# Maven command line, and its cleanup, which leaves another worktree that is out of reach alone (#54), all against a
+# scratch repository with a bare origin and stubs of mvn and gpg. Nothing is built or uploaded. scripts/verify.sh runs
+# it.
 #
 # Usage: scripts/tests/test-deploy.sh
 
@@ -160,6 +161,17 @@ record "$verified" kind=full projects=5 tree=x category=release performance=left
 expect "performance not run, compared with the tag before" fail "changed since v0.1.1" "$(deploy 1.1.0)"
 record "$verified" kind=full projects=5 tree=x category=release performance=ran
 
+# --- Another worktree, out of reach for now, as on a volume that is not mounted (#54): a deploy removes its own worktree
+# alone, whether it passes or fails, and Git still knows this one. ---
+git -C "$repo" worktree add -q --detach "$scratch/away" HEAD
+mv "$scratch/away" "$scratch/unmounted"
+worktrees() { git -C "$repo" worktree list --porcelain | grep '^worktree '; }
+known=$(worktrees)
+own_worktree_gone() {   # <name>
+    ran=$((ran + 1))
+    [[ "$(worktrees)" == "$known" ]] || fail "$1: the worktrees are '$(worktrees)', not '$known'"
+}
+
 # --- A deploy that passes, and its command line. ---
 expect "a good deploy" 0 "passed the Portal's validation. Check the deployment 'com.soliscode 1.1.0'" "$(deploy 1.1.0)"
 # Since #51 with the timestamp of the commit the release was verified on, the tag's parent, in UTC
@@ -167,8 +179,9 @@ timestamp() { TZ=UTC git -C "$repo" log -1 --date=format-local:%Y-%m-%dT%H:%M:%S
 want=$'-Drevision=1.1.0\n-Dproject.build.outputTimestamp='$(timestamp v1.1.0^)$'\n-B\n-P\nsoliscode-publish,it-no-performance,!soliscode-merge,!soliscode-iterate,!mutation\nclean\ndeploy'
 ran=$((ran + 1))
 [[ "$(cat "$scratch/mvn-args")" == "$want" ]] || fail "the Maven command line: $(cat "$scratch/mvn-args")"
-[[ -z "$(git -C "$repo" worktree list | sed -n '2p')" ]] || fail "the worktree was left behind"
+own_worktree_gone "after a good deploy"
 expect "Maven failed" fail "the build or the upload failed" "$(MVN_EXIT=1 deploy 1.1.0)"
+own_worktree_gone "after a failed one"
 
 # --- The mutation gate (#48): release.sh leaves it out of its build as deploy.sh does, after it has required the
 # pre-release record; verify.sh, which makes that record, never does. ---

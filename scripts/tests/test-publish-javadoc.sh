@@ -13,6 +13,7 @@
 # the job's lines from its log and the advice when the job refuses the site, and step 8's reads of the site, against
 # a small HTTP server of the test's own serving sites pages-site.sh lays out, with their timeouts (#38), each read with
 # a query string of its own, and the probes: this deployment's must answer 200 and the previous one's 404.
+# A build's cleanup leaves another worktree that is out of reach alone (#54).
 # pages-site.sh has its own test, test-pages-site.sh. scripts/verify.sh runs it. The tables are arrays, not
 # here-documents or here-strings, which Bash 3.2 writes to a temporary file: a shell that cannot would read no case
 # and pass. A row is split by word splitting on |, which needs no file.
@@ -170,7 +171,7 @@ gh_stub=(
     'esac'
 )
 printf '%s\n' "${gh_stub[@]}" > "$stubs/bin/gh"
-printf '#!/usr/bin/env bash\nmkdir -p target/site/en/apidocs && echo "<html/>" > target/site/en/apidocs/index.html\n' \
+printf '#!/usr/bin/env bash\nmkdir -p target/site/en/apidocs && echo "<html/>" > target/site/en/apidocs/index.html\nexit "${STUB_MVN_EXIT:-0}"\n' \
     > "$stubs/bin/mvn"
 printf '#!/usr/bin/env bash\nexit 1\n' > "$stubs/bin/pgrep"
 chmod +x "$stubs/bin/gh" "$stubs/bin/mvn" "$stubs/bin/pgrep"
@@ -630,6 +631,27 @@ for row in "${build_cases[@]}"; do
     fi
 done
 
+# Another worktree, out of reach for now, as on a volume that is not mounted (#54): a build removes its own worktree
+# alone, whether it passes or fails, and Git still knows this one. name|Maven's exit|words the output holds
+git -C "$stubs/repo" worktree add -q --detach "$stubs/away" HEAD
+mv "$stubs/away" "$stubs/unmounted"
+worktrees() { git -C "$stubs/repo" worktree list --porcelain | grep '^worktree '; }
+known=$(worktrees)
+worktree_cases=(
+    "a build that passes|0|stored; no workflow started (--store-only)"
+    "a build that fails|1|the site build of v0.1.12 failed"
+)
+for row in "${worktree_cases[@]}"; do
+    IFS='|' read -r name status want <<< "$row"
+    ran=$((ran + 1))
+    STUB_MVN_EXIT=$status STUB_STORED=0.1.15 STUB_STORED_AFTER="0.1.12 0.1.15" STUB_TAG_SHA=$tag_sha \
+        run_stubbed '"main"' --store-only 0.1.12
+    if ! grep -qF "$want" "$stubs/out" || [[ "$(worktrees)" != "$known" ]]; then
+        echo "FAIL: another worktree out of reach, $name: wanted '$want' and '$known', got '$(worktrees)': $(cat "$stubs/out")" >&2
+        failures=$((failures + 1))
+    fi
+done
+
 # K, which the run is given, and the list the run then reads by it (#41, #47): the newest K of the stored versions. The
 # stub refuses to start the workflow without STUB_PAGES, so the publish stops there; job.py then makes the run from
 # its dispatch. name|K in the root POM|the version published|the list the run must deploy|words the output holds
@@ -867,7 +889,7 @@ fi
 
 expected_count=$(( ${#refusal_cases[@]} + 2 + ${#branch_cases[@]} + 2 + 3 + 2 * ${#settings_cases[@]} \
     + ${#site_cases[@]} + 2 + 1 + ${#publish_cases[@]} + 2 \
-    + ${#keep_cases[@]} + 1 + ${#build_cases[@]} + ${#retention_cases[@]} + 3 + ${#whole_cases[@]} \
+    + ${#keep_cases[@]} + 1 + ${#build_cases[@]} + ${#worktree_cases[@]} + ${#retention_cases[@]} + 3 + ${#whole_cases[@]} \
     + ${#race_cases[@]} + 4 + ${#list_cases[@]} + 2 + ${#k_cases[@]} + ${#refused_cases[@]} + 1 ))
 if (( ran != expected_count || ran == 0 )); then
     echo "test-publish-javadoc.sh: ran $ran of $expected_count cases" >&2

@@ -168,7 +168,8 @@ main() {
     # 3. Build and upload, from a temporary worktree of the commit.
     # root and work are globals: the EXIT trap runs after main has returned
     work=$(mktemp -d "${TMPDIR:-/tmp}/soliscode-deploy.XXXXXX")
-    trap 'git -C "$root" worktree remove --force "$work/tree" 2> /dev/null || true; git -C "$root" worktree prune; rm -rf "$work"' EXIT
+    # its own worktree alone: git worktree prune would also drop the record of another one that is out of reach for now (#54)
+    trap 'git -C "$root" worktree remove --force "$work/tree" 2> /dev/null || true; rm -rf "$work"' EXIT
     git worktree add --detach "$work/tree" "$commit" > /dev/null
     echo "deploy.sh: building $version from $(git rev-parse --short "$commit")${dry_run:+ (a dry run)}, and uploading it to the Central Portal"
     # Since #51 with the timestamp release.sh built with, so that the files are the ones it compared.
