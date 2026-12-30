@@ -191,6 +191,13 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 3. Run `mvn -B -fae -P soliscode-merge verify`. A module stops at its first gate that fails, and the modules that use it are skipped, so fix the dependencies first, then run it again for SpotBugs, until it passes. Then run `mvn -B verify`. Expect some work: SpotBugs found 146 places in soliscode-test and 20 in soliscode-common.
 4. If you work with Claude Code, add to your `CLAUDE.md`'s approval list: a `-Dspotbugs.` or `-Dmdep.analyze.` property, `-P '!spotbugs'`, `@SuppressFBWarnings`, and an entry in `usedDependencies`. The plugin cannot see the last two.
 
+**From the next release:** one more gate, [API compatibility](03-gates/api-compatibility.md), which compares each module with its last release. What to do:
+1. In each module with main code, set `soliscode.api.baseline`: its last release on Maven Central, or `none` if it has none.
+2. Run `mvn -B -fae -P soliscode-merge verify`, and fix what the gate finds. A package that your `module-info.java` does not export can be [left out](03-gates/api-compatibility.md#a-package-your-users-cannot-see), with the approval of whoever owns your library.
+3. Move the property to each new release, in the commit that starts the next version, and push that commit once the release is on Maven Central. Put the change in your release script, since nothing reminds you.
+4. If you deploy to Maven Central, your deployment now has one more file, an [SBOM](04-everyday-work.md#deploying-to-maven-central): a list of the libraries yours brings to its users. If your deploy script checks the uploaded files, let it expect `<root artifactId>-<version>-cyclonedx.json` and its signature.
+5. If you work with Claude Code, add to your `CLAUDE.md`'s approval list: a `-Djapicmp.` property, `-Dsoliscode.api.baseline` and `-Dsoliscode.api.unreleased`, `-P '!api-compatibility'`, `-Dcompare.fail`, which would let a release pass whose second build differs, and `-Dcyclonedx.skip`, which would leave out the SBOM; a package left out of the gate; and a baseline of `none`, or an old one, where a newer release exists. The plugin cannot see the last two.
+
 ## A release, not a snapshot
 
 Use a release, such as `1.1.0`, in your `<parent>`.

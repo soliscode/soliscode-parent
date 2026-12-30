@@ -60,16 +60,26 @@ record_replaces() {
 # counts main sources alone. Changed in #45: the last tag is the last v1.1.*, and before the first, the last v0.1.*,
 # so that 1.1.0 compares with 0.1.19; given a tag as $2, the last tag before it, so that deploy.sh, which runs once
 # the tag exists, does not compare the tag with itself (docs/design/reference/maven-central.md, section 6).
+# Changed in #51: in the two POMs where release.sh moves soliscode.api.baseline after each release, a line that holds
+# that element alone is not counted; anything else is (docs/design/reference/api-compatibility-and-releases.md, section 3; git 2.30 or later).
 performance_needed() {
     local last
     last=$(last_release_tag "${2:-}")
     echo "${last:-the start, with no release yet}"
     [[ -n "$last" ]] || return 0
+    ! git diff --quiet -I'^[[:space:]]*<soliscode\.api\.baseline>[^<]*</soliscode\.api\.baseline>[[:space:]]*$' "$last" "$1" -- \
+        soliscode-performance-api/pom.xml soliscode-performance-maven-plugin/pom.xml || \
     ! git diff --quiet "$last" "$1" -- pom.xml \
-        soliscode-performance-api/src/main soliscode-performance-api/pom.xml \
-        soliscode-performance-maven-plugin/src/main soliscode-performance-maven-plugin/pom.xml \
+        soliscode-performance-api/src/main soliscode-performance-maven-plugin/src/main \
         soliscode-performance-fixtures/src/main soliscode-performance-fixtures/pom.xml \
         ':(glob)soliscode-parent-it/src/it/performance-*/**' ':(glob)soliscode-parent-it/src/it-lib/performance-*'
+}
+
+# Added in #51: the timestamp a release and its deploy build with, project.build.outputTimestamp: the commit time, in UTC,
+# of the commit given, the one the release was verified on (docs/design/reference/api-compatibility-and-releases.md,
+# section 3).
+build_timestamp() {
+    TZ=UTC git log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd "$1"
 }
 
 # Added in #45: the last release tag, v1.1.N, or before the first one, v0.1.N; with a tag given, the last one before

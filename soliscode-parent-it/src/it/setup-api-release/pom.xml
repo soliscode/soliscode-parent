@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #51: a small library at 1.0.0, installed into the test repository as the release the api-* projects compare
+     with. They have its coordinates. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>api-release</artifactId>
+  <version>1.0.0</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
+  </properties>
+</project>

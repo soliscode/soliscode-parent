@@ -61,6 +61,8 @@ with zipfile.ZipFile(path, "w") as z:
     for a in modules:
         base = f"com/soliscode/{a}/{version}/{a}-{version}"
         files = {base + ".pom": b"<project/>"}
+        if a == "soliscode-parent" and kind != "no-sbom":
+            files[base + "-cyclonedx.json"] = b"{}"
         if a != "soliscode-parent":
             files[base + ".jar"] = jar(["x.class"])
             files[base + "-sources.jar"] = jar(["x.java"])
@@ -70,7 +72,8 @@ with zipfile.ZipFile(path, "w") as z:
             files[base + "-javadoc.jar"] = jar(["META-INF/MANIFEST.MF"])
         for name, data in files.items():
             z.writestr(name, data)
-            if not (kind == "unsigned" and name == base + ".pom" and a == "soliscode-architecture"):
+            if not (kind == "unsigned" and name == base + ".pom" and a == "soliscode-architecture"
+                    or kind == "unsigned-sbom" and name.endswith("-cyclonedx.json")):
                 z.writestr(name + ".asc", "sig")
             for s in (".md5", ".sha1", ".sha256", ".sha512"):   # the checksums the plugin writes, as a real bundle has
                 z.writestr(name + s, "sum")
@@ -96,11 +99,11 @@ echo '# Releases' > "$repo/RELEASES.md"
 echo '{}' > "$repo/claude-plugin/.claude-plugin/plugin.json"
 echo '{}' > "$repo/.claude-plugin/marketplace.json"
 git -C "$repo" add -A
-git -C "$repo" commit -q -m one
+GIT_COMMITTER_DATE=2026-01-01T00:00:00Z git -C "$repo" commit -q -m one
 git -C "$repo" tag v0.1.1
 # The performance gate's code (the root POM) changes after v0.1.1.
 echo '<project><!-- 2 --></project>' > "$repo/pom.xml"
-git -C "$repo" commit -q -am two
+GIT_COMMITTER_DATE=2026-01-02T03:04:05+02:00 git -C "$repo" commit -q -am two
 git init -q --bare "$scratch/origin.git"
 git -C "$repo" remote add origin "$scratch/origin.git"
 git -C "$repo" push -q origin main
@@ -159,7 +162,9 @@ record "$verified" kind=full projects=5 tree=x category=release performance=ran
 
 # --- A deploy that passes, and its command line. ---
 expect "a good deploy" 0 "passed the Portal's validation. Check the deployment 'com.soliscode 1.1.0'" "$(deploy 1.1.0)"
-want=$'-Drevision=1.1.0\n-B\n-P\nsoliscode-publish,it-no-performance,!soliscode-merge,!soliscode-iterate,!mutation\nclean\ndeploy'
+# Since #51 with the timestamp of the commit the release was verified on, the tag's parent, in UTC
+timestamp() { TZ=UTC git -C "$repo" log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd "$1"; }
+want=$'-Drevision=1.1.0\n-Dproject.build.outputTimestamp='$(timestamp v1.1.0^)$'\n-B\n-P\nsoliscode-publish,it-no-performance,!soliscode-merge,!soliscode-iterate,!mutation\nclean\ndeploy'
 ran=$((ran + 1))
 [[ "$(cat "$scratch/mvn-args")" == "$want" ]] || fail "the Maven command line: $(cat "$scratch/mvn-args")"
 [[ -z "$(git -C "$repo" worktree list | sed -n '2p')" ]] || fail "the worktree was left behind"
@@ -180,6 +185,8 @@ done <<< "$lines"
 
 # --- The bundle check. ---
 expect "an extra module" fail "holds soliscode-performance-fixtures" "$(BUNDLE_KIND=extra deploy 1.1.0)"
+expect "no SBOM" fail "the bundle lacks com/soliscode/soliscode-parent/1.1.0/soliscode-parent-1.1.0-cyclonedx.json" "$(BUNDLE_KIND=no-sbom deploy 1.1.0)"
+expect "an unsigned SBOM" fail "no signature for com/soliscode/soliscode-parent/1.1.0/soliscode-parent-1.1.0-cyclonedx.json" "$(BUNDLE_KIND=unsigned-sbom deploy 1.1.0)"
 expect "a missing signature" fail "no signature for com/soliscode/soliscode-architecture/1.1.0/soliscode-architecture-1.1.0.pom" "$(BUNDLE_KIND=unsigned deploy 1.1.0)"
 expect "architecture's empty Javadoc" fail "soliscode-architecture's Javadoc jar has no index.html" "$(BUNDLE_KIND=empty-javadoc-soliscode-architecture deploy 1.1.0)"
 expect "performance-api's empty Javadoc" fail "soliscode-performance-api's Javadoc jar has no index.html" "$(BUNDLE_KIND=empty-javadoc-soliscode-performance-api deploy 1.1.0)"
@@ -205,6 +212,8 @@ expect "a dry run of a version on origin only" fail "v1.1.1 exists on origin" "$
 head_tree=$(git -C "$repo" rev-parse 'HEAD^{tree}')
 record "$head_tree" kind=full projects=5 tree=x category=release performance=ran
 expect "a dry run" 0 "the dry run of 1.1.2 passed the Portal's validation. Drop the deployment" "$(BUNDLE_VERSION=1.1.2 deploy --dry-run 1.1.2)"
+ran=$((ran + 1))
+grep -qx -- "-Dproject.build.outputTimestamp=$(timestamp HEAD)" "$scratch/mvn-args" || fail "the dry run's timestamp: $(cat "$scratch/mvn-args")"
 echo dirty > "$repo/dirty.txt"
 expect "a dry run of a dirty working copy" fail "not clean" "$(BUNDLE_VERSION=1.1.2 deploy --dry-run 1.1.2)"
 rm "$repo/dirty.txt"

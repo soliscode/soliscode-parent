@@ -278,6 +278,31 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertPasses(command)
 
+    def test_api_compatibility_and_releases_ask(self):
+        for command, words in [
+            ("mvn -B -Djapicmp.skip=true verify", "API compatibility gate"),
+            ("mvn -B -D japicmp.breakBuildOnModifications=false verify", "API compatibility gate"),
+            ("mvn -B -Dsoliscode.api.unreleased=true verify", "API compatibility gate"),
+            ("mvn -B -Dsoliscode.api.baseline=none verify", "API compatibility gate"),
+            ("mvn -B -P '!api-compatibility' verify", "!api-compatibility"),
+            ("mvn -B -P soliscode-merge,-api-compatibility verify", "-api-compatibility"),
+            ("mvn -B -Dcompare.fail=false package artifact:compare", "second build differs"),
+            ("mvn -B -Dcyclonedx.skip=true package", "SBOM"),
+            ("scripts/verify.sh -Djapicmp.skip=true", "API compatibility gate"),
+        ]:
+            with self.subTest(command=command):
+                self.assertAsks(command, words)
+
+    def test_api_compatibility_and_releases_pass(self):
+        for command in [
+            "mvn -B package artifact:compare",
+            "mvn -B -P api-compatibility verify",
+            "mvn -B -Djapicmp=x -Dcompare.failing=1 -Dproject.build.outputTimestamp=2026-12-29T00:00:00Z verify",
+            "grep -rn 'japicmp.skip' docs",
+        ]:
+            with self.subTest(command=command):
+                self.assertPasses(command)
+
     def test_mutation_while_coding_passes(self):
         for command in [
             "mvn -B -P soliscode-iterate mutastic:run -Dmutastic.since=main -Dmutastic.threshold=70",

@@ -58,6 +58,9 @@ GATES = [
     ("Javadoc", lambda e, p: e == "soliscode-javadoc"),
     ("Dependencies", lambda e, p: e == "soliscode-dependency-analysis"),
     ("Bug patterns", lambda e, p: e in ("soliscode-spotbugs", "soliscode-architecture-spotbugs")),
+    ("API compatibility", lambda e, p: e in ("soliscode-api-compatibility", "soliscode-architecture-api-compatibility",
+                                             "soliscode-api-version", "soliscode-api-unreleased",
+                                             "soliscode-api-baseline")),
     ("Mutation", lambda e, p: e in ("soliscode-mutation", "soliscode-mutation-minimum")),
     ("Child projects (invoker)", lambda e, p: p == "invoker"),
 ]

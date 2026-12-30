@@ -20,6 +20,7 @@
 
   <properties>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
   </properties>
 
   <dependencies>

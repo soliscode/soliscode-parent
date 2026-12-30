@@ -154,6 +154,8 @@ class Boundaries(unittest.TestCase):
                  "soliscode-license-shipped": "Licences",
                  "soliscode-dependency-analysis": "Dependencies", "soliscode-spotbugs": "Bug patterns",
                  "soliscode-guard-spotbugs": "Gate guard", "soliscode-guard-dependency-analysis": "Gate guard",
+                 "soliscode-api-compatibility": "API compatibility", "soliscode-api-version": "API compatibility",
+                 "soliscode-api-baseline": "API compatibility", "soliscode-guard-api-compatibility": "Gate guard",
                  "soliscode-mutation": "Mutation", "soliscode-mutation-minimum": "Mutation",
                  "soliscode-guard-mutation-full": "Gate guard", "soliscode-architecture": "Architecture", "default-jar": "Other"}
         for execution, name in cases.items():

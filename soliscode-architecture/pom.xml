@@ -29,6 +29,8 @@
   <properties>
     <!-- the line coverage its own tests keep, read by its own check below -->
     <jacoco.minimum.coverage>0.90</jacoco.minimum.coverage>
+    <!-- Added in #51: the last release, which release.sh moves -->
+    <soliscode.api.baseline>1.1.0</soliscode.api.baseline>
   </properties>
 
   <dependencies>
@@ -177,6 +179,51 @@
           </execution>
         </executions>
       </plugin>
+      <!-- Added in #51: the API compatibility gate, which the api-compatibility profile gives a module with src/main/java,
+           with the parent's settings (docs/design/reference/api-compatibility-and-releases.md, section 4) -->
+      <plugin>
+        <groupId>com.github.siom79.japicmp</groupId>
+        <artifactId>japicmp-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-architecture-api-compatibility</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>cmp</goal>
+            </goals>
+            <configuration>
+              <skip>false</skip>
+              <oldVersion>
+                <dependency>
+                  <groupId>${project.groupId}</groupId>
+                  <artifactId>${project.artifactId}</artifactId>
+                  <version>${soliscode.api.baseline}</version>
+                </dependency>
+              </oldVersion>
+              <!-- the jar by its path: the plugin would look for a maven-plugin module's under its packaging -->
+              <newVersion>
+                <file>
+                  <path>${project.build.directory}/${project.build.finalName}.jar</path>
+                </file>
+              </newVersion>
+              <parameter>
+                <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
+                <breakBuildOnSourceIncompatibleModifications>true</breakBuildOnSourceIncompatibleModifications>
+                <!-- true by default: a release that cannot be found would pass -->
+                <ignoreMissingOldVersion>false</ignoreMissingOldVersion>
+                <ignoreMissingNewVersion>false</ignoreMissingNewVersion>
+                <accessModifier>protected</accessModifier>
+                <!-- the old jar read with its own dependencies, so that one removed since does not stop it -->
+                <resolveSeparateClassPaths>true</resolveSeparateClassPaths>
+                <!-- a child adds a package its module-info.java does not export, with the user's approval -->
+                <excludes>
+                  <exclude>*.internal</exclude>
+                </excludes>
+              </parameter>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <!-- Added in #32: the licence and the notice in the jar's META-INF, as Apache 2.0 asks of a redistributed
            work; copied from the root, in this module's POM and not the parent's, which a child inherits
            (docs/design/reference/licensing.md, "The shipped jars") -->
@@ -235,6 +282,16 @@
             <executions>
               <execution>
                 <id>soliscode-architecture-spotbugs</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>com.github.siom79.japicmp</groupId>
+            <artifactId>japicmp-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-architecture-api-compatibility</id>
                 <phase>none</phase>
               </execution>
             </executions>

@@ -213,6 +213,12 @@
          SpotBugs's own, and FindSecBugs, which SpotBugs loads -->
     <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
     <findsecbugs-plugin.version>1.14.0</findsecbugs-plugin.version>
+    <!-- Added in #51: the API compatibility gate, with the helper that reads its baseline; the release's SBOM and its
+         second build (api-compatibility-and-releases.md) -->
+    <japicmp-maven-plugin.version>1.1.0</japicmp-maven-plugin.version>
+    <build-helper-maven-plugin.version>3.9.0</build-helper-maven-plugin.version>
+    <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
+    <maven-artifact-plugin.version>3.7.0</maven-artifact-plugin.version>
     <!-- Added in #48: the mutation gate (mutation-testing.md) -->
     <mutastic-maven-plugin.version>1.5.3</mutastic-maven-plugin.version>
     <dependency-check.version>13.0.0</dependency-check.version>
@@ -656,6 +662,27 @@
           <groupId>org.jacoco</groupId>
           <artifactId>jacoco-maven-plugin</artifactId>
           <version>${jacoco-maven-plugin.version}</version>
+        </plugin>
+        <!-- Added in #51: the API compatibility gate and its helper, the SBOM, and artifact:compare for a release -->
+        <plugin>
+          <groupId>com.github.siom79.japicmp</groupId>
+          <artifactId>japicmp-maven-plugin</artifactId>
+          <version>${japicmp-maven-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>build-helper-maven-plugin</artifactId>
+          <version>${build-helper-maven-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.cyclonedx</groupId>
+          <artifactId>cyclonedx-maven-plugin</artifactId>
+          <version>${cyclonedx-maven-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-artifact-plugin</artifactId>
+          <version>${maven-artifact-plugin.version}</version>
         </plugin>
         <!-- Added in #50: the bug pattern gate, with the filter in soliscode-build-tools -->
         <plugin>
@@ -2515,6 +2542,242 @@
       </build>
     </profile>
 
+    <!-- Added in #51: the API compatibility gate, in each module with main code (api-compatibility-and-releases.md):
+         japicmp compares the module's public and protected API with its last release, which it names in
+         soliscode.api.baseline, and an incompatible change fails unless the major version changed. Declared after
+         spotbugs and before mutation, the slowest, and before the categories' profiles, since the iteration category
+         leaves it out. -->
+    <profile>
+      <id>api-compatibility</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/main/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-api-baseline</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>soliscode.api.baseline</property>
+                      <message>A module with main code sets soliscode.api.baseline, its last release on Maven Central, or
+                        none (docs/design/reference/build-and-test.md in soliscode-parent, "What a child adds").</message>
+                      <regex>none|\d+\.\d+\.\d+</regex>
+                      <regexMessage>soliscode.api.baseline is a release's version, such as 1.0.0, or none.</regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>soliscode.api.baseline</property>
+                      <regex><![CDATA[none|(?!\Q${project.version}\E$)\Q${project.artifact.selectedVersion.majorVersion}\E\..*]]></regex>
+                      <regexMessage><![CDATA[soliscode.api.baseline is ${soliscode.api.baseline}, and this build is ${project.version}: the baseline is an earlier release of the same major version. For a new major version, set it to none until that version's first release (docs/design/reference/api-compatibility-and-releases.md in soliscode-parent, section 1).]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+              <!-- The gate guard for the API compatibility gate -->
+              <execution>
+                <id>soliscode-guard-api-compatibility</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <!-- literal, and the rule lists overridden, so that neither a -D nor this plugin's configuration in a
+                       child turns the guard off (architecture.md, section 5) -->
+                  <skip>false</skip>
+                  <fail>true</fail>
+                  <rulesToSkip combine.self="override"/>
+                  <rulesToExecute combine.self="override"/>
+                  <commandLineRules combine.self="override"/>
+                  <rules>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.siom79.japicmp:japicmp-maven-plugin).version</property>
+                      <regex><![CDATA[\Q\E\Q${japicmp-maven-plugin.version}\E]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's plugin version was changed: soliscode-parent sets japicmp-maven-plugin \Q\E\Q${japicmp-maven-plugin.version}\E, and this build has ${project.build.pluginsAsMap(com.github.siom79.japicmp:japicmp-maven-plugin).version}. Remove the version from this project's POM, its plugin entry or a property of the same name (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.siom79.japicmp:japicmp-maven-plugin).dependencies</property>
+                      <regex><![CDATA[\[\]]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's plugin dependencies were changed: soliscode-parent gives japicmp-maven-plugin none. Remove the dependencies this project adds to the plugin (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.siom79.japicmp:japicmp-maven-plugin).executionsAsMap(soliscode-api-compatibility).phase</property>
+                      <regex><![CDATA[verify]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's execution soliscode-api-compatibility was moved out of its phase by this project's POM: soliscode-parent binds it to verify. Remove the phase this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.siom79.japicmp:japicmp-maven-plugin).executionsAsMap(soliscode-api-compatibility).goals</property>
+                      <regex><![CDATA[\[cmp\]]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's execution soliscode-api-compatibility has other goals than soliscode-parent's, cmp alone. Remove the goals this project gives an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <!-- each setting as a direct child of configuration, or of its parameter: the groups s1, s2 and on
+                         step over the whole elements before it, so that one moved out of place, where the plugin does
+                         not read most of them, does not count; a self-closed parameter holds none -->
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.siom79.japicmp:japicmp-maven-plugin).executionsAsMap(soliscode-api-compatibility).configuration</property>
+                      <regex><![CDATA[(?s)(?=(?:<\?xml[^>]*>\s*)?<configuration(?: [^>]*)?>(?:\s*<(?<s1>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s1>[ >/])[^<]*)*</\k<s1>>))*\s*<skip>\$\{soliscode\.api\.unreleased\}</skip>)(?=(?:<\?xml[^>]*>\s*)?<configuration(?: [^>]*)?>(?:\s*<(?<s2>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s2>[ >/])[^<]*)*</\k<s2>>))*\s*<oldVersion>\s*<dependency>\s*<groupId>\Q${project.groupId}\E</groupId>\s*<artifactId>\Q${project.artifactId}\E</artifactId>\s*<version>\Q${soliscode.api.baseline}\E</version>\s*</dependency>\s*</oldVersion>)(?=(?:<\?xml[^>]*>\s*)?<configuration(?: [^>]*)?>(?:\s*<(?<s3>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s3>[ >/])[^<]*)*</\k<s3>>))*\s*<newVersion>\s*<file>\s*<path>\Q${project.build.directory}/${project.build.finalName}.jar\E</path>\s*</file>\s*</newVersion>)(?=(?:<\?xml[^>]*>\s*)?<configuration(?: [^>]*)?>(?:\s*<(?<s4>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s4>[ >/])[^<]*)*</\k<s4>>))*\s*<parameter(?: [^>]*)?(?<!/)>(?:\s*<(?<s5>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s5>[ >/])[^<]*)*</\k<s5>>))*\s*<breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>)(?=(?:<\?xml[^>]*>\s*)?<configuration(?: [^>]*)?>(?:\s*<(?<s6>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s6>[ >/])[^<]*)*</\k<s6>>))*\s*<parameter(?: [^>]*)?(?<!/)>(?:\s*<(?<s7>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s7>[ >/])[^<]*)*</\k<s7>>))*\s*<breakBuildOnSourceIncompatibleModifications>true</breakBuildOnSourceIncompatibleModifications>)(?=(?:<\?xml[^>]*>\s*)?<configuration(?: [^>]*)?>(?:\s*<(?<s8>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s8>[ >/])[^<]*)*</\k<s8>>))*\s*<parameter(?: [^>]*)?(?<!/)>(?:\s*<(?<s9>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s9>[ >/])[^<]*)*</\k<s9>>))*\s*<ignoreMissingOldVersion>false</ignoreMissingOldVersion>)(?=(?:<\?xml[^>]*>\s*)?<configuration(?: [^>]*)?>(?:\s*<(?<s10>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s10>[ >/])[^<]*)*</\k<s10>>))*\s*<parameter(?: [^>]*)?(?<!/)>(?:\s*<(?<s11>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s11>[ >/])[^<]*)*</\k<s11>>))*\s*<ignoreMissingNewVersion>false</ignoreMissingNewVersion>)(?=(?:<\?xml[^>]*>\s*)?<configuration(?: [^>]*)?>(?:\s*<(?<s12>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s12>[ >/])[^<]*)*</\k<s12>>))*\s*<parameter(?: [^>]*)?(?<!/)>(?:\s*<(?<s13>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s13>[ >/])[^<]*)*</\k<s13>>))*\s*<accessModifier>protected</accessModifier>)(?=(?:<\?xml[^>]*>\s*)?<configuration(?: [^>]*)?>(?:\s*<(?<s14>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s14>[ >/])[^<]*)*</\k<s14>>))*\s*<parameter(?: [^>]*)?(?<!/)>(?:\s*<(?<s15>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s15>[ >/])[^<]*)*</\k<s15>>))*\s*<resolveSeparateClassPaths>true</resolveSeparateClassPaths>)(?!.*<[A-Za-z]+-)(?!.*<(?:includes|onlyBinaryIncompatible|overrideCompatibilityChangeParameters|postAnalysisScript|includeModules|excludeModules|packagingSupporteds|ignoreMissingClasses|ignoreMissingClassesByRegularExpressions|ignoreMissingOptionalDependency|ignoreNonResolvableArtifacts|breakBuildIfCausedByExclusion|excludeExclusively|includeExclusively|oldVersions|newVersions|dependencies|oldClassPathDependencies|newClassPathDependencies|breakBuildBasedOnSemanticVersioning|breakBuildBasedOnSemanticVersioningForMajorVersionZero)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's execution soliscode-api-compatibility was changed by this project's configuration of japicmp-maven-plugin: soliscode-parent fixes skip, oldVersion, newVersion, breakBuildOnBinaryIncompatibleModifications, breakBuildOnSourceIncompatibleModifications, ignoreMissingOldVersion, ignoreMissingNewVersion, accessModifier and resolveSeparateClassPaths there, and refuses includes, onlyBinaryIncompatible, overrideCompatibilityChangeParameters, postAnalysisScript, includeModules, excludeModules, packagingSupporteds, ignoreMissingClasses, ignoreMissingClassesByRegularExpressions, ignoreMissingOptionalDependency, ignoreNonResolvableArtifacts, breakBuildIfCausedByExclusion, excludeExclusively, includeExclusively, oldVersions, newVersions, dependencies, oldClassPathDependencies, newClassPathDependencies, breakBuildBasedOnSemanticVersioning, breakBuildBasedOnSemanticVersioningForMajorVersionZero, and any name written with hyphens, which Maven reads as the same setting; each setting stays where soliscode-parent has it, since the plugin does not read most of them elsewhere. Remove this project's setting, at plugin level or in an execution of that id, or its property soliscode.api.unreleased (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.siom79.japicmp:japicmp-maven-plugin).executionsAsMap(soliscode-api-compatibility).configuration</property>
+                      <regex><![CDATA[(?s)(?!.*<(skip|oldVersion|newVersion|dependency|file|path|parameter|breakBuildOnBinaryIncompatibleModifications|breakBuildOnSourceIncompatibleModifications|ignoreMissingOldVersion|ignoreMissingNewVersion|accessModifier|resolveSeparateClassPaths|excludes)[ >/].*<\1[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's execution soliscode-api-compatibility repeats an element soliscode-parent gives there: one of skip, oldVersion, newVersion, dependency, file, path, parameter, breakBuildOnBinaryIncompatibleModifications, breakBuildOnSourceIncompatibleModifications, ignoreMissingOldVersion, ignoreMissingNewVersion, accessModifier, resolveSeparateClassPaths, excludes appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(com.github.siom79.japicmp:japicmp-maven-plugin).executionsAsMap(soliscode-api-compatibility).configuration</property>
+                      <regex><![CDATA[(?s)(?:<\?xml[^>]*>\s*)?<configuration(?: [^>]*)?>(?:\s*<(?<s16>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s16>[ >/])[^<]*)*</\k<s16>>))*\s*<parameter(?: [^>]*)?(?<!/)>(?:\s*<(?<s17>[\w.]+)(?: [^>]*)?(?:/>|>[^<]*(?:<(?!/?\k<s17>[ >/])[^<]*)*</\k<s17>>))*\s*<excludes(?: combine\.children="append")?>\s*<exclude>\*\.internal</exclude>(?:\s*<exclude>[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+</exclude>)*\s*</excludes>.*]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's list of packages that are not API was changed: it keeps soliscode-parent's *.internal first, then holds whole package names only, with no wildcard, class or member, each with the user's approval. Add yours in an execution of the id soliscode-api-compatibility, under parameter, in excludes with combine.children="append" (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:build-helper-maven-plugin).executionsAsMap(soliscode-api-version).phase</property>
+                      <regex><![CDATA[post-integration-test]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's helper execution soliscode-api-version, which tells the gate whether this module has a release, was changed by this project's configuration of build-helper-maven-plugin. Remove this project's phase, goal or setting from an execution of that id, or from the plugin's own configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:build-helper-maven-plugin).executionsAsMap(soliscode-api-version).goals</property>
+                      <regex><![CDATA[\[regex-property\]]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's helper execution soliscode-api-version, which tells the gate whether this module has a release, was changed by this project's configuration of build-helper-maven-plugin. Remove this project's phase, goal or setting from an execution of that id, or from the plugin's own configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:build-helper-maven-plugin).executionsAsMap(soliscode-api-version).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<name>soliscode\.api\.unreleased</name>)(?=.*<value>\Q${soliscode.api.baseline}\E</value>)(?=.*<regex>\^\[0-9\.\]\+\$</regex>)(?=.*<replacement>false</replacement>)(?=.*<failIfNoMatch>false</failIfNoMatch>)(?!.*<(name|value|regex|replacement|failIfNoMatch)[ >/].*<\1[ >/])(?!.*<(?:replacements|replacementLiteral|toLowerCase|toUpperCase)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's helper execution soliscode-api-version, which tells the gate whether this module has a release, was changed by this project's configuration of build-helper-maven-plugin. Remove this project's phase, goal or setting from an execution of that id, or from the plugin's own configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:build-helper-maven-plugin).executionsAsMap(soliscode-api-unreleased).phase</property>
+                      <regex><![CDATA[post-integration-test]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's helper execution soliscode-api-unreleased, which tells the gate whether this module has a release, was changed by this project's configuration of build-helper-maven-plugin. Remove this project's phase, goal or setting from an execution of that id, or from the plugin's own configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:build-helper-maven-plugin).executionsAsMap(soliscode-api-unreleased).goals</property>
+                      <regex><![CDATA[\[regex-property\]]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's helper execution soliscode-api-unreleased, which tells the gate whether this module has a release, was changed by this project's configuration of build-helper-maven-plugin. Remove this project's phase, goal or setting from an execution of that id, or from the plugin's own configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.build.pluginsAsMap(org.codehaus.mojo:build-helper-maven-plugin).executionsAsMap(soliscode-api-unreleased).configuration</property>
+                      <regex><![CDATA[(?s)(?=.*<name>soliscode\.api\.unreleased</name>)(?=.*<value>\$\{soliscode\.api\.unreleased\}</value>)(?=.*<regex>\^none\$</regex>)(?=.*<replacement>true</replacement>)(?=.*<failIfNoMatch>false</failIfNoMatch>)(?!.*<(name|value|regex|replacement|failIfNoMatch)[ >/].*<\1[ >/])(?!.*<(?:replacements|replacementLiteral|toLowerCase|toUpperCase)[ >/]).*]]></regex>
+                      <regexMessage><![CDATA[The API compatibility gate's helper execution soliscode-api-unreleased, which tells the gate whether this module has a release, was changed by this project's configuration of build-helper-maven-plugin. Remove this project's phase, goal or setting from an execution of that id, or from the plugin's own configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.properties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )japicmp\.[^=,}]*=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in this project's POM properties changes the API compatibility gate: soliscode-parent refuses every japicmp.* property. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.userProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:japicmp\.[^=,}]*|soliscode\.api\.unreleased)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) changes the API compatibility gate: soliscode-parent refuses every japicmp.* property, and soliscode.api.unreleased, which would skip the gate. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.systemProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:japicmp\.[^=,}]*|soliscode\.api\.unreleased)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) changes the API compatibility gate: soliscode-parent refuses every japicmp.* property, and soliscode.api.unreleased, which would skip the gate. Remove it (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").]]></regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- The gate's skip, from the baseline: a version to false, then none to true. In the phase before verify, so
+               that they come before the gate whatever the order of a child's plugins, and replace a value the
+               property was given earlier in the build. -->
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-api-version</id>
+                <phase>post-integration-test</phase>
+                <goals>
+                  <goal>regex-property</goal>
+                </goals>
+                <configuration>
+                  <name>soliscode.api.unreleased</name>
+                  <value>${soliscode.api.baseline}</value>
+                  <regex>^[0-9.]+$</regex>
+                  <replacement>false</replacement>
+                  <failIfNoMatch>false</failIfNoMatch>
+                </configuration>
+              </execution>
+              <execution>
+                <id>soliscode-api-unreleased</id>
+                <phase>post-integration-test</phase>
+                <goals>
+                  <goal>regex-property</goal>
+                </goals>
+                <configuration>
+                  <name>soliscode.api.unreleased</name>
+                  <value>${soliscode.api.unreleased}</value>
+                  <regex>^none$</regex>
+                  <replacement>true</replacement>
+                  <failIfNoMatch>false</failIfNoMatch>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>com.github.siom79.japicmp</groupId>
+            <artifactId>japicmp-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-api-compatibility</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>cmp</goal>
+                </goals>
+                <configuration>
+                  <skip>${soliscode.api.unreleased}</skip>
+                  <oldVersion>
+                    <dependency>
+                      <groupId>${project.groupId}</groupId>
+                      <artifactId>${project.artifactId}</artifactId>
+                      <version>${soliscode.api.baseline}</version>
+                    </dependency>
+                  </oldVersion>
+                  <!-- the jar by its path: the plugin would look for a maven-plugin module's under its packaging -->
+                  <newVersion>
+                    <file>
+                      <path>${project.build.directory}/${project.build.finalName}.jar</path>
+                    </file>
+                  </newVersion>
+                  <parameter>
+                    <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
+                    <breakBuildOnSourceIncompatibleModifications>true</breakBuildOnSourceIncompatibleModifications>
+                    <!-- true by default: a release that cannot be found would pass -->
+                    <ignoreMissingOldVersion>false</ignoreMissingOldVersion>
+                    <ignoreMissingNewVersion>false</ignoreMissingNewVersion>
+                    <accessModifier>protected</accessModifier>
+                    <!-- the old jar read with its own dependencies, so that one removed since does not stop it -->
+                    <resolveSeparateClassPaths>true</resolveSeparateClassPaths>
+                    <!-- a child adds a package its module-info.java does not export, with the user's approval -->
+                    <excludes>
+                      <exclude>*.internal</exclude>
+                    </excludes>
+                  </parameter>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
     <!-- Added in #48: the mutation gate, in each module with main code (mutation-testing.md): Mutastic changes the
          code a piece at a time and runs the unit tests against each change; the share they catch is at least the
          module's mutation.minimum.score. Declared after architecture, so that at verify every other gate has its say
@@ -3165,6 +3428,18 @@
                       <regex><![CDATA[(?s)(?=.*<autoPublish>false</autoPublish>)(?!.*<autoPublish>(?!false</autoPublish>))(?=.*<waitForPublishCompletion>false</waitForPublishCompletion>)(?!.*<waitForPublishCompletion>(?!false</waitForPublishCompletion>))(?=.*<waitUntil>validated</waitUntil>)(?!.*<waitUntil>(?!validated</waitUntil>))(?!.*<(autoPublish|waitForPublishCompletion|waitUntil)[ >/].*<\1[ >/]).*]]></regex>
                       <regexMessage><![CDATA[The publishing plugin's execution injected-central-publishing was changed by this project's configuration: soliscode-parent fixes autoPublish false, waitForPublishCompletion false and waitUntil validated there, each once. Remove this project's execution of that id, or its setting (docs/design/reference/maven-central.md in soliscode-parent, section 3).]]></regexMessage>
                     </requireProperty>
+                    <!-- Added in #51: the SBOM's plugin reads these from the JVM before its own configuration, so the
+                         literals below cannot hold them -->
+                    <requireProperty>
+                      <property>session.userProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:cyclonedx\.skip|maven\.deploy\.skip|skipPublishing|skipNexusStagingDeployMojo)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the command line (-D) would leave the SBOM, or a module of it, out of the release: soliscode-parent refuses cyclonedx.skip, maven.deploy.skip, skipPublishing and skipNexusStagingDeployMojo there, which cyclonedx-maven-plugin reads itself, whatever the POM says. Remove it; a module that is not deployed says so in its own POM (docs/design/reference/api-compatibility-and-releases.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>session.systemProperties</property>
+                      <regex><![CDATA[(?s)(?!.*(?:\{|, )(?:cyclonedx\.skip|maven\.deploy\.skip|skipPublishing|skipNexusStagingDeployMojo)=).*]]></regex>
+                      <regexMessage><![CDATA[A property set in the JVM's properties (.mvn/jvm.config, MAVEN_OPTS) would leave the SBOM, or a module of it, out of the release: soliscode-parent refuses cyclonedx.skip, maven.deploy.skip, skipPublishing and skipNexusStagingDeployMojo there, which cyclonedx-maven-plugin reads itself, whatever the POM says. Remove it; a module that is not deployed says so in its own POM (docs/design/reference/api-compatibility-and-releases.md in soliscode-parent, section 2).]]></regexMessage>
+                    </requireProperty>
                   </rules>
                 </configuration>
               </execution>
@@ -3204,6 +3479,38 @@
                   <classesDirectory>${project.build.directory}/reports/apidocs</classesDirectory>
                   <skipIfEmpty>false</skipIfEmpty>
                   <forceCreation>true</forceCreation>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- Added in #51: the SBOM, one CycloneDX file for the whole library, attached to the root project at package, so
+               that the signature and the upload take it too (api-compatibility-and-releases.md, section 2). It lists
+               what the library brings to its users. The plugin leaves out a module that is not deployed. Literals,
+               so that no -D of the same name changes what is published, but cyclonedx.skip, which the plugin reads
+               from the JVM first: the profile's guard refuses it. -->
+          <plugin>
+            <groupId>org.cyclonedx</groupId>
+            <artifactId>cyclonedx-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-publish-sbom</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>makeAggregateBom</goal>
+                </goals>
+                <configuration>
+                  <skip>false</skip>
+                  <skipAttach>false</skipAttach>
+                  <skipNotDeployed>true</skipNotDeployed>
+                  <classifier>cyclonedx</classifier>
+                  <outputFormat>json</outputFormat>
+                  <schemaVersion>1.6</schemaVersion>
+                  <!-- one, on the root, not another in each module -->
+                  <outputReactorProjects>false</outputReactorProjects>
+                  <includeCompileScope>true</includeCompileScope>
+                  <includeRuntimeScope>true</includeRuntimeScope>
+                  <includeProvidedScope>false</includeProvidedScope>
+                  <includeTestScope>false</includeTestScope>
                 </configuration>
               </execution>
             </executions>
@@ -3345,6 +3652,15 @@
               </execution>
               <execution>
                 <id>soliscode-guard-spotbugs</id>
+                <phase>none</phase>
+              </execution>
+              <!-- Added in #51 -->
+              <execution>
+                <id>soliscode-api-baseline</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-guard-api-compatibility</id>
                 <phase>none</phase>
               </execution>
               <execution>
@@ -3566,6 +3882,31 @@
             <executions>
               <execution>
                 <id>soliscode-spotbugs</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- Added in #51: the API compatibility gate and its helpers -->
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-api-version</id>
+                <phase>none</phase>
+              </execution>
+              <execution>
+                <id>soliscode-api-unreleased</id>
+                <phase>none</phase>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>com.github.siom79.japicmp</groupId>
+            <artifactId>japicmp-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>soliscode-api-compatibility</id>
                 <phase>none</phase>
               </execution>
             </executions>

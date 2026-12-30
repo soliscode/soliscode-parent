@@ -78,13 +78,18 @@ A numbered version of the parent and build-tools, `1.1.N` from 1.1.0, deployed t
 
 The `revision` property, which holds a project's version when its POM gives `<version>${revision}</version>`. The parent's is `1.1-SNAPSHOT` (`0.1-SNAPSHOT` on 0.1.19 and earlier), and a library inherits it unless it sets its own. See [Getting started](02-getting-started.md).
 
+## SBOM
+
+A software bill of materials: a file that lists the libraries a library brings with it, with their versions and licences. **From the next release:** each deploy to [Maven Central](#maven-central) has one ([Deploying to Maven Central](04-everyday-work.md#deploying-to-maven-central)).
+
 ## Setup project
 
-A child project that the parent's build installs before the others, so that they can depend on it. The parent has sixteen setup projects:
+A child project that the parent's build installs before the others, so that they can depend on it. The parent has seventeen setup projects:
 
 - for the licence gate: dependencies with a licence that isn't allowed, with no licence at all, and with four spellings of allowed licences; and six for its shipped-scope check, under GPL-3.0, plain GPL-2.0, AGPL-3.0, the SSPL, the GPL with the Classpath exception, and GPL-2.0 or MIT;
 - for the architecture gate: a test jar, a jar of ArchUnit configuration and another version of the rules jar;
-- for the performance gate's [guard](#gate-guard): other versions of its two jars.
+- for the performance gate's [guard](#gate-guard): other versions of its two jars;
+- for the API compatibility gate, from the next release: a small library at version 1.0.0, to compare with.
 
 See [For maintainers of the parent](08-maintainers.md).
 

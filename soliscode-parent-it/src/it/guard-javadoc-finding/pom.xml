@@ -21,6 +21,7 @@
   <properties>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
     <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
     <maven.javadoc.skippedModules>guard-javadoc-finding</maven.javadoc.skippedModules>
   </properties>
 

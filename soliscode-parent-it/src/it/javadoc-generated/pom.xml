@@ -26,6 +26,7 @@
     <!-- This project is about Javadoc (coverage-generated shows the coverage gate with JMH's classes, #11) -->
     <jacoco.minimum.coverage>0.00</jacoco.minimum.coverage>
     <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
   </properties>
 
   <dependencies>

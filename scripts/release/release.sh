@@ -8,6 +8,9 @@
 # Since #45 the release is then deployed to Maven Central by hand, by scripts/release/deploy.sh (maven-central.md).
 # The plugin's manifests carry the release's version and marketplace name on the tag, and go back to
 # main's (no version, soliscode-main) in a second commit. Only the tag is pushed.
+# Since #51 the release is built twice, the second time in a worktree, and nothing is tagged unless both give the same
+# files; and the second commit moves soliscode.api.baseline, the release the API compatibility gate compares with, to
+# the new version (docs/design/reference/api-compatibility-and-releases.md, section 3).
 #
 # Usage: scripts/release/release.sh --changes <file> [--trailer <line>]
 #   <file> holds the release's changes as Markdown bullets, without a heading.
@@ -106,13 +109,27 @@ short=$(git rev-parse --short HEAD)
 
 # 4. Build and install the release. The child projects run again, against this version: the record
 # shows them green for this tree, and this run shows the artifacts being installed are the ones tested.
-echo "release.sh: building and installing $version from $short"
-mvn -B -Drevision="$version" ${profile[@]+"${profile[@]}"} clean install
+# Since #51 with a fixed timestamp, the commit's, so that the same files can be built again.
+timestamp=$(build_timestamp "$commit")
+echo "release.sh: building and installing $version from $short, at $timestamp"
+mvn -B -Drevision="$version" -Dproject.build.outputTimestamp="$timestamp" ${profile[@]+"${profile[@]}"} clean install
 # The installed POM holds the gate guard's versions as literals (architecture.md, section 5): a marker left before
 # a property name means the literal step did not run, and the guard would follow a child's property.
 if grep -qE '\\Q\\E\\Q\$\{[A-Za-z]' .flattened-pom.xml; then
     die "the installed POM, .flattened-pom.xml, still holds a gate guard marker (\\Q\\E\\Q\${...}); the literal step did not run"
 fi
+
+# Added in #51: the second build, of the same commit in another directory, compared with the files just installed. It
+# makes the files alone: the build above is the one tested, so this one runs no test and stops at package (the user's
+# decision on #51).
+echo "release.sh: building $version again, to compare its files"
+work=$(mktemp -d "${TMPDIR:-/tmp}/soliscode-release.XXXXXX")
+# its own worktree alone: git worktree prune would also drop the record of another one that is out of reach for now
+trap 'git -C "$root" worktree remove --force "$work/tree" 2> /dev/null || true; rm -rf "$work"' EXIT
+git worktree add --detach "$work/tree" "$commit" > /dev/null
+(cd "$work/tree" && mvn -B -Drevision="$version" -Dproject.build.outputTimestamp="$timestamp" -DskipTests \
+    -P '!soliscode-merge,!soliscode-iterate' -pl '!soliscode-parent-it' -Dcompare.fail=true clean package artifact:compare) \
+    || die "the second build of $version failed, or its files differ from the first's (see above); nothing is tagged"
 
 # 5. The entry in RELEASES.md, and the plugin's manifests at the release. From here, a failure restores
 # all three from HEAD.
@@ -144,9 +161,9 @@ if [[ "$installed" != "$version" || "$plugin_version" != "$version" ]]; then
     die "the versions differ: the release is $version, the installed parent POM $installed, the plugin $plugin_version"
 fi
 
-python3 -I - "$root/RELEASES.md" "$changes" "$version" "$(date +%Y-%m-%d)" "$short" "$projects" "${recorded:-}" <<'EOF'
+python3 -I - "$root/RELEASES.md" "$changes" "$version" "$(date +%Y-%m-%d)" "$short" "$projects" "${recorded:-}" "$timestamp" <<'EOF'
 import re, sys
-path, changes_path, version, date, commit, projects, performance = sys.argv[1:]
+path, changes_path, version, date, commit, projects, performance, timestamp = sys.argv[1:]
 # since #33: whether the verify ran the performance gate's own child projects, as its record says
 performance = {"ran": ", the performance-* ones included", "not-needed": ", the performance-* ones not needed",
                "left-out": ", the performance-* ones left out"}.get(performance, "")
@@ -154,7 +171,8 @@ text = open(path, encoding="utf-8").read()
 changes = open(changes_path, encoding="utf-8").read().strip()
 entry = (
     f"## {version} — {date}\n\n"
-    f"Commit `{commit}`. Full verify: {projects} child projects, all as expected{performance}.\n\n"
+    f"Commit `{commit}`. Full verify: {projects} child projects, all as expected{performance}. Built twice, with the same files; "
+    f"to build them again: the tag, with `-Drevision={version} -Dproject.build.outputTimestamp={timestamp}`.\n\n"
     f"Install coordinates: `com.soliscode:soliscode-parent:{version}` (pom), "
     f"`com.soliscode:soliscode-build-tools:{version}`, "
     f"`com.soliscode:soliscode-architecture:{version}`, "
@@ -190,13 +208,24 @@ if ! git tag -a "$tag" -m "Release $version" "$release_commit"; then
     die "the release commit is made, but tagging failed. Tag it by hand: git tag -a $tag -m \"Release $version\" $release_commit"
 fi
 
-# 7. main goes on as 1.1-SNAPSHOT: the plugin's manifests as they were before the release.
+# 7. main goes on as 1.1-SNAPSHOT: the plugin's manifests as they were before the release, and since #51 the release as
+# the API baseline of each module that is published and has code, whatever it was before (the fixtures' none stays).
+baselines=(soliscode-architecture/pom.xml soliscode-performance-api/pom.xml soliscode-performance-maven-plugin/pom.xml)
 git show "$commit:$plugin_json" > "$plugin_json"
 git show "$commit:$marketplace_json" > "$marketplace_json"
-git add "$plugin_json" "$marketplace_json"
+python3 -I - "$version" "${baselines[@]}" <<'EOF' || die "$tag is made, but soliscode.api.baseline could not be set in ${baselines[*]}. Set it to $version there by hand, and commit these with $plugin_json and $marketplace_json; then push the tag: git push origin refs/tags/$tag"
+import re, sys
+for path in sys.argv[2:]:
+    text = open(path, encoding="utf-8").read()
+    text, n = re.subn(r"(<soliscode\.api\.baseline>)[^<]*(</soliscode\.api\.baseline>)", rf"\g<1>{sys.argv[1]}\g<2>", text)
+    if n != 1:
+        sys.exit(f"release.sh: {path} sets soliscode.api.baseline {n} times, not once")
+    open(path, "w", encoding="utf-8").write(text)
+EOF
+git add "$plugin_json" "$marketplace_json" "${baselines[@]}"
 start="Start 1.1-SNAPSHOT after $version"
 if ! { if [[ -n "$trailers" ]]; then git commit -q -m "$start" -m "$trailers"; else git commit -q -m "$start"; fi; }; then
-    die "$tag is made, but the commit that takes main back to 1.1-SNAPSHOT failed. Make it by hand: git show $commit:$plugin_json > $plugin_json && git show $commit:$marketplace_json > $marketplace_json && git add $plugin_json $marketplace_json && git commit -m \"$start\"; then push the tag: git push origin refs/tags/$tag"
+    die "$tag is made, but the commit that takes main back to 1.1-SNAPSHOT failed (see above). Its files are staged: once the cause is fixed, run git commit -m \"$start\"; then push the tag: git push origin refs/tags/$tag"
 fi
 
 # 8. Push the tag alone, so that a child can fetch the plugin at it. The two commits reach origin with

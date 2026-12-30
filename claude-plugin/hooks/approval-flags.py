@@ -7,7 +7,8 @@ switch, a property that narrows or lowers a gate, a gate's profile turned off, a
 that demotes a check, a property passed to Maven through the JVM's options, and since #30 the performance
 gate's baselines (its `baseline` goal, an edit under src/performance/baselines/, a shell command that writes
 there), since #48 the mutation gate's (what skips, narrows or lowers it, and its exclusion files), and
-since #50 the bug pattern gate's properties and profile and the dependency analysis's properties. This
+since #50 the bug pattern gate's properties and profile and the dependency analysis's properties, and since #51
+the API compatibility gate's, and what leaves out a release's comparison or a deploy's SBOM. This
 hook spots those in a command that runs Maven or the project's scripts, in an edit, or in a command that
 writes to a baseline or an exclusion file, and returns "ask", so that Claude Code's permission
 prompt puts the command, and the rule, to the user; their answer is the approval, for that command
@@ -58,11 +59,18 @@ ALWAYS = {
     "failOnWarning": "-DfailOnWarning is never used: it would demote the dependency analysis",
     "ignoreNonCompile": "a property that narrows the dependency analysis",
     "ignoreUnusedRuntime": "a property that narrows the dependency analysis",
+    # Added in #51 (the user's decision): the API compatibility gate, whose other properties are in PREFIXES, the
+    # comparison of a release's two builds, and the SBOM of a deploy
+    "soliscode.api.baseline": "-Dsoliscode.api.baseline changes the release the API compatibility gate compares with",
+    "soliscode.api.unreleased": "-Dsoliscode.api.unreleased skips the API compatibility gate",
+    "compare.fail": "-Dcompare.fail lets a release whose second build differs pass",
+    "cyclonedx.skip": "-Dcyclonedx.skip leaves the SBOM out of a deploy",
 }
-# Properties that need approval by how their name starts, whatever the goal (#50).
+# Properties that need approval by how their name starts, whatever the goal (#50, #51).
 PREFIXES = {
     "spotbugs.": "a spotbugs. property skips or narrows the bug pattern gate",
     "mdep.analyze.": "an mdep.analyze. property skips or narrows the dependency analysis",
+    "japicmp.": "a japicmp. property skips or narrows the API compatibility gate",
 }
 # Properties that need approval only in a verify: fine in a child's install gate.
 IN_VERIFY = {
@@ -82,7 +90,7 @@ NOT_ITERATING = {
 }
 GATE_PROFILES = {
     "error-prone", "checkstyle-main", "checkstyle-test", "coverage", "license-main", "license-test", "architecture",
-    "performance", "mutation", "spotbugs",
+    "performance", "mutation", "spotbugs", "api-compatibility",
     # Added in #43 (the user's decision): not a gate's, but the integration tests', which -DskipITs also skips
     "soliscode-integration-test",
 }

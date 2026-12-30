@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #51: no baseline, or a wrong one on the command line: not a version, another major, the version being built, and
+     a release that does not exist. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>api-release</artifactId>
+  <version>1.0.3</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
+  </properties>
+</project>

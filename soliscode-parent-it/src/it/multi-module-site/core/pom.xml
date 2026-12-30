@@ -18,6 +18,7 @@
   <properties>
     <jacoco.minimum.coverage>0.50</jacoco.minimum.coverage>
     <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
     <!-- Points JaCoCo's reports elsewhere, which the parent fixes: the site's report still reads target/jacoco.exec,
          and verify.groovy checks its counts (#6) -->
     <jacoco.dataFile>${project.build.directory}/elsewhere.exec</jacoco.dataFile>

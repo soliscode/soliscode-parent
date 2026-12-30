@@ -23,6 +23,7 @@
   <properties>
     <jacoco.minimum.coverage>0.00</jacoco.minimum.coverage>
     <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
     <!-- the switches the gate's execution fixes, which would let a finding pass or no rule run -->
     <maven.test.failure.ignore>true</maven.test.failure.ignore>
     <maven.test.skip.exec>true</maven.test.skip.exec>

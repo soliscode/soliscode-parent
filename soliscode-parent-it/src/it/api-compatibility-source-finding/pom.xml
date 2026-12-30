@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #51: a new abstract method in a public interface: code compiled against 1.0.0 still runs, and its source no
+     longer compiles. The gate fails on source compatibility alone. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>api-release</artifactId>
+  <version>1.0-SNAPSHOT</version>
+
+  <properties>
+    <jacoco.minimum.coverage>0</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>1.0.0</soliscode.api.baseline>
+  </properties>
+</project>

@@ -25,6 +25,7 @@
     <jacoco.dataFile>${project.build.directory}/elsewhere.exec</jacoco.dataFile>
     <jacoco.minimum.coverage>0.90</jacoco.minimum.coverage>
     <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
   </properties>
 
   <dependencies>

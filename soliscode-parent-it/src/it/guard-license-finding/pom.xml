@@ -21,6 +21,7 @@
   <properties>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
     <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
     <license.includedTypes>pom</license.includedTypes>
   </properties>
 

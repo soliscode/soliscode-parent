@@ -24,6 +24,7 @@
   <properties>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
     <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
     <!-- A bundle copy of the report: soliscode-license writes the list of every scope there, and the shipped check,
          which runs second, must leave it (#19, decision 9) -->
     <license.generateBundle>true</license.generateBundle>

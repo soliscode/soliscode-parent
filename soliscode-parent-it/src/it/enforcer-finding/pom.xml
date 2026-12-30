@@ -24,6 +24,7 @@
     <enforcer.fail>false</enforcer.fail>
     <!-- set, so that the coverage minimum alone is missing (#48) -->
     <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
   </properties>
 
   <dependencies>

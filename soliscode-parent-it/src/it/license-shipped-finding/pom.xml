@@ -25,6 +25,7 @@
   <properties>
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
     <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
     <!-- The plugin's own switches, which the parent fixes: the check still runs and still fails -->
     <license.skipAddThirdParty>true</license.skipAddThirdParty>
     <license.failOnBlacklist>false</license.failOnBlacklist>

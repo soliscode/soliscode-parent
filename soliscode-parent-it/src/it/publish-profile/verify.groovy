@@ -31,9 +31,17 @@ assert packaged == written : "the Javadoc jar is not the gate's output: ${(packa
 def bundle = new File(target, 'central-publishing/central-bundle.zip')
 assert bundle.exists() : 'no bundle was staged'
 def staged = entries(bundle)
-['publish-profile-1.pom', 'publish-profile-1.jar', 'publish-profile-1-sources.jar', 'publish-profile-1-javadoc.jar'].each {
+['publish-profile-1.pom', 'publish-profile-1.jar', 'publish-profile-1-sources.jar', 'publish-profile-1-javadoc.jar',
+ // Added in #51: the SBOM
+ 'publish-profile-1-cyclonedx.json'].each {
   assert staged.contains("com/soliscode/it/publish-profile/1/${it}".toString()) : "the bundle lacks ${it}"
 }
+// Added in #51: it lists what the library brings to its users, and no test library; -Dcyclonedx.skipAttach had no effect
+def sbom = new groovy.json.JsonSlurper().parse(new File(target, 'bom.json'))
+assert sbom.bomFormat == 'CycloneDX' && sbom.metadata.component.name == 'publish-profile' : 'the SBOM is not this library\'s'
+def listed = sbom.components*.name
+assert listed.contains('commons-lang3') : "the SBOM lacks the runtime dependency: ${listed}"
+assert !listed.any { it.startsWith('junit') } : "the SBOM lists a test library: ${listed}"
 assert log.contains('Skipping the upload of the bundle') : 'the upload was not skipped'
 
 // The literals held: the publish goal's configuration as -X logs it

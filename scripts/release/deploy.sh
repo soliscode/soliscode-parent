@@ -44,7 +44,7 @@ remote_tag_commit() {
 }
 
 # Checks the bundle the plugin staged (step 4): the five artifacts and nothing else, each with its POM and
-# signatures, each jar with its sources and Javadoc jars, and an index.html in the documented ones' Javadoc. Prints
+# signatures, since #51 the SBOM on the parent, each jar with its sources and Javadoc jars, and an index.html in the documented ones' Javadoc. Prints
 # each problem; succeeds when there is none.
 bundle_problems() {
     python3 -I - "$1" "$2" "${published[*]}" "${documented[*]}" <<'EOF'
@@ -62,7 +62,9 @@ with zipfile.ZipFile(bundle) as z:
     for a in published:
         base = f"com/soliscode/{a}/{version}/{a}-{version}"
         files = [base + ".pom"]
-        if a != "soliscode-parent":
+        if a == "soliscode-parent":
+            files.append(base + "-cyclonedx.json")   # since #51, the SBOM of all five
+        else:
             files += [base + ".jar", base + "-sources.jar", base + "-javadoc.jar"]
         for f in files:
             if f not in names:
@@ -114,7 +116,7 @@ main() {
     fi
     command -v gpg > /dev/null || die "gpg is not on the PATH; the profile soliscode-publish signs with it"
 
-    local tag commit verified_tree before=""
+    local tag commit verified verified_tree before=""
     root=$(git rev-parse --show-toplevel)
     cd "$root"
     # shellcheck source=../lib/records.sh
@@ -130,6 +132,7 @@ main() {
         on_origin=$(remote_tag_commit "$tag")
         [[ -z "$on_origin" ]] || die "$tag exists on origin: a dry run is for the next, unreleased version"
         commit=$(git rev-parse HEAD)
+        verified=$commit
         verified_tree=$(git rev-parse 'HEAD^{tree}')
     else
         commit=$(git rev-parse -q --verify "refs/tags/$tag^{commit}") || die "no tag $tag here; release.sh makes it"
@@ -138,6 +141,7 @@ main() {
         [[ -n "$remote" ]] || die "$tag is not on origin; release.sh pushes it (git push origin refs/tags/$tag)"
         [[ "$remote" == "$commit" ]] || die "$tag on origin names $remote, here $commit"
         # 2. The verify saw the release commit's parent; the release commit changes the release's files alone.
+        verified=$(git rev-parse "$tag^")
         verified_tree=$(git rev-parse "$tag^^{tree}")
         local changed f allowed
         changed=$(git diff --name-only "$tag^" "$tag")
@@ -167,8 +171,10 @@ main() {
     trap 'git -C "$root" worktree remove --force "$work/tree" 2> /dev/null || true; git -C "$root" worktree prune; rm -rf "$work"' EXIT
     git worktree add --detach "$work/tree" "$commit" > /dev/null
     echo "deploy.sh: building $version from $(git rev-parse --short "$commit")${dry_run:+ (a dry run)}, and uploading it to the Central Portal"
-    local status=0
-    (cd "$work/tree" && mvn -Drevision="$version" "${deploy_build[@]}") || status=$?
+    # Since #51 with the timestamp release.sh built with, so that the files are the ones it compared.
+    local status=0 timestamp
+    timestamp=$(build_timestamp "$verified")
+    (cd "$work/tree" && mvn -Drevision="$version" -Dproject.build.outputTimestamp="$timestamp" "${deploy_build[@]}") || status=$?
 
     # 4. The bundle, whether or not the Portal accepted it.
     local bundle="$work/tree/target/central-publishing/central-bundle.zip" problems=""

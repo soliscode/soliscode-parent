@@ -14,7 +14,7 @@ Maven runs the gates at three points of the build. **Since 0.1.9:** a fourth, `p
 
 | Phase | Gates, in the order they run | In which modules |
 |-------|------------------------------|------------------|
-| `validate`, before anything compiles | [The enforcer](enforcer.md), then the check that `jacoco.minimum.coverage` is set. **From the next release:** `mutation.minimum.score` too | Every module; the two settings only in a module with `src/main/java` |
+| `validate`, before anything compiles | [The enforcer](enforcer.md), then the check that `jacoco.minimum.coverage` is set. **From the next release:** `mutation.minimum.score` and `soliscode.api.baseline` too | Every module; the settings only in a module with `src/main/java` |
 | | **Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard), before each gate. **Since 0.1.6:** first, before the enforcer too | Every module, and each gate's modules |
 | | [Checkstyle](checkstyle.md) | A module with `src/main/java` or `src/test/java` |
 | | [Licences](licences.md) | A module with `src/main/java` or `src/test/java` |
@@ -24,6 +24,7 @@ Maven runs the gates at three points of the build. **Since 0.1.9:** a fourth, `p
 | | **From the next release:** [Dependency analysis](dependency-analysis.md) | Every module |
 | | [Coverage](coverage.md) | A module with `src/main/java` |
 | | **From the next release:** [SpotBugs](spotbugs.md) | A module with `src/main/java`; main classes only |
+| | **From the next release:** [API compatibility](api-compatibility.md) | A module with `src/main/java`; main classes only |
 | | **From the next release:** [Mutation](mutation.md), last | A module with `src/main/java` |
 | `verify`, on request | [Dependency check](dependency-check.md) | When you ask for it with `-P dependency-check` |
 | None: its own command, `mvn soliscode-performance:run` | **Since 0.1.11:** [Performance](performance.md), and its release check in your release script | A module with an empty `.performance` file |
@@ -82,6 +83,7 @@ Audit done.
 | [Mutation](mutation.md) | **From the next release:** that a test fails when the main code is changed; in a merge build, the lines your branch changed | `Score  <n>%  [FAIL] Below the threshold of <m>: …` |
 | [SpotBugs](spotbugs.md) | **From the next release:** bug and security patterns in the compiled main code | `[ERROR] <High or Medium>: <message> [<class>] At <file>:[line <n>] <PATTERN>` |
 | [Dependency analysis](dependency-analysis.md) | **From the next release:** that each module declares the libraries it uses, and no others | `Used undeclared dependencies found:` or `Unused declared dependencies found:`, then one line for each |
+| [API compatibility](api-compatibility.md) | **From the next release:** that no change breaks the users of the module's last release, unless the major version changed | `There is at least one incompatibility: <class or member>:<what changed>` |
 | [The enforcer](enforcer.md) | Java 25, Maven 3.9, dependency versions that agree, no class twice, no `system`-scope dependency, and the coverage setting. **Since 0.1.19:** no version older than a dependency needs, no version range and no banned artifact | `Rule <n>: <rule> failed with message:` |
 | [Licences](licences.md) | Every dependency under an open-source licence, named in its POM. **Since 0.1.19:** no strong copyleft at `compile` or `runtime` scope | `License: '<name>' used by <n> dependencies:`, then `There are some forbidden licenses used` |
 | [Architecture](architecture.md) | **Since 0.1.9:** how the main code is put together: no package cycles, no standard streams or `java.util.logging`, no generic exceptions created, no field injection, no Joda-Time, no use of another package's `internal` package, no test code in main | `SolisCodeArchitectureTest.<rule>:<line> Architecture Violation [Priority: MEDIUM] - Rule '…' was violated (<n> times):`, or `… » IllegalState The architecture gate cannot check this module` |
