@@ -28,7 +28,7 @@
     <jacoco.minimum.coverage>0.70</jacoco.minimum.coverage>
     <mutation.minimum.score>75</mutation.minimum.score>
     <!-- Added in #51: the last release, which release.sh moves -->
-    <soliscode.api.baseline>1.1.0</soliscode.api.baseline>
+    <soliscode.api.baseline>1.2.0</soliscode.api.baseline>
   </properties>
 
   <dependencies>
