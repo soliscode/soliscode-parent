@@ -44,6 +44,13 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+## 1.2.0 — 2026-12-31
+
+Commit `cfbb7f8`. Full verify: 178 child projects, all as expected, the performance-* ones included. Built twice, with the same files; to build them again: the tag, with `-Drevision=1.2.0 -Dproject.build.outputTimestamp=2026-12-31T02:33:22Z`.
+
+Install coordinates: `com.soliscode:soliscode-parent:1.2.0` (pom), `com.soliscode:soliscode-build-tools:1.2.0`, `com.soliscode:soliscode-architecture:1.2.0`, `com.soliscode:soliscode-performance-api:1.2.0` and `com.soliscode:soliscode-performance-maven-plugin:1.2.0` (maven-plugin).
+
+### Changes
 - **The version number says what a move can do to a child, and the next release is 1.2.0 (T-0055).** Until now the last number only counted releases. A **minor** (1.1.0 to 1.2.0) can fail a child's build, or take something it used, when the child changes only its `<parent>` version and its plugin pin. A **patch** (1.2.0 to 1.2.1) cannot, though its entry may list a script to copy again. "The version scheme", above, has the rule. This release is a minor: the entries below ask for new properties, add gates and remove a profile. The parent's snapshot is `1.2-SNAPSHOT`, and nothing updates `1.1-SNAPSHOT` any more: a child on it first updates its plugin (`claude plugin marketplace update soliscode-main`, `claude plugin update soliscode@soliscode-main --scope project`, and restart Claude Code), then changes its `<parent>`. The updated plugin's session hook tells it so; the one from before stops a session on `1.2-SNAPSHOT`, and names a tag that does not exist.
 - **Five new checks, which a child copies: known vulnerabilities, secrets, scripts, documents and workflows (T-0052).** Maven does not run them, so the parent cannot pass them on. One script, `scripts/checks.sh`, does: OSV-Scanner on every resolved dependency, failing on High and Critical; gitleaks on what is staged, on what is pushed to `main` and, at a release, on the whole history; ShellCheck, Ruff and mypy on scripts; markdownlint and cspell on documents; actionlint and zizmor on workflows. **What a child must do**, in a task of its own when it moves its `<parent>`:
   1. Install git 2.41 or later, `uv`, Node.js, `osv-scanner` 2.8.1 and `gitleaks` 8.30.1 or later (`brew install uv node osv-scanner gitleaks`), and Python 3.11 or later.
