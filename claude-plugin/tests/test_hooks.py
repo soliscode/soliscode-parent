@@ -206,6 +206,162 @@ class ApprovalFlags(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertAsks(command, "Maven Central Portal")
 
+    # What may stand before a command (#46): each once hid deploy.sh, or could have.
+    PREFIXES = (
+        "X=1 ",
+        "X=$(security find-generic-password -s x -w) ",
+        'X="$(security find-generic-password -s x -w)" ',
+        'X="a b" ',
+        "X='a b' ",
+        'X="a; b (c) | d" ',
+        "X='a; b (c) && d' ",
+        "X='$(a b)' ",
+        'X="pre $(a "b c" | d) post" ',
+        "X=$(a 'b)' c) ",
+        'X="$(a "$(b c)")" ',
+        'X="`a b`" ',
+        "X=`a b` ",
+        'X="${Y:-"a b"}" ',
+        "X=$'it\\'s; a' ",
+        'X="a\nb" ',
+        'X="a \\" b" ',
+        'X+="$(a b)" ',
+        'X="$(a b)" Y="$(c d)" ',
+        'X="$(a b)" \\\n  ',
+        'env X="$(a b)" ',
+        'env "X=$(a b)" ',
+        "env X=$(a b) ",
+        "env X='a; b' ",
+        'env -u Y X="$(a b)" ',
+        'Y="$(c d)" env X="$(a b)" ',
+        '/usr/bin/env X="$(a b)" ',
+        'cd x && X="$(a b)" ',
+        '# don\'t\nX="$(a b)" ',
+        "cat <<'E'\ndon't\nE\nX=\"$(a b)\" ",
+        'sleep 1 & X="$(a b)" ',
+        # Values that zsh takes and macOS's bash 3.2 does not
+        'X="${Y:-it\'s} $(a b)" ',
+        "X=\"$(cat <<'E'\nit's\nE\n)\" ",
+        'X="$(cat <<-E | tr a b\n\tit\'s )\n\tE\n)" ',
+        'X="$(case $Y in a) echo "b c";; esac)" ',
+        'X="$(if c; then case $Y in\n(a) b "c d";;\ne) f;;\nesac; fi)" ',
+        'X="$((1 << 2)) $(a b)" ',
+        'X=$((1<<2))\nY="$(a b)" ',
+        "X=a\\\nb ",
+        # Other lead-ins
+        'env -P /usr/bin X="$(a b)" ',
+        'env -iu Z X="$(a b)" ',
+        'caffeinate -i env X="$(a b)" ',
+        'if X="$(a b)" ',
+        'X[0]="$(a b)" ',
+        'env a.b="$(a b)" ',
+        'X="$(a b)" <<< "a b" ',
+        "<> /dev/null ",
+        'X="$(a b)"< /dev/null ',
+        'X="$(a b)">/dev/null ',
+        'X="$(a b)"2> /dev/null ',
+        'X="$(a b)" 2>&1 ',
+        'X="$(a b)"&>/dev/null ',
+        'X="$(a b)"<<<"a b" ',
+        'X="$(a b)"< <(c "d e") ',
+        '</dev/null X="$(a b)">|"/tmp/a b" ',
+        "exec -a foo ",
+        'timeout "$(echo 5)" ',
+        "timeout -k 1 5 ",
+        "timeout 300>/tmp/log ",
+        'timeout "5">/dev/null ',
+        'echo \\>& X="$(a b)" ',
+        "echo \\>|",
+        'noglob X="$(a b)" ',
+        'function f { X="$(a b)" ',
+        'for v in 1; do X="$(a b)" ',
+    )
+
+    def test_any_assignment_prefix_asks(self) -> None:
+        """Whatever assignments come first, quoted or not, and through env (#46)."""
+        for prefix in self.PREFIXES:
+            for command, reason in [
+                ("scripts/release/deploy.sh 1.1.0", "Maven Central Portal"),
+                ("scripts/release/deploy.sh --dry-run 1.1.0", "Maven Central Portal"),
+                ("bash -x scripts/release/deploy.sh 1.1.0", "Maven Central Portal"),
+                ("mvn -B -P soliscode-publish deploy", "Maven Central Portal"),
+                ("mvn -B -P 'soliscode-publish, x' clean deploy", "Maven Central Portal"),
+            ]:
+                with self.subTest(command=prefix + command):
+                    self.assertAsks(prefix + command, reason)
+
+    def test_other_guarded_commands_ask_after_a_quoted_substitution(self) -> None:
+        for prefix in ['X="$(a b)" ', 'X="$(a | b; c)" ', 'env X="$(a b)" ']:
+            for command, reason in [
+                ("mvn -B -DskipTests verify", "skipTests"),
+                ("mvn -B -Dcheckstyle.skip verify", "checkstyle.skip"),
+                ("mvn -B -Dspotbugs.skip verify", "bug pattern gate"),
+                ("mvn -B -DforkCount=0 verify", "forkCount=0"),
+                ("mvn -B -P '!coverage' verify", "!coverage"),
+                ("mvn -Dx=-XepDisableAllChecks compile", "XepDisableAllChecks"),
+                ('mvn -B -P soliscode-publish -Dx="$(a b)" deploy', "Maven Central Portal"),
+                ("mvn -B -P soliscode-publish -Dx=$(a b) deploy", "Maven Central Portal"),
+                ('mvn -B -DskipTests -Dx="$(a b)" verify', "skipTests"),
+                ("mvn central-publishing:publish", "Maven Central Portal"),
+                ("mvn soliscode-performance:baseline", "baseline goal"),
+                ("mvn mutastic:ignore -Dmutastic.mutant=m1", "leaves a mutant out"),
+                ("mutastic ignore m1 --reason x", "leaves a mutant out"),
+                ("scripts/verify.sh -Djapicmp.skip=true", "API compatibility gate"),
+                ("MAVEN_OPTS=-Dfoo=1 mvn verify", "MAVEN_OPTS"),
+                ("MAVEN_ARGS=-q mvn verify", "MAVEN_ARGS"),
+                ("rm src/performance/baselines/a.json", "src/performance/baselines/"),
+                ("git checkout main -- mutastic.yaml", "mutastic.yaml"),
+                ("echo x >> .gitleaksignore", "accept a known vulnerability"),
+                ("cp /tmp/x osv-scanner.toml", "accept a known vulnerability"),
+                ("bash -c 'X=\"$(a b)\" scripts/release/deploy.sh 1.1.0'", "Maven Central Portal"),
+            ]:
+                with self.subTest(command=prefix + command):
+                    self.assertAsks(prefix + command, reason)
+        for command in [
+            ". scripts/release/deploy.sh 1.1.0",
+            "dash scripts/release/deploy.sh 1.1.0",
+            "bash < scripts/release/deploy.sh",
+            'X="$(a b)" bash < scripts/release/deploy.sh',
+            'X="$(a b)" sh -s 1.1.0 <scripts/release/deploy.sh',
+            'cd scripts/release && X="$(a b)" bash <deploy.sh',
+            'X="$(a b)" . /dev/stdin < scripts/release/deploy.sh',
+            "source scripts/release/deploy.sh 1.1.0",
+            "caffeinate -i scripts/release/deploy.sh 1.1.0",
+            "bash -o pipefail -c 'scripts/release/deploy.sh 1.1.0'",
+            "bash --norc -euo pipefail -c 'X=\"$(a b)\" scripts/release/deploy.sh 1.1.0'",
+            "bash <<'E'\nX=\"$(a\nb)\" scripts/release/deploy.sh 1.1.0\nE",
+            "bash <<'E'\nX=\"$(a b)\" scripts/release/deploy.sh 1.1.0\nE",
+        ]:
+            with self.subTest(command=command):
+                self.assertAsks(command, "Maven Central Portal")
+        self.assertAsks('MAVEN_OPTS="$(a b) -Dfoo=1" mvn verify', "MAVEN_OPTS")
+        self.assertAsks("mvn -B -DskipTests verify>/tmp/log", "skipTests")
+        self.assertAsks("mvn soliscode-performance:baseline>/tmp/log", "baseline goal")
+        self.assertAsks('cat < "$(scripts/release/deploy.sh 1.1.0)"', "Maven Central Portal")
+        self.assertAsks('X="$(scripts/release/deploy.sh 1.1.0)" true', "Maven Central Portal")
+
+    def test_a_quoted_substitution_before_another_command_passes(self) -> None:
+        for command in [
+            'cat "$(a b)" scripts/release/deploy.sh',
+            'X="$(a b)" cat scripts/release/deploy.sh',
+            'X="scripts/release/deploy.sh" ls',
+            'X="$(a b)"< scripts/release/deploy.sh cat',
+            'X="$(a b)" cat < scripts/release/deploy.sh',
+            'env X="$(a b)" less scripts/release/deploy.sh',
+            'X="$(a b)" mvn -B -P soliscode-publish verify',
+            'X="$(a b)" mvn -B -DskipTests install',
+            'X="$(a b)" cat src/performance/baselines/a.json',
+            'git commit -m "x -> y; see src/performance/baselines/a.json"',
+            'X="$(" scripts/x.sh',
+            "bash -o pipefail scripts/x.sh -c scripts/release/deploy.sh.md",
+            "cat <<'E' > notes.md\nit's a line\nE\ncat scripts/release/deploy.sh",
+            "git commit -m \"$(cat <<'E'\nDon't run X; the hook asks before deploy.sh\nE\n)\"",
+            "X='" + "$(" * 5000,
+            "$(" * 5000,
+        ]:
+            with self.subTest(command=command[:80]):
+                self.assertPasses(command)
+
     def test_publish_profile_without_deploy_passes(self) -> None:
         for command in [
             "mvn -B -P soliscode-publish verify",

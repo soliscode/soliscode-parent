@@ -110,7 +110,7 @@ RUNS_BUILD = re.compile(r"(?:^|/)(?:mvn|mvnw|mvnd|mvnDebug|verify\.sh|release\.s
 # Parts of a command checked on their own: lines, lists and pipes, and subshells and command
 # substitutions, whose brackets would otherwise stick to the words beside them.
 SEPARATORS = re.compile(r"\n|;|&&|\|\||(?<!>)\||\$\(|[()`]")
-SHELLS = {"bash", "sh", "zsh"}
+SHELLS = {"bash", "sh", "zsh", "dash"}
 ZERO_FORKS = re.compile(r"0(?:\.0+)?C?")
 # The performance gate's baseline goal, by its prefix or full coordinates, with or without a version and an
 # execution id (design.md in soliscode-parent, section 12.7).
@@ -121,7 +121,7 @@ BASELINE_GOAL_REASON = "the baseline goal records, updates, accepts or removes a
 # Added in #45 (the user's decision of 2026-12-19): an upload to the Maven Central Portal, by deploy.sh or by a Maven
 # build that turns on the profile soliscode-publish and runs deploy (or the publish goal itself). It stops at the
 # Portal's validation, but it is outward-facing, and a release on Central can never be changed or deleted.
-DEPLOY_SCRIPT = re.compile(r"(?:^|/)deploy\.sh$")
+DEPLOY_SCRIPT = re.compile(r"(?:^|[/<])deploy\.sh$")
 PUBLISH_GOAL = re.compile(
     r"(?:central-publishing|org\.sonatype\.central:central-publishing-maven-plugin(?::[^:]+)?):publish(?:@.*)?"
 )
@@ -163,16 +163,22 @@ WRITERS = {
     "xargs",
     "parallel",
 }
-WRAPPERS = {"sudo", "command", "builtin", "exec", "nohup", "time", "nice"}
+WRAPPERS = {"sudo", "command", "builtin", "exec", "nohup", "time", "nice", "caffeinate", "noglob", "nocorrect"}
+# Words that a command may follow at once (#46)
+KEYWORDS = {"{", "!", "if", "then", "elif", "else", "while", "until", "do"}
 IN_PLACE = {"sed", "perl"}
 GIT_WRITERS = {"rm", "mv", "checkout", "restore", "reset", "stash", "clean", "apply"}
 FIND_WRITERS = {"-delete", "-exec", "-execdir", "-ok", "-okdir"}
 PIPED = {"xargs", "parallel"} | SHELLS
+# An unquoted redirection, but not the substitutions <(...) and >(...) (#46)
+OPERATOR = re.compile(r"(<<<|<<-|<<|<>|<&|<(?!\()|&>>?|>>?[|&]|>>|>(?!\())[ \t]*")
 REDIRECT = re.compile(r">>?\|?&?(.*)$")  # anywhere in a word: x>file, 2>file, &>file, >|file
 # Wrappers' options that take an argument, so that it is not read as the program.
 WRAPPER_ARGS = {
     "sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "--user", "--group", "--chdir"},
-    "env": {"-u", "-C", "-S", "--unset", "--chdir", "--split-string"},
+    "env": {"-u", "-C", "-S", "-P", "-a", "--unset", "--chdir", "--split-string", "--argv0"},
+    "caffeinate": {"-t", "-w"},
+    "exec": {"-a"},
     "timeout": {"-s", "-k", "--signal", "--kill-after"},
     "nice": {"-n", "--adjustment"},
 }
@@ -188,6 +194,153 @@ def words(part: str) -> list[str]:
         return shlex.split(part, posix=True)
     except ValueError:  # an open quote: match the words as written, without the quote marks
         return [w.strip("'\"") for w in part.split()]
+
+
+class Commands:
+    """A shell text's simple commands, each as its words, with the shell's quoting kept (#46).
+
+    A separator inside quotes ends nothing, and a substitution, quoted or not, is one piece of the word it stands in,
+    while what it runs is a command of its own: X="$(a; b)" c is a, b and c with its prefix. SEPARATORS knows no
+    quotes, and leaves '" c' there, whose program cannot be told.
+
+    A redirection is no word, wherever it is attached: what it writes to is read from the first split's words, and
+    what it reads stands last, as <file, since a shell may run it. For the same reason a here-document is read as a
+    text of its own. A text that ends inside a quote ends there.
+    """
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.at = 0
+        self.found: list[list[str]] = []
+        self.documents: list[tuple[str, bool]] = []  # here-documents begun on this line: the delimiter, and <<-
+        self.endless: set[tuple[str, bool]] = set()  # those already found to have no end, not searched for again
+        self.commands("")
+
+    def commands(self, end: str) -> None:
+        """Reads commands up to the unquoted end (a substitution's or a subshell's bracket), or the text's end."""
+        ws: list[str] = []
+        word: str | None = None
+        inputs: list[str] = []
+        cases = 0  # the case statements open here, whose patterns end in a bracket that closes nothing
+        while self.at < len(self.text):
+            c = self.text[self.at]
+            after = self.text[self.at + 1 : self.at + 2]
+            if c in " \t":
+                self.at += 1
+                ws += [] if word is None else [word]
+                word = None
+            elif c == "#" and word is None:
+                newline = self.text.find("\n", self.at)
+                self.at = newline if newline >= 0 else len(self.text)
+            elif c in "\n;()" or c == "|" or (c == "&" and after != ">"):
+                self.at += 1
+                ws += [] if word is None else [word]
+                first = next((w for w in ws if w not in KEYWORDS), "")
+                cases = max(0, cases + (first == "case") - (first == "esac"))
+                self.found.append(ws + inputs)
+                ws, word, inputs = [], None, []
+                if c == end and not cases:
+                    return
+                if c == "(":
+                    self.commands(")")
+                elif c == "\n":
+                    self.skip_documents()
+            elif operator := OPERATOR.match(self.text, self.at):
+                if word is not None and not word.isdigit():  # digits are the redirection's own
+                    ws.append(word)
+                word = None
+                self.at = operator.end()
+                target = self.target()
+                if operator.group(1) in ("<<", "<<-"):
+                    self.documents.append((target, operator.group(1) == "<<-"))
+                elif operator.group(1) in ("<", "<>", "<<<"):
+                    inputs.append("<" + target)
+            else:
+                word = (word or "") + self.piece()
+        self.found.append(ws + ([] if word is None else [word]) + inputs)
+
+    def target(self) -> str:
+        """A redirection's target, read past: what it substitutes is still a command."""
+        found = ""
+        while self.at < len(self.text) and (
+            self.text[self.at] not in " \t\n;()|&<>" or self.text.startswith(("<(", ">("), self.at)
+        ):
+            found += self.piece()
+        return found
+
+    def skip_documents(self) -> None:
+        """Reads the here-documents begun on the line before; one that never ends is no here-document (1 << 2)."""
+        for delimiter, tabs in self.documents:
+            if (delimiter, tabs) in self.endless:
+                continue
+            indent = r"\t*" if tabs else ""
+            close = re.compile(rf"^{indent}{re.escape(delimiter)}(?:\n|\Z)", re.MULTILINE).search(self.text, self.at)
+            if close:
+                self.found += Commands(self.text[self.at : close.start()]).found
+                self.at = close.end()
+            else:
+                self.endless.add((delimiter, tabs))
+        self.documents = []
+
+    def piece(self, quoted: bool = False) -> str:
+        """The next piece of a word: a quoted string, an expansion, an escaped character or a plain one."""
+        text, start = self.text, self.at
+        c, two = text[start], text[start : start + 2]
+        self.at += 1
+        if c == "\\":
+            self.at += 1
+            return text[start + 1 : start + 2]
+        if two == "$(" or (two in ("<(", ">(") and not quoted):
+            self.at += 1
+            self.commands(")")
+            return "$()"
+        if two == "${":
+            self.at += 1
+            return "${" + self.until("}", quoted) + "}"
+        if c == "`":
+            inner = re.compile(r"((?:[^`\\]|\\.)*)`?", re.DOTALL).match(text, self.at)
+            if inner:
+                self.at = inner.end()
+                self.found += Commands(re.sub(r"\\([`\\$])", r"\1", inner.group(1))).found
+            return "$()"
+        if c == '"':
+            return self.until('"', True)
+        if quoted:
+            return c
+        if two == "$'":
+            string = re.compile(r"((?:[^'\\]|\\.)*)'?", re.DOTALL).match(text, start + 2)
+            if string:
+                self.at = string.end()
+                return string.group(1)
+        if two == '$"':
+            self.at += 1
+            return self.until('"', True)
+        if c == "'":
+            close = text.find("'", self.at)
+            close = close if close >= 0 else len(text)
+            self.at = close + 1
+            return text[start + 1 : close]
+        return c
+
+    def until(self, end: str, quoted: bool) -> str:
+        """The pieces up to the closing quote or brace, which is read too."""
+        found = ""
+        while self.at < len(self.text) and self.text[self.at] != end:
+            found += self.piece(quoted)
+        self.at += 1
+        return found
+
+
+def commands(command: str) -> list[list[str]]:
+    """The commands of the whole text, and of each of its lines, since an apostrophe in a here-document or a message
+    would otherwise hide the lines after it."""
+    found: list[list[str]] = []
+    for text in dict.fromkeys([command, *command.split("\n")]):
+        try:
+            found += Commands(text).found
+        except RecursionError:  # nested past any real command: SEPARATORS' parts are still checked
+            continue
+    return [ws for ws in found if ws]
 
 
 def properties(ws: list[str]) -> list[tuple[str, str]]:
@@ -237,23 +390,45 @@ def program(ws: list[str]) -> tuple[str, list[str]]:
     """The part's program, by its base name, past NAME=value words and wrappers (sudo, env, timeout <n>, and
     their options), and the words after it."""
     wrapper = ""
+    duration = False  # whether timeout's own argument is still to come
     i = 0
     while i < len(ws):
         name = os.path.basename(ws[i])
-        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", ws[i]) or ws[i] in ("{", "!"):
+        if re.match(r"[A-Za-z_][A-Za-z0-9_]*(?:\[[^]]*\])?\+?=", ws[i]) or ws[i] in KEYWORDS:
+            i += 1
+        elif ws[i] == "function":  # and the function's name
+            i += 2
+        elif wrapper == "env" and re.match(r"[^-=][^=]*=", ws[i]):  # env takes any name
             i += 1
         elif re.fullmatch(r"\d*>>?\|?&?.*|&>>?.*|\d*<.*", ws[i]):  # a leading redirection, checked apart
-            i += 2 if re.fullmatch(r"\d*>>?\|?&?|&>>?|\d*<", ws[i]) else 1
-        elif wrapper and ws[i] in WRAPPER_ARGS.get(wrapper, ()):
+            i += 2 if re.fullmatch(r"\d*>>?\|?&?|&>>?|\d*(?:<|<<<|<>)", ws[i]) else 1
+        elif wrapper and (
+            ws[i] in WRAPPER_ARGS.get(wrapper, ()) or (wrapper == "env" and re.fullmatch(r"-[0iv]+[uCSPa]", ws[i]))
+        ):
             i += 2
+        elif duration and re.fullmatch(r"\$[^/]*", ws[i]):  # an expansion; a number is passed over below
+            duration = False
+            i += 1
         elif wrapper and re.fullmatch(r"-.*|\d+(?:\.\d+)?[smhd]?", ws[i]):
             i += 1
         elif name in WRAPPERS or name in ("env", "timeout"):
             wrapper = name
+            duration = name == "timeout"
             i += 1
         else:
             return name, ws[i + 1 :]
     return "", []
+
+
+def handed_to_shell(args: list[str]) -> list[str]:
+    """The text a shell runs with -c, past its other options (-lc, -o pipefail -c, --norc -c), or nothing."""
+    text = False
+    i = 0
+    while i < len(args) and args[i][:1] in ("-", "+"):
+        short = not args[i].startswith("--")
+        text = text or (short and args[i][0] == "-" and "c" in args[i])
+        i += 2 if (short and args[i][-1] in "oO") or args[i] in ("--rcfile", "--init-file") else 1
+    return args[i : i + 1] if text else []
 
 
 def git_subcommand(args: list[str]) -> str:
@@ -281,8 +456,11 @@ def redirects_to(ws: list[str], paths: re.Pattern[str]) -> bool:
 
 def writes(ws: list[str], paths: re.Pattern[str]) -> bool:
     """Whether a part of a command writes to a path of the given kind that it names."""
-    if redirects_to(ws, paths):
-        return True
+    return redirects_to(ws, paths) or changes(ws, paths)
+
+
+def changes(ws: list[str], paths: re.Pattern[str]) -> bool:
+    """Whether a part's program is a writer, and one of its words names such a path."""
     if not any(names(w, paths) for w in ws):
         return False
     name, args = program(ws)
@@ -325,24 +503,32 @@ def edit_reasons(tool_input: dict[str, object]) -> list[str]:
 
 def reasons(command: str) -> list[str]:
     found = []
+    joined = command.replace("\\\n", "")  # as the shell joins a continued line
     command = command.replace("\\\n", " ")  # a continued line is one command
     # A command handed to a shell (bash -c "cd x && mvn ..."): check what it runs, read whole, before
     # the split below cuts its quoted argument apart.
-    whole = words(command)
-    for i, w in enumerate(whole[:-2]):
-        flag = whole[i + 1]
-        if os.path.basename(w) in SHELLS and re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", flag):  # -c, -lc, -ec
-            found += reasons(whole[i + 2])
+    split = commands(joined)
+    handed = []
+    for whole in [words(command), *split]:
+        for i, w in enumerate(whole[:-2]):
+            if os.path.basename(w) in SHELLS:
+                handed += handed_to_shell(whole[i + 1 :])
+    for text in dict.fromkeys(handed):
+        if len(text) < len(command):  # always so; it keeps the recursion finite
+            found += reasons(text)
     for paths, reason in PROTECTED:
         if pipes(command, paths) or any(writes(words(c), paths) for c in COMMANDS.split(command)):
             found.append(reason)
-    for part in SEPARATORS.split(command):
-        ws = words(part)
-        if not ws:
-            continue
+        # Not a redirection, which is seen above whatever comes first, and which a ">" in a quoted message would look like
+        if any(changes(ws, paths) for ws in split):
+            found.append(reason)
+    # Both splits (#46): the one that knows no quotes also reads the commands a quoted text holds
+    parts = [words(part) for part in SEPARATORS.split(command)]
+    for ws in parts:
         for paths, reason in PROTECTED:
             if writes(ws, paths):
                 found.append(reason)
+    for ws in parts + split:
         for w in ws:
             name, eq, value = w.partition("=")
             if eq and name in JVM_OPTIONS and "-D" in value:
@@ -350,7 +536,7 @@ def reasons(command: str) -> list[str]:
             if eq and name == "MAVEN_ARGS":
                 found.append("MAVEN_ARGS adds to every Maven build")
         name, args = program(ws)
-        if name == "deploy.sh" or (name in SHELLS and any(DEPLOY_SCRIPT.search(a) for a in args)):
+        if name == "deploy.sh" or (name in SHELLS | {".", "source"} and any(DEPLOY_SCRIPT.search(a) for a in args)):
             # Any word after the shell, not the first alone: bash -x, sh -e and bash -o pipefail come before it
             found.append(DEPLOY_REASON)
         if name == "mutastic" and args[:1] == ["ignore"] and ("--propose" not in args or "--accept" in args):
