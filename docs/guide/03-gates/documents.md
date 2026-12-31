@@ -4,7 +4,7 @@ This page helps you fix a finding in a Markdown file: a spelling mistake, or a p
 
 ## What it checks
 
-**From the next release:** the parent's repository has this check. Your library has it once you [copy the script checks](copying-the-checks.md).
+**Since 1.2.0:** the parent's repository has this check. Your library has it once you [copy the script checks](copying-the-checks.md).
 
 `scripts/checks.sh lint` reads the Markdown files in your library's root and under `docs/`, with two tools:
 

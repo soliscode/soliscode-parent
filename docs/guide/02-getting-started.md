@@ -46,7 +46,7 @@ In `pom.xml`:
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
     <relativePath/>
   </parent>
 
@@ -69,9 +69,9 @@ In `pom.xml`:
 </project>
 ```
 
-- **`<version>1.1.0</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it. Use `1.1.0` or a later release, which Maven downloads from Maven Central.
+- **`<version>1.2.0</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it. Use `1.2.0` or a later release, which Maven downloads from Maven Central.
 - **The empty `<relativePath/>`** tells Maven to take the parent from your local repository, which gets it from Maven Central if it is not there yet (from 1.1.0). Without it, Maven looks in `../pom.xml` first, and warns when the POM there is not the parent.
-- **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), a snapshot version such as `1.1-SNAPSHOT` (on 1.1.0), and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
+- **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), a snapshot version such as `1.2-SNAPSHOT` (on 1.2.0), and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
 
 ### 2. The coverage minimum
 
@@ -79,9 +79,9 @@ In `pom.xml`:
 
 The parent sets no default on purpose. Without it, the build fails at `validate` with a message saying so. See [Coverage](03-gates/coverage.md).
 
-**From the next release:** `mutation.minimum.score` goes beside it: the share of small changes to your code that your tests must notice, a whole number from 0 to 100. Start at `0`, then set it two points under the score the build prints ([why](03-gates/mutation.md#setting-the-minimum)). Without it, too, the build fails at `validate`. See [Mutation](03-gates/mutation.md).
+**Since 1.2.0:** `mutation.minimum.score` goes beside it: the share of small changes to your code that your tests must notice, a whole number from 0 to 100. Start at `0`, then set it two points under the score the build prints ([why](03-gates/mutation.md#setting-the-minimum)). Without it, too, the build fails at `validate`. See [Mutation](03-gates/mutation.md).
 
-**From the next release:** `soliscode.api.baseline` goes there as well: the last release of this module on Maven Central, which each build compares your public classes with. For a new library it is `none`; change it to the version after your first release, or the gate never checks anything. Without it, too, the build fails at `validate`. See [API compatibility](03-gates/api-compatibility.md).
+**Since 1.2.0:** `soliscode.api.baseline` goes there as well: the last release of this module on Maven Central, which each build compares your public classes with. For a new library it is `none`; change it to the version after your first release, or the gate never checks anything. Without it, too, the build fails at `validate`. See [API compatibility](03-gates/api-compatibility.md).
 
 ### 3. Dependencies, without versions for what the parent manages
 
@@ -366,7 +366,7 @@ The root `pom.xml`, with the parent, the library's own `revision`, and its own m
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
     <relativePath/>
   </parent>
 
@@ -442,9 +442,9 @@ Where each thing goes:
 | `.mvn/jvm.config` and `.gitignore` | The root only. Run every build from the root: a build started in a module builds only that module, against whatever of its siblings is installed |
 | `.errorprone` | Each module with main code; not the root |
 | `jacoco.minimum.coverage` | Each module with `src/main/java`, so each sets its own minimum. The root has no code and needs none |
-| `mutation.minimum.score` | **From the next release:** beside it, in the same modules |
-| `soliscode.api.baseline` | **From the next release:** beside it too: `none`, until the module's first release on Maven Central ([API compatibility](03-gates/api-compatibility.md#setting-the-release-to-compare-with)) |
-| `soliscode.mutation.base` | **From the next release:** the root POM, and only if your default branch is `master` |
+| `mutation.minimum.score` | **Since 1.2.0:** beside it, in the same modules |
+| `soliscode.api.baseline` | **Since 1.2.0:** beside it too: `none`, until the module's first release on Maven Central ([API compatibility](03-gates/api-compatibility.md#setting-the-release-to-compare-with)) |
+| `soliscode.mutation.base` | **Since 1.2.0:** the root POM, and only if your default branch is `master` |
 | Main code in `com.soliscode` or `org.soliscode` | **Since 0.1.9:** each module with `src/main/java`, for the [architecture gate](03-gates/architecture.md) |
 
 Build from the root:
@@ -521,7 +521,7 @@ Use `mvn -B compile` or later instead ([Troubleshooting](06-troubleshooting.md#m
 
 - [What the parent gives you](01-what-the-parent-gives-you.md)
 - [The gates](03-gates/README.md): what each one checks, and how to fix a finding.
-- **From the next release:** [Copying the checks](03-gates/copying-the-checks.md): known vulnerabilities, secrets, scripts, documents and workflows, which your library does not inherit.
+- **Since 1.2.0:** [Copying the checks](03-gates/copying-the-checks.md): known vulnerabilities, secrets, scripts, documents and workflows, which your library does not inherit.
 - [Everyday work](04-everyday-work.md): the commands you use day to day.
 - [Troubleshooting](06-troubleshooting.md)
 - [build-and-test.md, "What a child adds"](../design/reference/build-and-test.md#what-a-child-adds): the same list, for maintainers.

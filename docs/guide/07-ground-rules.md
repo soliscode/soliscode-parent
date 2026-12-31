@@ -10,7 +10,7 @@ A few ways around a gate get past the parent's fixed switches, because Maven off
 
 They apply to any build whose result you report as passing: before a merge, before a release of your library, and whenever you say "the build is green". A reviewer will ask you to remove any of them.
 
-**Since 0.1.8:** if you work with Claude Code and the shared [plugin](09-glossary.md#plugin), its approval hook asks you before Claude runs a command with one of the command-line flags on this page, and shows you the rule. Approve it only if you mean to ([Claude Code: the shared plugin](10-claude-code.md)). It can't see your POM: the gate guard and the review cover what is there. **From the next release:** it asks before the flags of the mutation gate, SpotBugs, the dependency analysis and the API compatibility gate too, before `mutastic:ignore` unless it only proposes, and before an edit of `mutastic.yaml` or `.mutastic/ignores.yaml`. It also asks before an edit of the files that accept a known vulnerability or a secret: `osv-scanner.toml`, `.gitleaks.toml` and `.gitleaksignore`.
+**Since 0.1.8:** if you work with Claude Code and the shared [plugin](09-glossary.md#plugin), its approval hook asks you before Claude runs a command with one of the command-line flags on this page, and shows you the rule. Approve it only if you mean to ([Claude Code: the shared plugin](10-claude-code.md)). It can't see your POM: the gate guard and the review cover what is there. **Since 1.2.0:** it asks before the flags of the mutation gate, SpotBugs, the dependency analysis and the API compatibility gate too, before `mutastic:ignore` unless it only proposes, and before an edit of `mutastic.yaml` or `.mutastic/ignores.yaml`. It also asks before an edit of the files that accept a known vulnerability or a secret: `osv-scanner.toml`, `.gitleaks.toml` and `.gitleaksignore`.
 
 ## Don't skip the tests or the coverage check
 
@@ -18,7 +18,7 @@ The coverage gate checks the data that JaCoCo's agent writes while the tests run
 
 | Don't | What goes wrong |
 |-------|-----------------|
-| `-DskipTests` or `-Djacoco.skip=true` in a [full verify](09-glossary.md#verify) | No tests run, or they run without the agent. The coverage check has no data, and passes. **Since 0.1.9:** `-DskipTests` also skips the [architecture gate](03-gates/architecture.md). **From the next release:** and the [mutation gate](03-gates/mutation.md). **Since 0.1.15:** Claude asks before `-Dmaven.test.skip.exec=true` in a full verify too, which skips the tests as `-DskipTests` does. |
+| `-DskipTests` or `-Djacoco.skip=true` in a [full verify](09-glossary.md#verify) | No tests run, or they run without the agent. The coverage check has no data, and passes. **Since 0.1.9:** `-DskipTests` also skips the [architecture gate](03-gates/architecture.md). **Since 1.2.0:** and the [mutation gate](03-gates/mutation.md). **Since 0.1.15:** Claude asks before `-Dmaven.test.skip.exec=true` in a full verify too, which skips the tests as `-DskipTests` does. |
 | `-DskipITs` in a full verify, or `-P '!soliscode-integration-test'` | **Since 0.1.19:** your [integration tests](04-everyday-work.md#integration-tests) don't run. Binding the parent's execution to `none` in a module that runs Failsafe itself is allowed while you move |
 | `-Djacoco.check.skip=true` in a full verify | Skips the coverage check itself. It is there only for a build that runs no tests. |
 | `-Dmaven.test.skip=true` | The tests aren't even compiled, so a broken test goes unnoticed, and coverage has no data. **Since 0.1.9:** it also skips the architecture gate. |
@@ -26,12 +26,12 @@ The coverage gate checks the data that JaCoCo's agent writes while the tests run
 | `-DforkCount=0`, or `-DargLine=…` on the command line | The tests run without JaCoCo's agent, so coverage passes on no data. **Since 0.1.4:** the build refuses both. |
 | `-Djacoco.haltOnFailure=false` | Would make the coverage check report instead of fail. The parent fixes it, but setting it still says you meant to. |
 | `-Djacoco.minimum.coverage=…` on the command line | Lowers the line coverage your module must keep, for that build, down to `0`. **Since 0.1.8:** on the approval list, so the plugin's approval hook asks you before Claude runs it, as for the flags above. |
-| `-Dmutation.minimum.score=…` on the command line | **From the next release:** lowers the mutation score your module must keep, for that build. |
-| `-Dsoliscode.mutation.base=…` on the command line | **From the next release:** changes what a merge build compares your branch with. |
-| `-Dmutastic.…` in a build that counts | **From the next release:** would change what the [mutation gate](03-gates/mutation.md) measures. The build refuses it. |
-| `-Dspotbugs.…` | **From the next release:** would skip or narrow [SpotBugs](03-gates/spotbugs.md). The build refuses it. |
-| `-Dmdep.analyze.…`, `-DfailOnWarning=…`, `-DignoreNonCompile=…` or `-DignoreUnusedRuntime=…` | **From the next release:** would skip or narrow the [dependency analysis](03-gates/dependency-analysis.md). The build refuses `mdep.analyze.excludedClasses`. The parent fixes the others, so they change nothing. |
-| `-Djapicmp.…`, `-Dsoliscode.api.unreleased=…` or `-Dsoliscode.api.baseline=…` on the command line | **From the next release:** would skip the [API compatibility gate](03-gates/api-compatibility.md), narrow it, or change the release it compares with. The build refuses the first two. |
+| `-Dmutation.minimum.score=…` on the command line | **Since 1.2.0:** lowers the mutation score your module must keep, for that build. |
+| `-Dsoliscode.mutation.base=…` on the command line | **Since 1.2.0:** changes what a merge build compares your branch with. |
+| `-Dmutastic.…` in a build that counts | **Since 1.2.0:** would change what the [mutation gate](03-gates/mutation.md) measures. The build refuses it. |
+| `-Dspotbugs.…` | **Since 1.2.0:** would skip or narrow [SpotBugs](03-gates/spotbugs.md). The build refuses it. |
+| `-Dmdep.analyze.…`, `-DfailOnWarning=…`, `-DignoreNonCompile=…` or `-DignoreUnusedRuntime=…` | **Since 1.2.0:** would skip or narrow the [dependency analysis](03-gates/dependency-analysis.md). The build refuses `mdep.analyze.excludedClasses`. The parent fixes the others, so they change nothing. |
+| `-Djapicmp.…`, `-Dsoliscode.api.unreleased=…` or `-Dsoliscode.api.baseline=…` on the command line | **Since 1.2.0:** would skip the [API compatibility gate](03-gates/api-compatibility.md), narrow it, or change the release it compares with. The build refuses the first two. |
 
 `-DskipTests` is fine in a build that doesn't claim the gates passed, such as `mvn -B -DskipTests install` to put a module in your local repository and try something out.
 
@@ -61,9 +61,9 @@ or keep the agent explicitly with `@{argLine}`:
 
 ## Don't turn a gate off
 
-Checkstyle, ErrorProne and NullAway, the coverage check, the licence gate and, **since 0.1.9**, the architecture gate (switched on by `src/main/java`) each run in a Maven profile that the parent switches on when your module has the files it checks (`src/main/java`, `src/test/java`, `.errorprone`, and, **since 0.1.11**, `.performance`). Switching that profile off on the command line turns the gate off, and nothing in the parent can stop it. **From the next release:** the same goes for the mutation gate, SpotBugs and the API compatibility gate, switched on by `src/main/java`. The enforcer, Javadoc and (from the next release) the dependency analysis have no profile to switch off.
+Checkstyle, ErrorProne and NullAway, the coverage check, the licence gate and, **since 0.1.9**, the architecture gate (switched on by `src/main/java`) each run in a Maven profile that the parent switches on when your module has the files it checks (`src/main/java`, `src/test/java`, `.errorprone`, and, **since 0.1.11**, `.performance`). Switching that profile off on the command line turns the gate off, and nothing in the parent can stop it. **Since 1.2.0:** the same goes for the mutation gate, SpotBugs and the API compatibility gate, switched on by `src/main/java`. The enforcer, Javadoc and (since 1.2.0) the dependency analysis have no profile to switch off.
 
-**Since 0.1.19:** except under `-P soliscode-iterate`, the quick build, which leaves Javadoc, the enforcer's other rules and (from the next release) the dependency analysis to the merge build and can install nothing ([Lighter builds](04-everyday-work.md#lighter-builds)). A green quick build is not a green build in the sense of this page.
+**Since 0.1.19:** except under `-P soliscode-iterate`, the quick build, which leaves Javadoc, the enforcer's other rules and (since 1.2.0) the dependency analysis to the merge build and can install nothing ([Lighter builds](04-everyday-work.md#lighter-builds)). A green quick build is not a green build in the sense of this page.
 
 | Don't | What it turns off |
 |-------|-------------------|
@@ -72,9 +72,9 @@ Checkstyle, ErrorProne and NullAway, the coverage check, the licence gate and, *
 | `-P '!coverage'` | The coverage check |
 | `-P '!license-main'` or `-P '!license-test'` | The licence gate |
 | `-P '!architecture'` | **Since 0.1.9:** the architecture gate |
-| `-P '!mutation'` | **From the next release:** the [mutation gate](03-gates/mutation.md) |
-| `-P '!spotbugs'` | **From the next release:** [SpotBugs](03-gates/spotbugs.md) |
-| `-P '!api-compatibility'` | **From the next release:** [API compatibility](03-gates/api-compatibility.md) |
+| `-P '!mutation'` | **Since 1.2.0:** the [mutation gate](03-gates/mutation.md) |
+| `-P '!spotbugs'` | **Since 1.2.0:** [SpotBugs](03-gates/spotbugs.md) |
+| `-P '!api-compatibility'` | **Since 1.2.0:** [API compatibility](03-gates/api-compatibility.md) |
 | `-P '!performance'` | **Since 0.1.11:** the [performance gate](03-gates/performance.md), in a module with `.performance` |
 | `-Xep:<Check>:OFF`, `-Xep:<Check>:WARN` or `-XepAllErrorsAsWarnings` in a compiler argument, or `-nowarn` | One ErrorProne check, or all of them, demoted or off; `-nowarn` hides every ErrorProne warning. **Since 0.1.4:** the build refuses them. |
 | `-Denforcer.rules=…` | **Since 0.1.4:** nothing, and the build refuses it. On 0.1.3 and earlier it replaced the enforcer's rules with your own list. |
@@ -103,11 +103,11 @@ Some plugin settings don't turn a gate off; they make it look at less. On 0.1.3 
 
 **Since 0.1.17:** to leave packages or modules out of your *published* Javadoc, set the parent's two properties instead ([Publishing your Javadoc](04-everyday-work.md#publishing-your-javadoc)); they do not change what the Javadoc gate checks.
 
-**From the next release:** the [mutation gate](03-gates/mutation.md) can be narrowed in ways the build does not refuse: an entry in `mutastic.yaml` or `.mutastic/ignores.yaml`, and `@DoNotMutate`, `@CoverageIgnore` or `@Generated` on code you wrote. Add one only with the approval of whoever owns your library.
+**Since 1.2.0:** the [mutation gate](03-gates/mutation.md) can be narrowed in ways the build does not refuse: an entry in `mutastic.yaml` or `.mutastic/ignores.yaml`, and `@DoNotMutate`, `@CoverageIgnore` or `@Generated` on code you wrote. Add one only with the approval of whoever owns your library.
 
-**From the next release:** the same approval goes for a `@SuppressFBWarnings`, which leaves a [SpotBugs](03-gates/spotbugs.md#a-finding-that-is-wrong) finding out, and for a library listed in `usedDependencies`, which the [dependency analysis](03-gates/dependency-analysis.md#a-library-that-only-looks-unused) then takes as used. It goes too for a package you leave out of the [API compatibility gate](03-gates/api-compatibility.md#a-package-your-users-cannot-see), and for a `soliscode.api.baseline` of `none`, or older than your last release, where there is a newer one to name.
+**Since 1.2.0:** the same approval goes for a `@SuppressFBWarnings`, which leaves a [SpotBugs](03-gates/spotbugs.md#a-finding-that-is-wrong) finding out, and for a library listed in `usedDependencies`, which the [dependency analysis](03-gates/dependency-analysis.md#a-library-that-only-looks-unused) then takes as used. It goes too for a package you leave out of the [API compatibility gate](03-gates/api-compatibility.md#a-package-your-users-cannot-see), and for a `soliscode.api.baseline` of `none`, or older than your last release, where there is a newer one to name.
 
-**From the next release:** the same approval goes for an entry in `osv-scanner.toml`, which accepts a [known vulnerability](03-gates/vulnerabilities.md#accepting-a-finding), and in `.gitleaks.toml` or `.gitleaksignore`, which says that something is [not a secret](03-gates/secrets.md#it-is-not-a-secret). Don't change the files you copied, `scripts/checks.sh` and `scripts/checks/`: a change you need belongs in the parent.
+**Since 1.2.0:** the same approval goes for an entry in `osv-scanner.toml`, which accepts a [known vulnerability](03-gates/vulnerabilities.md#accepting-a-finding), and in `.gitleaks.toml` or `.gitleaksignore`, which says that something is [not a secret](03-gates/secrets.md#it-is-not-a-secret). Don't change the files you copied, `scripts/checks.sh` and `scripts/checks/`: a change you need belongs in the parent.
 
 **Since 0.1.6:** don't put code you write in a package with a part named `generated`, `artiogen` or `jmh_generated`. Those names belong to code generators, and the coverage check leaves those packages out ([Coverage](03-gates/coverage.md#generated-code-is-not-counted)), so your code there would not be measured. From the next release, SpotBugs leaves them out too. Nothing in the build stops it.
 

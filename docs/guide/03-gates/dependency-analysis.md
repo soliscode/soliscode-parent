@@ -4,7 +4,7 @@ This page helps you fix a build that failed because your POM and your code disag
 
 ## What it checks
 
-**From the next release:** the parent has this gate. A library on 1.1.0 or earlier does not.
+**Since 1.2.0:** the parent has this gate. A library on 1.1.0 or earlier does not.
 
 It compares the dependencies in each module's POM with the classes your compiled code refers to, and fails on two things:
 

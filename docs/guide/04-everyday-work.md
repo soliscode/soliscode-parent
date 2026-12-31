@@ -10,12 +10,12 @@ Run each from your library's root.
 
 | Command | What it does |
 |---------|--------------|
-| `mvn -B verify` | The whole build, with every [gate](09-glossary.md#gate) (the performance gate has its own command). Run it before you commit. **Since 0.1.19:** the full suite, the [category](09-glossary.md#category) a release runs; before a merge, the merge build below is enough. **From the next release:** this build measures every [mutant](09-glossary.md#mutant) and can take up to an hour, so use the merge build before a commit too |
+| `mvn -B verify` | The whole build, with every [gate](09-glossary.md#gate) (the performance gate has its own command). Run it before you commit. **Since 0.1.19:** the full suite, the [category](09-glossary.md#category) a release runs; before a merge, the merge build below is enough. **Since 1.2.0:** this build measures every [mutant](09-glossary.md#mutant) and can take up to an hour, so use the merge build before a commit too |
 | `mvn -B -P soliscode-iterate verify` | **Since 0.1.19:** a quick build while you code: Checkstyle, ErrorProne and NullAway, and your unit tests ([Lighter builds](#lighter-builds)) |
 | `mvn -B -P soliscode-merge verify` | **Since 0.1.19:** what a branch must pass before you merge it: every gate, and the untagged integration tests |
 | `mvn -B -Dtest='GreeterTest#greetReturnsGreeting' test` | One test class, or one test method, and nothing after the tests |
 | `mvn -B site` | The site: Javadoc and the reports |
-| `scripts/checks.sh lint` | **From the next release:** checks your scripts, documents and workflows in a few seconds, once you have [copied the script checks](03-gates/copying-the-checks.md) |
+| `scripts/checks.sh lint` | **Since 1.2.0:** checks your scripts, documents and workflows in a few seconds, once you have [copied the script checks](03-gates/copying-the-checks.md) |
 | `mvn -B install` | Puts your library into your local Maven repository, for another library to use |
 | `mvn -B test-compile exec:exec@soliscode-benchmark` | **Since 0.1.10:** runs the module's JMH benchmarks, on their own: from the module's root, or with `-pl <module>` ([Benchmarks](#benchmarks)) |
 
@@ -48,7 +48,7 @@ This is the [verify](09-glossary.md#verify) that counts. A build that stops earl
 | Build | When | What runs |
 |-------|------|-----------|
 | `mvn -B -P soliscode-iterate verify` | After each change, while you code | The [enforcer](03-gates/enforcer.md)'s Java and Maven checks, [Checkstyle](03-gates/checkstyle.md), [ErrorProne and NullAway](03-gates/errorprone-nullaway.md), your unit tests, and the [gate guard](09-glossary.md#gate-guard) of those |
-| `mvn -B -P soliscode-merge verify` | Before you merge a branch | Every gate, and the untagged [integration tests](#integration-tests). **From the next release:** the [mutation gate](03-gates/mutation.md) on the lines you changed alone |
+| `mvn -B -P soliscode-merge verify` | Before you merge a branch | Every gate, and the untagged [integration tests](#integration-tests). **Since 1.2.0:** the [mutation gate](03-gates/mutation.md) on the lines you changed alone |
 | `mvn -B verify` | Before a release | Every gate, and every integration test but those tagged `on-demand`; then the performance gate, on its own command, if your library has it |
 
 A green quick build is not a green build for a merge: only the merge build, or the full one, is.
@@ -156,7 +156,7 @@ In a library with one module, `mvn -B validate` is the quickest way to run it. I
 
 ### The vulnerability check
 
-**From the next release:** the old `dependency-check` profile is gone. A [new check](03-gates/vulnerabilities.md) looks up every library your build uses, needs no key, and fails on a High or Critical finding. It is one of the [checks you copy](03-gates/README.md#the-checks-you-copy) from the parent's repository.
+**Since 1.2.0:** the old `dependency-check` profile is gone. A [new check](03-gates/vulnerabilities.md) looks up every library your build uses, needs no key, and fails on a High or Critical finding. It is one of the [checks you copy](03-gates/README.md#the-checks-you-copy) from the parent's repository.
 
 ### Installing for another library
 
@@ -210,13 +210,13 @@ The parent sets the version of each library below. Name them without a `<version
 | JUnit (`org.junit.jupiter:junit-jupiter` and the rest of JUnit's BOM) | 6.1.3 | test, or compile in a test library |
 | OpenTest4J (`org.opentest4j:opentest4j`) | 1.3.0 | test, or compile in a test library |
 | AssertJ (`org.assertj:assertj-core`) | 3.27.7 | test |
-| Proptastic (`io.proptastic:proptastic`) | **From the next release:** 1.3.0 | test, for [property tests](#property-tests) |
-| ArchUnit (`com.tngtech.archunit:archunit`, `archunit-junit5` and, from the next release, `archunit-junit5-api`) | **Since 0.1.9:** 1.5.1 | test, for [rules of your own](03-gates/architecture.md#adding-rules-of-your-own) |
+| Proptastic (`io.proptastic:proptastic`) | **Since 1.2.0:** 1.3.0 | test, for [property tests](#property-tests) |
+| ArchUnit (`com.tngtech.archunit:archunit`, `archunit-junit5` and, since 1.2.0, `archunit-junit5-api`) | **Since 0.1.9:** 1.5.1 | test, for [rules of your own](03-gates/architecture.md#adding-rules-of-your-own) |
 | JMH (`org.openjdk.jmh:jmh-core`, and its annotation processor `jmh-generator-annprocess`) | **Since 0.1.10:** 1.37 | `jmh-core`: test, for [benchmarks](#benchmarks) (compile for benchmarks in main code); the processor goes on the compiler's processor path, not in your dependencies |
-| Jackson (`com.fasterxml.jackson.core:jackson-databind` and, from the next release, `jackson-core`) | **Since 0.1.11:** 2.23.0 | compile |
-| Maven's plugin API (`org.apache.maven:maven-plugin-api` and `maven-core`, from the next release `maven-model` and `maven-artifact`, and `org.apache.maven.plugin-tools:maven-plugin-annotations`) | **Since 0.1.11:** 3.10.1, and 3.16.0 for the annotations | provided, in a Maven plugin of your own; the parent also manages `maven-plugin-plugin` at 3.16.0, so name it without a version |
-| Plexus Utils, Sisu's Plexus shim and `javax.inject` (`org.codehaus.plexus:plexus-utils`, `org.eclipse.sisu:org.eclipse.sisu.plexus`, `javax.inject:javax.inject`) | **From the next release:** 3.6.2, 1.1.2 and 1 | provided, in a Maven plugin of your own |
-| SpotBugs's annotations (`com.github.spotbugs:spotbugs-annotations`) | **From the next release:** 4.10.5 | provided, to [leave a finding out](03-gates/spotbugs.md#a-finding-that-is-wrong) |
+| Jackson (`com.fasterxml.jackson.core:jackson-databind` and, since 1.2.0, `jackson-core`) | **Since 0.1.11:** 2.23.0 | compile |
+| Maven's plugin API (`org.apache.maven:maven-plugin-api` and `maven-core`, since 1.2.0 `maven-model` and `maven-artifact`, and `org.apache.maven.plugin-tools:maven-plugin-annotations`) | **Since 0.1.11:** 3.10.1, and 3.16.0 for the annotations | provided, in a Maven plugin of your own; the parent also manages `maven-plugin-plugin` at 3.16.0, so name it without a version |
+| Plexus Utils, Sisu's Plexus shim and `javax.inject` (`org.codehaus.plexus:plexus-utils`, `org.eclipse.sisu:org.eclipse.sisu.plexus`, `javax.inject:javax.inject`) | **Since 1.2.0:** 3.6.2, 1.1.2 and 1 | provided, in a Maven plugin of your own |
+| SpotBugs's annotations (`com.github.spotbugs:spotbugs-annotations`) | **Since 1.2.0:** 4.10.5 | provided, to [leave a finding out](03-gates/spotbugs.md#a-finding-that-is-wrong) |
 | HdrHistogram (`org.hdrhistogram:HdrHistogram`) | **Since 0.1.12:** 2.2.2 | test, or compile in a test library |
 
 A test library, such as soliscode-test, ships test code to its users, so it uses JUnit and OpenTest4J at compile scope. **Since 0.1.12:** a test library with performance support uses HdrHistogram at compile scope too.
@@ -252,7 +252,7 @@ void greetReturnsGreeting() {
 
 ### Property tests
 
-**From the next release:** the parent manages Proptastic, a library for property tests. An ordinary test checks one example. A property test states what must hold for every input, and the library tries many. Add the dependency, without a version:
+**Since 1.2.0:** the parent manages Proptastic, a library for property tests. An ordinary test checks one example. A property test states what must hold for every input, and the library tries many. Add the dependency, without a version:
 
 ```xml
 <dependency>
@@ -355,7 +355,7 @@ That is the merge build of the `integration-test-categories` child project, whic
 python3 -I ~/.claude/plugins/cache/soliscode-X-Y-Z/soliscode/X.Y.Z/scripts/maven_timings.py run -- mvn -B -P soliscode-merge verify
 ```
 
-`X.Y.Z` is your parent's release, the plugin's pin, with its dots as dashes in the first directory (`soliscode-1-1-0/soliscode/1.1.0/` for 1.1.0, and likewise for a `0.1.N` release); on the [snapshot](09-glossary.md#snapshot) the plugin is under `soliscode-main/soliscode/<commit>/` instead. The tool adds two properties to the build that put a timestamp on each line of its log, prints the build's output as it runs, and at the end prints a table of each gate's time and each module's, and writes it to a temporary file it names. Or ask Claude to time your verify.
+`X.Y.Z` is your parent's release, the plugin's pin, with its dots as dashes in the first directory (`soliscode-1-2-0/soliscode/1.2.0/` for 1.2.0, and likewise for a `0.1.N` release); on the [snapshot](09-glossary.md#snapshot) the plugin is under `soliscode-main/soliscode/<commit>/` instead. The tool adds two properties to the build that put a timestamp on each line of its log, prints the build's output as it runs, and at the end prints a table of each gate's time and each module's, and writes it to a temporary file it names. Or ask Claude to time your verify.
 
 If your library's own script runs the build (a `scripts/verify.sh`, say), put the two properties in `.mvn/maven.config` instead, one per line, and run the tool's `report` on the log the script writes, with the category, `pre-merge` or `pre-release`:
 
@@ -696,11 +696,11 @@ The script reads it from your working copy each time it runs, so a change takes 
 
 A stored version is never rebuilt, and deleting one does not shrink it: the next publish of that version rebuilds it from its own tag, with that tag's `pom.xml`.
 
-Commit and push `.github/workflows/pages.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the workflow runs the script from there, and fails without it. **From the next release:** commit `scripts/publish-javadoc.sh` with them too: the workflow uses its code to find which versions are stored on your GitHub releases.
+Commit and push `.github/workflows/pages.yml` and `scripts/pages-site.sh` together, to your default branch, before you publish: the workflow runs the script from there, and fails without it. **Since 1.2.0:** commit `scripts/publish-javadoc.sh` with them too: the workflow uses its code to find which versions are stored on your GitHub releases.
 
 #### Two people publishing at the same time
 
-**From the next release:** two people can publish different versions at the same time. Each run of the workflow reads which versions are stored when its turn comes, so your site ends with the newest ones, and `latest/` at the newest, in whatever order the runs go. The second script waits for the first one's run, and may report that the site it checked is the other publish's: that is a success. If a publish fails, run it again: until then, your site stays as the last successful run left it. If the script says its run was cancelled, and nobody cancelled it, a third publish took its place in the queue: run the script again to check your site.
+**Since 1.2.0:** two people can publish different versions at the same time. Each run of the workflow reads which versions are stored when its turn comes, so your site ends with the newest ones, and `latest/` at the newest, in whatever order the runs go. The second script waits for the first one's run, and may report that the site it checked is the other publish's: that is a success. If a publish fails, run it again: until then, your site stays as the last successful run left it. If the script says its run was cancelled, and nobody cancelled it, a third publish took its place in the queue: run the script again to check your site.
 
 On 1.1.0, publish from one place at a time. The script refuses while another run is queued or in progress: wait for it to finish, then run the script again. Two started at the same moment can still leave the site without the newest version; running the script again puts it right.
 
@@ -748,13 +748,13 @@ The last line takes you back to the branch you were on.
 
 1. The build runs every gate first, as `mvn -B verify` does. A lighter [category](09-glossary.md#category) refuses a deploy: `-P soliscode-merge` or `-P soliscode-iterate` fails at `install`, before anything is uploaded.
 2. It adds a sources jar and a Javadoc jar to each module's jar. The Javadoc jar is what the [Javadoc gate](03-gates/javadoc.md) wrote and checked, so it holds every package the gate documents, those you leave out of your published site included.
-3. **From the next release:** it adds one more file, to the root project: `<artifactId>-<version>-cyclonedx.json`, a software bill of materials (SBOM). It lists every library yours brings to its users, with versions and licences, in the CycloneDX format, so that they can check for a known vulnerability. Build the whole library: a deploy with `-pl` or `-rf` has no such file.
+3. **Since 1.2.0:** it adds one more file, to the root project: `<artifactId>-<version>-cyclonedx.json`, a software bill of materials (SBOM). It lists every library yours brings to its users, with versions and licences, in the CycloneDX format, so that they can check for a known vulnerability. Build the whole library: a deploy with `-pl` or `-rf` has no such file.
 4. It signs each file, then uploads them all to the Portal as one deployment, named `<your groupId> <version>`, and stops once the Portal has validated it. If the Portal refuses it, the build fails with the Portal's reasons. Nothing is public yet.
 5. Open <https://central.sonatype.com/publishing/deployments>, check the deployment (each module, its POM, the signatures, and no module you meant to keep off Central), and click **Publish**, or **Drop**. Published, it reaches Central within about 30 minutes, for good: it can never be changed or deleted. Dropped, nothing is published, and you can deploy the version again once you have fixed what was wrong.
 
 Deploy only with your library's owner's go-ahead, each time, and only once every SolisCode library yours depends on outside `test` scope is on Central at the version you name: otherwise a user of yours cannot resolve it.
 
-A deploy of a release version always stops at the Portal: nothing publishes by itself. A `-SNAPSHOT` version does not: the plugin sends it straight to Central's snapshot repository, public at once if snapshots are turned on for your namespace, so always name the version with `-Drevision=<version>`. The parent fixes the upload's `autoPublish`, `waitForPublishCompletion` and `waitUntil`, so `-DautoPublish=true` changes nothing, and the profile's guard, `soliscode-guard-publish`, fails a build whose POM sets one of them for `central-publishing-maven-plugin`, or declares an execution of that plugin of its own. **From the next release:** it also refuses `-Dcyclonedx.skip`, `-Dmaven.deploy.skip`, `-DskipPublishing` and `-DskipNexusStagingDeployMojo`, which would leave out the SBOM, or a module from it. The profile adds no gate and changes none ([build-and-test.md, "Deploying to Maven Central"](../design/reference/build-and-test.md#deploying-to-maven-central)).
+A deploy of a release version always stops at the Portal: nothing publishes by itself. A `-SNAPSHOT` version does not: the plugin sends it straight to Central's snapshot repository, public at once if snapshots are turned on for your namespace, so always name the version with `-Drevision=<version>`. The parent fixes the upload's `autoPublish`, `waitForPublishCompletion` and `waitUntil`, so `-DautoPublish=true` changes nothing, and the profile's guard, `soliscode-guard-publish`, fails a build whose POM sets one of them for `central-publishing-maven-plugin`, or declares an execution of that plugin of its own. **Since 1.2.0:** it also refuses `-Dcyclonedx.skip`, `-Dmaven.deploy.skip`, `-DskipPublishing` and `-DskipNexusStagingDeployMojo`, which would leave out the SBOM, or a module from it. The profile adds no gate and changes none ([build-and-test.md, "Deploying to Maven Central"](../design/reference/build-and-test.md#deploying-to-maven-central)).
 
 ## Your library's documentation
 

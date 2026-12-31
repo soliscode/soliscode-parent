@@ -24,16 +24,16 @@ A [gate](09-glossary.md#gate) is a check that fails your build when it has a [fi
 | [Javadoc](03-gates/javadoc.md) | A public or protected member with no documentation comment, or a comment with a mistake in it | `verify`, main code |
 | [ErrorProne and NullAway](03-gates/errorprone-nullaway.md) | Common bugs, such as comparing objects with `==`, and a `null` where none is allowed. NullAway checks only `com.soliscode.*` and `org.soliscode.*` packages | `compile`, main code |
 | [Coverage](03-gates/coverage.md) | Tests that run too little of your code: below the share of lines you set. **Since 0.1.9:** also a method whose [missed complexity](09-glossary.md#missed-complexity) is over 3 | `verify`, main code |
-| [Mutation](03-gates/mutation.md) | **From the next release:** tests that run your code but would not notice if it were wrong | `verify`, main code, last |
-| [SpotBugs](03-gates/spotbugs.md) | **From the next release:** bug and security patterns in the compiled code, such as a resource left open or a command built from unchecked text | `verify`, main code |
-| [Dependency analysis](03-gates/dependency-analysis.md) | **From the next release:** a library you use only because another one brings it, and a library you declare and don't use | `verify`, every module |
-| [API compatibility](03-gates/api-compatibility.md) | **From the next release:** a change that breaks the code of people who use your last release, such as a public method removed | `verify`, main code |
+| [Mutation](03-gates/mutation.md) | **Since 1.2.0:** tests that run your code but would not notice if it were wrong | `verify`, main code, last |
+| [SpotBugs](03-gates/spotbugs.md) | **Since 1.2.0:** bug and security patterns in the compiled code, such as a resource left open or a command built from unchecked text | `verify`, main code |
+| [Dependency analysis](03-gates/dependency-analysis.md) | **Since 1.2.0:** a library you use only because another one brings it, and a library you declare and don't use | `verify`, every module |
+| [API compatibility](03-gates/api-compatibility.md) | **Since 1.2.0:** a change that breaks the code of people who use your last release, such as a public method removed | `verify`, main code |
 | [The enforcer](03-gates/enforcer.md) | An old JDK or Maven, dependencies that ask for different versions of one library, the same class in two jars, a `system`-scope dependency. **Since 0.1.19:** also a version older than a dependency needs, a version range, and a banned artifact (JUnit 4, commons-logging, Log4j 1, Joda-Time, the `javax` Java EE APIs) | `validate`, every module |
 | [Licences](03-gates/licences.md) | A dependency, in any scope, that is not under an open-source licence, or whose POM names no licence. **Since 0.1.19:** also a strong-copyleft licence at `compile` or `runtime` scope | `validate`, each module with main or test code |
 | [Architecture](03-gates/architecture.md) | **Since 0.1.9:** packages that depend on each other in a cycle, `System.out`, `java.util.logging`, a generic exception created, field injection, Joda-Time, another package's `internal` package, and test code or test frameworks in main code | `prepare-package`, main code, after your tests |
 | [Performance](03-gates/performance.md) | **Since 0.1.11:** benchmarks that allocate past their bound, run slower than their limits, or regress against the [baseline](09-glossary.md#baseline) for your machine; only in a module with an empty `.performance` file | Its own command, `mvn soliscode-performance:run`, and your release script's check |
 
-**From the next release:** five more checks, which Maven does not run. Your library does not inherit them: you [copy them from the parent's repository](03-gates/copying-the-checks.md).
+**Since 1.2.0:** five more checks, which Maven does not run. Your library does not inherit them: you [copy them from the parent's repository](03-gates/copying-the-checks.md).
 
 | Check | What it protects you from | When it runs |
 |-------|---------------------------|--------------|
@@ -47,9 +47,9 @@ The usual skip switches, such as `-Dcheckstyle.skip=true`, do nothing: the paren
 
 ## Releases
 
-The parent is released as `X.Y.Z` (such as 1.1.0), together with [build-tools](09-glossary.md#build-tools), the jar of files the gates read, the architecture rules and the performance gate's two jars, all at the same version. Each [release](09-glossary.md#release) is deployed to [Maven Central](09-glossary.md#maven-central), so Maven downloads it as it does any other dependency, and you install nothing.
+The parent is released as `X.Y.Z` (such as 1.2.0), together with [build-tools](09-glossary.md#build-tools), the jar of files the gates read, the architecture rules and the performance gate's two jars, all at the same version. Each [release](09-glossary.md#release) is deployed to [Maven Central](09-glossary.md#maven-central), so Maven downloads it as it does any other dependency, and you install nothing.
 
-**From the next release:** the number says what a move can do to your build ([What the version number tells you](05-new-release.md#what-the-version-number-tells-you)).
+**Since 1.2.0:** the number says what a move can do to your build ([What the version number tells you](05-new-release.md#what-the-version-number-tells-you)).
 
 The releases before 1.1.0, `0.1.1` to `0.1.19`, are not on Central: each was installed into a local Maven repository, `~/.m2/repository/com/soliscode/`, and deployed nowhere else.
 

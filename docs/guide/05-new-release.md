@@ -11,12 +11,14 @@ This page helps you move your library to a new [release](09-glossary.md#release)
    <parent>
      <groupId>com.soliscode</groupId>
      <artifactId>soliscode-parent</artifactId>
-     <version>1.1.0</version>
+     <version>1.2.0</version>
      <relativePath/>
    </parent>
    ```
 
    **Since 1.1.0:** Maven downloads the release from Maven Central, and the move from 0.1.19 to 1.1.0 asks a few more changes ([Moving from 0.1.19 to 1.1.0](#moving-from-0119-to-110)).
+
+   **Since 1.2.0:** the move from 1.1.0 to 1.2.0 asks for new properties in your POMs ([Moving from 1.1.0 to 1.2.0](#moving-from-110-to-120)).
 
    **Since 0.1.8:** if your library uses the [plugin](09-glossary.md#plugin) for Claude Code, move its pin in `.claude/settings.json` (and the path in `AGENTS.md`) to the same release in the same commit, and install it again ([Move the pin with your parent](10-claude-code.md#move-the-pin-with-your-parent)).
 
@@ -175,15 +177,15 @@ The Javadoc gate names its output directory, `target/reports/apidocs`, from whic
 
 Your library can now deploy itself to Central too, by hand, with the parent's profile `soliscode-publish` ([Deploying to Maven Central](04-everyday-work.md#deploying-to-maven-central)). Nothing makes it: a library that does not deploy changes nothing more.
 
-## Moving from 1.1.0 to the next release
+## Moving from 1.1.0 to 1.2.0
 
-**From the next release:** if you publish your Javadoc, three files change together: `scripts/publish-javadoc.sh`, `scripts/pages-site.sh` and `.github/workflows/pages.yml`. With them, two people can publish at the same time ([Everyday work](04-everyday-work.md#two-people-publishing-at-the-same-time)). A library that does not publish its Javadoc changes nothing.
+**Since 1.2.0:** if you publish your Javadoc, three files change together: `scripts/publish-javadoc.sh`, `scripts/pages-site.sh` and `.github/workflows/pages.yml`. With them, two people can publish at the same time ([Everyday work](04-everyday-work.md#two-people-publishing-at-the-same-time)). A library that does not publish its Javadoc changes nothing.
 
 1. Ask Claude to update your documentation ([above](#your-documentation-templates)). It copies the three files again. If you have changed `pages.yml` yourself, it shows you the difference to take in.
 2. Commit and push the three together, to your default branch, before you publish. GitHub refuses to start an old workflow from the new script, or a new one from the old script, and nothing is deployed.
 3. Everyone who publishes pulls that commit first. If the script says `GitHub refused to start pages.yml on <branch>`, your clone and GitHub may have different versions of these files: pull or push, then run it again. The Javadoc it stored stays stored.
 
-**From the next release:** the parent has a new gate, [Mutation](03-gates/mutation.md). Every library changes for it:
+**Since 1.2.0:** the parent has a new gate, [Mutation](03-gates/mutation.md). Every library changes for it:
 
 1. In each module with main code, set `mutation.minimum.score` to `0`, beside `jacoco.minimum.coverage`.
 2. If your default branch is `master`, set `soliscode.mutation.base` to `master` in the root POM.
@@ -193,14 +195,14 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 6. Leave the gate on in your release script. The release takes longer for it. [mutation-testing.md](../design/reference/mutation-testing.md#6-what-a-child-does-when-it-moves), step 4, says what must be in place before a script may leave it out.
 7. If you work with Claude Code, add two entries to your `CLAUDE.md`'s approval list: the mutation gate's flags (`-Dmutation.minimum.score`, `-Dsoliscode.mutation.base`, a `-Dmutastic.` property that skips or narrows the gate, `-P '!mutation'`); and leaving out a test or a mutant, in `mutastic.yaml` or `.mutastic/ignores.yaml`, with `mutastic:ignore`, or with `@DoNotMutate`, `@CoverageIgnore` or `@Generated` on code you wrote. The plugin asks before most of these. It cannot see the annotations.
 
-**From the next release:** two more gates, [SpotBugs](03-gates/spotbugs.md) and the [dependency analysis](03-gates/dependency-analysis.md). What to do:
+**Since 1.2.0:** two more gates, [SpotBugs](03-gates/spotbugs.md) and the [dependency analysis](03-gates/dependency-analysis.md). What to do:
 
 1. Remove from your root and your modules any file `soliscode/checkstyle.xml` or `soliscode/spotbugs-exclude.xml`, every `spotbugs.` property, and any list but `usedDependencies` that you gave the dependency plugin for `dependency:analyze`. The build refuses these, or ignores a list the parent sets itself. The Checkstyle file took the place of the shared rules without a word.
 2. If you have ArchUnit rules of your own, name `archunit` and `archunit-junit5-api` in place of `archunit-junit5` ([Adding rules of your own](03-gates/architecture.md#adding-rules-of-your-own)). In a module with tests alone, keep `archunit-junit5` too, and list it in `usedDependencies`: without it nothing runs your rules.
 3. Run `mvn -B -fae -P soliscode-merge verify`. A module stops at its first gate that fails, and the modules that use it are skipped, so fix the dependencies first, then run it again for SpotBugs, until it passes. Then run `mvn -B verify`. Expect some work: SpotBugs found 146 places in soliscode-test and 20 in soliscode-common.
 4. If you work with Claude Code, add to your `CLAUDE.md`'s approval list: a `-Dspotbugs.` or `-Dmdep.analyze.` property, `-P '!spotbugs'`, `@SuppressFBWarnings`, and an entry in `usedDependencies`. The plugin cannot see the last two.
 
-**From the next release:** one more gate, [API compatibility](03-gates/api-compatibility.md), which compares each module with its last release. What to do:
+**Since 1.2.0:** one more gate, [API compatibility](03-gates/api-compatibility.md), which compares each module with its last release. What to do:
 
 1. In each module with main code, set `soliscode.api.baseline`: its last release on Maven Central, or `none` if it has none.
 2. Run `mvn -B -fae -P soliscode-merge verify`, and fix what the gate finds. A package that your `module-info.java` does not export can be [left out](03-gates/api-compatibility.md#a-package-your-users-cannot-see), with the approval of whoever owns your library.
@@ -208,7 +210,7 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 4. If you deploy to Maven Central, your deployment now has one more file, an [SBOM](04-everyday-work.md#deploying-to-maven-central): a list of the libraries yours brings to its users. If your deploy script checks the uploaded files, let it expect `<root artifactId>-<version>-cyclonedx.json` and its signature.
 5. If you work with Claude Code, add to your `CLAUDE.md`'s approval list: a `-Djapicmp.` property, `-Dsoliscode.api.baseline` and `-Dsoliscode.api.unreleased`, `-P '!api-compatibility'`, `-Dcompare.fail`, which would let a release pass whose second build differs, and `-Dcyclonedx.skip`, which would leave out the SBOM; a package left out of the gate; and a baseline of `none`, or an old one, where a newer release exists. The plugin cannot see the last two.
 
-**From the next release:** the `dependency-check` profile is gone, and with it the only check for known vulnerabilities. Five new checks take its place, and add secrets, scripts, documents and workflows. The parent cannot pass them on, so nothing fails if you leave them out. What to do:
+**Since 1.2.0:** the `dependency-check` profile is gone, and with it the only check for known vulnerabilities. Five new checks take its place, and add secrets, scripts, documents and workflows. The parent cannot pass them on, so nothing fails if you leave them out. What to do:
 
 1. Copy the checks and call them from your scripts, as [Copying the checks](03-gates/copying-the-checks.md) says, and fix what they find.
 2. Remove `NVD_API_KEY` from where you keep it, if nothing else uses it.
@@ -217,7 +219,7 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 
 ## What the version number tells you
 
-**From the next release:** a release's number, `X.Y.Z`, says what can happen when you change only the version in your `<parent>`, and the plugin's pin if your library uses it. The next release is 1.2.0.
+**Since 1.2.0:** a release's number, `X.Y.Z`, says what can happen when you change only the version in your `<parent>`, and the plugin's pin if your library uses it.
 
 | The change | Example | What to expect |
 |---|---|---|
@@ -231,13 +233,13 @@ Up to 1.1.0 the last number only counted the releases, so 0.1.18 to 0.1.19 could
 
 ## A release, not a snapshot
 
-Use a release, such as `1.1.0`, in your `<parent>`.
+Use a release, such as `1.2.0`, in your `<parent>`.
 
 `1.2-SNAPSHOT` today (`1.1-SNAPSHOT` and `0.1-SNAPSHOT` before) is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It is never on Maven Central. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
 
 A release never changes. It was built from the parent's `main` after a green full build, it has an entry in `RELEASES.md`, and every library on it builds with the same versions and gates. Since 1.1.0, a release is on Maven Central, where it can never be changed or removed either.
 
-**From the next release:** the snapshot's name changes with the minor number. A library still on an older name, `1.1-SNAPSHOT` say, keeps building with the last one installed under it, which nobody updates any more. Move your `<parent>` to a release. If you still need the snapshot, install the parent from an up-to-date working copy, then change the version to the new name. If you use the plugin for Claude Code, update it before you change the version ([Claude Code](10-claude-code.md#move-the-pin-with-your-parent) has the two commands for a library on the snapshot), or it stops your session with advice that does not fit.
+**Since 1.2.0:** the snapshot's name changes with the minor number. A library still on an older name, `1.1-SNAPSHOT` say, keeps building with the last one installed under it, which nobody updates any more. Move your `<parent>` to a release. If you still need the snapshot, install the parent from an up-to-date working copy, then change the version to the new name. If you use the plugin for Claude Code, update it before you change the version ([Claude Code](10-claude-code.md#move-the-pin-with-your-parent) has the two commands for a library on the snapshot), or it stops your session with advice that does not fit.
 
 Use the snapshot only for a short trial of a change to the parent that is not yet released, with the parent's maintainer, and move back to a release afterwards.
 

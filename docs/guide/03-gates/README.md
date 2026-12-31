@@ -8,7 +8,7 @@ A [gate](../09-glossary.md#gate) is a check that the [parent](../09-glossary.md#
 
 Your library gets every gate by inheriting the parent. You add no configuration for them, beyond the few files listed in [Getting started](../02-getting-started.md). **Since 0.1.9:** your main code must be in `com.soliscode` or `org.soliscode`, where the [architecture gate](architecture.md) looks.
 
-**From the next release:** five more checks are not in Maven, and your library [copies them](#the-checks-you-copy).
+**Since 1.2.0:** five more checks are not in Maven, and your library [copies them](#the-checks-you-copy).
 
 ## When each one runs
 
@@ -16,23 +16,23 @@ Maven runs the gates at three points of the build. **Since 0.1.9:** a fourth, `p
 
 | Phase | Gates, in the order they run | In which modules |
 |-------|------------------------------|------------------|
-| `validate`, before anything compiles | [The enforcer](enforcer.md), then the check that `jacoco.minimum.coverage` is set. **From the next release:** `mutation.minimum.score` and `soliscode.api.baseline` too | Every module; the settings only in a module with `src/main/java` |
+| `validate`, before anything compiles | [The enforcer](enforcer.md), then the check that `jacoco.minimum.coverage` is set. **Since 1.2.0:** `mutation.minimum.score` and `soliscode.api.baseline` too | Every module; the settings only in a module with `src/main/java` |
 | | **Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard), before each gate. **Since 0.1.6:** first, before the enforcer too | Every module, and each gate's modules |
 | | [Checkstyle](checkstyle.md) | A module with `src/main/java` or `src/test/java` |
 | | [Licences](licences.md) | A module with `src/main/java` or `src/test/java` |
 | `compile` | [ErrorProne and NullAway](errorprone-nullaway.md) | A module with an empty `.errorprone` file in its root; main sources only |
 | `prepare-package`, after your tests | **Since 0.1.9:** [Architecture](architecture.md) | A module with `src/main/java`; main classes only |
 | `verify`, after the tests and the jar | [Javadoc](javadoc.md) | A module with main sources |
-| | **From the next release:** [Dependency analysis](dependency-analysis.md) | Every module |
+| | **Since 1.2.0:** [Dependency analysis](dependency-analysis.md) | Every module |
 | | [Coverage](coverage.md) | A module with `src/main/java` |
-| | **From the next release:** [SpotBugs](spotbugs.md) | A module with `src/main/java`; main classes only |
-| | **From the next release:** [API compatibility](api-compatibility.md) | A module with `src/main/java`; main classes only |
-| | **From the next release:** [Mutation](mutation.md), last | A module with `src/main/java` |
+| | **Since 1.2.0:** [SpotBugs](spotbugs.md) | A module with `src/main/java`; main classes only |
+| | **Since 1.2.0:** [API compatibility](api-compatibility.md) | A module with `src/main/java`; main classes only |
+| | **Since 1.2.0:** [Mutation](mutation.md), last | A module with `src/main/java` |
 | None: its own command, `mvn soliscode-performance:run` | **Since 0.1.11:** [Performance](performance.md), and its release check in your release script | A module with an empty `.performance` file |
 
 So `mvn -B validate` is a quick way to run the enforcer, Checkstyle and the licence gate alone. In a library with several modules, where one module depends on another, `validate` alone can fail to resolve the sibling's jar; use `mvn -B compile` there ([Troubleshooting](../06-troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module) says why).
 
-**Since 0.1.19:** two lighter builds. `-P soliscode-iterate`, while you code, runs the enforcer's Java and Maven checks, Checkstyle, ErrorProne and NullAway and their [gate guard](../09-glossary.md#gate-guard), and leaves the rest to the merge build; `-P soliscode-merge`, before a merge, runs every gate, and leaves the integration tests tagged `release` to a release. **From the next release:** it runs the mutation gate on the lines your branch changed alone. Neither can install or deploy ([Lighter builds](../04-everyday-work.md#lighter-builds)).
+**Since 0.1.19:** two lighter builds. `-P soliscode-iterate`, while you code, runs the enforcer's Java and Maven checks, Checkstyle, ErrorProne and NullAway and their [gate guard](../09-glossary.md#gate-guard), and leaves the rest to the merge build; `-P soliscode-merge`, before a merge, runs every gate, and leaves the integration tests tagged `release` to a release. **Since 1.2.0:** it runs the mutation gate on the lines your branch changed alone. Neither can install or deploy ([Lighter builds](../04-everyday-work.md#lighter-builds)).
 
 A full build, `mvn -B verify`, runs every gate but (**since 0.1.11**) the performance gate, which has its own command, and the checks you copy. Here is how each gate looks when it passes, from a library that passes them all (the `passing` [child project](../09-glossary.md#child-project)). This sample was built on `main` just before the 0.1.4 release, and shows what 0.1.4 prints: the `soliscode-…` executions and the `soliscode-guard…` lines (the gate guard) are both new in 0.1.4.
 
@@ -81,10 +81,10 @@ Audit done.
 | [Javadoc](javadoc.md) | A documentation comment on every public and protected member, and that each comment is well formed | `<file>:<line>: warning:` or `error:` |
 | [ErrorProne and NullAway](errorprone-nullaway.md) | Common bug patterns, and `null` where it is not allowed | `<file>:[<line>,<col>] [<Check>] <message>` |
 | [Coverage](coverage.md) | That the tests run enough of the main code's lines; **Since 0.1.9:** and that no method's [missed complexity](../09-glossary.md#missed-complexity) is over 3 | `Rule violated for bundle <module>: lines covered ratio is …`, or `Rule violated for method <class>.<method>(…): complexity missed count is …` |
-| [Mutation](mutation.md) | **From the next release:** that a test fails when the main code is changed; in a merge build, the lines your branch changed | `Score  <n>%  [FAIL] Below the threshold of <m>: …` |
-| [SpotBugs](spotbugs.md) | **From the next release:** bug and security patterns in the compiled main code | `[ERROR] <High or Medium>: <message> [<class>] At <file>:[line <n>] <PATTERN>` |
-| [Dependency analysis](dependency-analysis.md) | **From the next release:** that each module declares the libraries it uses, and no others | `Used undeclared dependencies found:` or `Unused declared dependencies found:`, then one line for each |
-| [API compatibility](api-compatibility.md) | **From the next release:** that no change breaks the users of the module's last release, unless the major version changed | `There is at least one incompatibility: <class or member>:<what changed>` |
+| [Mutation](mutation.md) | **Since 1.2.0:** that a test fails when the main code is changed; in a merge build, the lines your branch changed | `Score  <n>%  [FAIL] Below the threshold of <m>: …` |
+| [SpotBugs](spotbugs.md) | **Since 1.2.0:** bug and security patterns in the compiled main code | `[ERROR] <High or Medium>: <message> [<class>] At <file>:[line <n>] <PATTERN>` |
+| [Dependency analysis](dependency-analysis.md) | **Since 1.2.0:** that each module declares the libraries it uses, and no others | `Used undeclared dependencies found:` or `Unused declared dependencies found:`, then one line for each |
+| [API compatibility](api-compatibility.md) | **Since 1.2.0:** that no change breaks the users of the module's last release, unless the major version changed | `There is at least one incompatibility: <class or member>:<what changed>` |
 | [The enforcer](enforcer.md) | Java 25, Maven 3.9, dependency versions that agree, no class twice, no `system`-scope dependency, and the coverage setting. **Since 0.1.19:** no version older than a dependency needs, no version range and no banned artifact | `Rule <n>: <rule> failed with message:` |
 | [Licences](licences.md) | Every dependency under an open-source licence, named in its POM. **Since 0.1.19:** no strong copyleft at `compile` or `runtime` scope | `License: '<name>' used by <n> dependencies:`, then `There are some forbidden licenses used` |
 | [Architecture](architecture.md) | **Since 0.1.9:** how the main code is put together: no package cycles, no standard streams or `java.util.logging`, no generic exceptions created, no field injection, no Joda-Time, no use of another package's `internal` package, no test code in main | `SolisCodeArchitectureTest.<rule>:<line> Architecture Violation [Priority: MEDIUM] - Rule '…' was violated (<n> times):`, or `… » IllegalState The architecture gate cannot check this module` |
@@ -92,7 +92,7 @@ Audit done.
 
 ## The checks you copy
 
-**From the next release:** five checks that Maven does not run. One script, `scripts/checks.sh`, runs them all.
+**Since 1.2.0:** five checks that Maven does not run. One script, `scripts/checks.sh`, runs them all.
 
 | Check | What it checks | A finding prints as |
 |-------|----------------|---------------------|

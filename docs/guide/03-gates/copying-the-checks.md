@@ -2,7 +2,7 @@
 
 This page helps you add five checks to your library: [known vulnerabilities](vulnerabilities.md), [secrets](secrets.md), [scripts](scripts.md), [documents](documents.md) and [workflows](workflows.md).
 
-**From the next release:** the parent's repository has these checks. Maven does not run them, so your library cannot inherit them. You copy one script, and call it from scripts of your own.
+**Since 1.2.0:** the parent's repository has these checks. Maven does not run them, so your library cannot inherit them. You copy one script, and call it from scripts of your own.
 
 ## 1. Install the tools
 

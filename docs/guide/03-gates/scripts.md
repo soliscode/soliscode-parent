@@ -4,7 +4,7 @@ This page helps you fix a finding in a shell script or a Python file.
 
 ## What it checks
 
-**From the next release:** the parent's repository has this check. Your library has it once you [copy the script checks](copying-the-checks.md).
+**Since 1.2.0:** the parent's repository has this check. Your library has it once you [copy the script checks](copying-the-checks.md).
 
 `scripts/checks.sh lint` reads your scripts, your [documents](documents.md) and your [workflows](workflows.md), all in one command. For scripts it runs four tools:
 

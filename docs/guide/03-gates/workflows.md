@@ -4,7 +4,7 @@ This page helps you fix a finding in a GitHub Actions workflow, a file under `.g
 
 ## What it checks
 
-**From the next release:** the parent's repository has this check. Your library has it once you [copy the script checks](copying-the-checks.md).
+**Since 1.2.0:** the parent's repository has this check. Your library has it once you [copy the script checks](copying-the-checks.md).
 
 GitHub finds a mistake in a workflow only when it runs it. `scripts/checks.sh lint` reads the files before that, with two tools:
 

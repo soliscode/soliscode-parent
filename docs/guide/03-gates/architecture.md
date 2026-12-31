@@ -100,7 +100,7 @@ The full message is also in `target/surefire-reports/`, in the file for `SolisCo
 
 Rules that only your library has, such as its layers, are ordinary tests in `src/test/java`. Add ArchUnit as two test dependencies, with no version (the parent manages them).
 
-On 1.1.0 and earlier, name one instead, `archunit-junit5`. **From the next release:** it is these two, since `archunit-junit5` holds no classes and the [dependency analysis](dependency-analysis.md) reports it as unused:
+On 1.1.0 and earlier, name one instead, `archunit-junit5`. **Since 1.2.0:** it is these two, since `archunit-junit5` holds no classes and the [dependency analysis](dependency-analysis.md) reports it as unused:
 
 ```xml
 <dependency>

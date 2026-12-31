@@ -4,7 +4,7 @@ This page helps you fix a build that failed because your change would break the 
 
 ## What it checks
 
-**From the next release:** the parent has this gate. A library on 1.1.0 or earlier does not.
+**Since 1.2.0:** the parent has this gate. A library on 1.1.0 or earlier does not.
 
 It compares your module's public and protected classes and members with the module's last [release](../09-glossary.md#release) on [Maven Central](../09-glossary.md#maven-central). It fails on a change that would stop your users' code from working: code they have already compiled, or code they compile again.
 

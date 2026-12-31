@@ -4,7 +4,7 @@ This page helps you fix a build that failed because your tests run the code but 
 
 ## What it checks
 
-**From the next release:** the parent has this gate. A library on 1.1.0 or earlier does not.
+**Since 1.2.0:** the parent has this gate. A library on 1.1.0 or earlier does not.
 
 [Coverage](coverage.md) says which lines your tests run. It can't say whether they check anything: a test with no assertion covers every line it calls. This gate can.
 

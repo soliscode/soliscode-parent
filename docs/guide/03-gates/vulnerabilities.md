@@ -4,7 +4,7 @@ This page helps you fix a build that failed because a library you use has a know
 
 ## What it checks
 
-**From the next release:** the parent's repository has this check, in place of the old `dependency-check` profile. Your library has it once you [copy the script checks](copying-the-checks.md).
+**Since 1.2.0:** the parent's repository has this check, in place of the old `dependency-check` profile. Your library has it once you [copy the script checks](copying-the-checks.md).
 
 `scripts/checks.sh vulnerabilities` looks up every library your build resolved in [OSV](https://osv.dev), a public database of known vulnerabilities. That includes the libraries your libraries bring, and those only your tests use. The names and versions of the libraries are sent to OSV; your code is not.
 

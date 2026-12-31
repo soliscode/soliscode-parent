@@ -4,7 +4,7 @@ This page helps you fix a build that failed on SpotBugs: a bug or security patte
 
 ## What it checks
 
-**From the next release:** the parent has this gate. A library on 1.1.0 or earlier does not.
+**Since 1.2.0:** the parent has this gate. A library on 1.1.0 or earlier does not.
 
 [ErrorProne](errorprone-nullaway.md) reads your source as it compiles. SpotBugs reads the compiled classes, and follows values through a method, so it finds other things: a resource left open, a field read without its lock, a value that is always `null` where it is used. Its plugin FindSecBugs adds security patterns, such as a command, a file path or a query built from text your code did not check.
 

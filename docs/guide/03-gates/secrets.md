@@ -4,7 +4,7 @@ This page helps you when a commit, a push or a release was refused because of a 
 
 ## What it checks
 
-**From the next release:** the parent's repository has this check. Your library has it once you [copy the script checks](copying-the-checks.md).
+**Since 1.2.0:** the parent's repository has this check. Your library has it once you [copy the script checks](copying-the-checks.md).
 
 [gitleaks](https://github.com/gitleaks/gitleaks) looks for text that has the form of a password, a key or a token. It runs at three points:
 
