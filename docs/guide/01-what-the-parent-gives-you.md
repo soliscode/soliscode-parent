@@ -47,11 +47,13 @@ The usual skip switches, such as `-Dcheckstyle.skip=true`, do nothing: the paren
 
 ## Releases
 
-The parent is released as `1.1.N` (1.1.0, 1.1.1, …), together with [build-tools](09-glossary.md#build-tools), the jar of files the gates read, the architecture rules and the performance gate's two jars, all at the same version. Each [release](09-glossary.md#release) is deployed to [Maven Central](09-glossary.md#maven-central), so Maven downloads it as it does any other dependency, and you install nothing.
+The parent is released as `X.Y.Z` (such as 1.1.0), together with [build-tools](09-glossary.md#build-tools), the jar of files the gates read, the architecture rules and the performance gate's two jars, all at the same version. Each [release](09-glossary.md#release) is deployed to [Maven Central](09-glossary.md#maven-central), so Maven downloads it as it does any other dependency, and you install nothing.
+
+**From the next release:** the number says what a move can do to your build ([What the version number tells you](05-new-release.md#what-the-version-number-tells-you)).
 
 The releases before 1.1.0, `0.1.1` to `0.1.19`, are not on Central: each was installed into a local Maven repository, `~/.m2/repository/com/soliscode/`, and deployed nowhere else.
 
-Your library names a release in its `<parent>` and builds the same way until you change it. Each release's changes, and what a library must do to move to it, are in [`RELEASES.md`](../../RELEASES.md). Don't use `1.1-SNAPSHOT` (`0.1-SNAPSHOT` before 1.1.0), the [snapshot](09-glossary.md#snapshot): it is whatever was last installed from a working copy of the parent, and can change under you.
+Your library names a release in its `<parent>` and builds the same way until you change it. Each release's changes, and what a library must do to move to it, are in [`RELEASES.md`](../../RELEASES.md). Don't use the [snapshot](09-glossary.md#snapshot), `1.2-SNAPSHOT` today (`1.1-SNAPSHOT` and `0.1-SNAPSHOT` before): it is whatever was last installed from a working copy of the parent, and can change under you.
 
 ## See also
 

@@ -89,10 +89,11 @@
   </modules>
 
   <properties>
-    <!-- This project's version: 1.1-SNAPSHOT on main; release.sh sets -Drevision=1.1.N (RELEASES.md). Changed in
-         #45: 0.1-SNAPSHOT before, and the series on Maven Central starts at 1.1.0 (maven-central.md, section 1).
+    <!-- This project's version on main, and since #55 the one place the release series, X.Y, is written: release.sh
+         makes the next X.Y.Z of it, -Drevision=X.Y.Z (RELEASES.md; maven-central.md, section 5). The series on Maven
+         Central start at 1.1.0 (#45). The plugin's session hook names this version too, and a test compares them.
          A child inherits this property, so each child sets its own revision. -->
-    <revision>1.1-SNAPSHOT</revision>
+    <revision>1.2-SNAPSHOT</revision>
 
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>

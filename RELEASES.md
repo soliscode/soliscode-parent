@@ -2,32 +2,37 @@
 
 ## The version scheme
 
-Built (#45, the user's decisions of 2026-12-18; [maven-central.md](docs/design/reference/maven-central.md)):
+Built (#45, the user's decisions of 2026-12-18, and #55; [maven-central.md](docs/design/reference/maven-central.md)):
 
-- `main` is `1.1-SNAPSHOT`.
-- A release is `1.1.N`: one past the highest `v1.1.*` tag, starting at `1.1.0`. It is tagged `v1.1.N`. The series starts at 1.1.0, not 1.0.0, because the tags `v1.0.0` to `v1.0.5` belong to the old `org.soliscode:soliscode-parent` (below).
-- A release is five artifacts, always together and at the same version: `com.soliscode:soliscode-parent:1.1.N` (a POM), `com.soliscode:soliscode-build-tools:1.1.N`, `com.soliscode:soliscode-architecture:1.1.N` and `com.soliscode:soliscode-performance-api:1.1.N` (jars) and `com.soliscode:soliscode-performance-maven-plugin:1.1.N` (a Maven plugin). The parent's gates read the build-tools jar and the rules jar of its own version.
-- `release.sh` installs a release into the local Maven repository and pushes its tag. Then it is deployed to Maven Central by hand: `scripts/release/deploy.sh 1.1.N` uploads the five to the Central Portal, where the upload stops at the Portal's validation, and the maintainer clicks Publish or Drop there. Nothing publishes by itself, and no pipeline deploys. A release on Central can never be changed or deleted ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
-- The tag `v1.1.N` covers the Claude Code plugin `soliscode` too (since #13): on the tag the plugin's version is `1.1.N` and its marketplace is named `soliscode-1.1.N`; on `main` the plugin has no version and the marketplace is `soliscode-main`. A child pins the plugin to the tag of its parent version, from GitHub ([claude-plugin.md](docs/design/reference/claude-plugin.md)).
+- `main` is `X.Y-SNAPSHOT`, today `1.2-SNAPSHOT`: the root POM's `revision`, which names the series the next release is made in. `release.sh` makes `X.Y.0`, then `X.Y.1` and so on, each tagged `vX.Y.Z`.
+- **What the number says** (#55, the user's decisions of 2026-12-30). Take a child whose build passes, and change only its `<parent>` version and its plugin pin:
+  - **minor** (1.2.0): its build can fail, or it loses something that worked. A new required property or file, a gate added or made stricter, a removed profile or property;
+  - **patch** (1.2.1): it still builds and loses nothing. What a child copies or adds by hand, a script or an entry for its approval list, does not make a minor, and the release's entry lists it;
+  - **major** (2.0.0): only by the user's decision, as for a breaking change to the API of the parent's own jars.
+- The first task merged after a release that makes the next one a minor moves the series ([maven-central.md](docs/design/reference/maven-central.md), section 5). The `release` skill checks the version against the changes before a release.
+- The first release on Maven Central is 1.1.0, not 1.0.0, because the tags `v1.0.0` to `v1.0.5` belong to the old `org.soliscode:soliscode-parent` (below). It is the only one of its series: until #55 the last number only counted releases.
+- A release is five artifacts, always together and at the same version: `com.soliscode:soliscode-parent:X.Y.Z` (a POM), `com.soliscode:soliscode-build-tools:X.Y.Z`, `com.soliscode:soliscode-architecture:X.Y.Z` and `com.soliscode:soliscode-performance-api:X.Y.Z` (jars) and `com.soliscode:soliscode-performance-maven-plugin:X.Y.Z` (a Maven plugin). The parent's gates read the build-tools jar and the rules jar of its own version.
+- `release.sh` installs a release into the local Maven repository and pushes its tag. Then it is deployed to Maven Central by hand: `scripts/release/deploy.sh X.Y.Z` uploads the five to the Central Portal, where the upload stops at the Portal's validation, and the maintainer clicks Publish or Drop there. Nothing publishes by itself, and no pipeline deploys. A release on Central can never be changed or deleted ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
+- The tag `vX.Y.Z` covers the Claude Code plugin `soliscode` too (since #13): on the tag the plugin's version is `X.Y.Z` and its marketplace is named `soliscode-X.Y.Z`; on `main` the plugin has no version and the marketplace is `soliscode-main`. A child pins the plugin to the tag of its parent version, from GitHub ([claude-plugin.md](docs/design/reference/claude-plugin.md)).
 - A release is made only when the user runs `/release`, or a task's acceptance list asks for one, never on a merge (the `release` skill).
-- A child moves to a release by setting the version in its `<parent>`, which Maven then resolves from Central. A child on `1.1-SNAPSHOT` builds with whatever was last installed from this repository's working copy.
+- A child moves to a release by setting the version in its `<parent>`, which Maven then resolves from Central. A child on `1.2-SNAPSHOT` builds with whatever was last installed from this repository's working copy.
 
 The releases `0.1.1` to `0.1.19` (tags `v0.1.*`, #1 to #44) came before: installed locally, never deployed, their tags pushed to GitLab, where the project lived until #45. Their entries are below.
 
 The old `org.soliscode:soliscode-parent` releases, `1.0.0` to `1.0.5` (tags `v1.0.0`–`v1.0.5`, made by semantic-release), are not part of this scheme, and their tags stay. Their history is in git (`CHANGELOG.md` up to commit `ca2ad58`).
 
-Built (#1): the POM's version is `${revision}`, `1.1-SNAPSHOT` unless a release sets it (`0.1-SNAPSHOT` before #45), and the flatten plugin installs each POM with the version resolved. `scripts/release/release.sh` makes and records a release; it needs a green full verify recorded by `scripts/verify.sh` for the tree it releases ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
+Built (#1): the POM's version is `${revision}`, `1.2-SNAPSHOT` unless a release sets it (`0.1-SNAPSHOT` before #45), and the flatten plugin installs each POM with the version resolved. `scripts/release/release.sh` makes and records a release; it needs a green full verify recorded by `scripts/verify.sh` for the tree it releases ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
 
 ## Entry format
 
 Each release gets an entry, newest first, written by `release.sh`:
 
 ```markdown
-## 0.1.N — YYYY-MM-DD
+## X.Y.Z — YYYY-MM-DD
 
 Commit `<hash>`. Full verify: <n> child projects, all as expected.
 
-Install coordinates: `com.soliscode:soliscode-parent:0.1.N` (pom), `com.soliscode:soliscode-build-tools:0.1.N` and `com.soliscode:soliscode-architecture:0.1.N`.
+Install coordinates: `com.soliscode:soliscode-parent:X.Y.Z` (pom), `com.soliscode:soliscode-build-tools:X.Y.Z` and `com.soliscode:soliscode-architecture:X.Y.Z`.
 
 ### Changes
 - **<What a child sees, in one sentence> (T-####).** <Detail: the version, gate, property or file, the old and new behaviour, and what the child must do.>
@@ -39,6 +44,7 @@ As a task merges, it adds what a child will see differently under `## Unreleased
 
 ## Unreleased
 
+- **The version number says what a move can do to a child, and the next release is 1.2.0 (T-0055).** Until now the last number only counted releases. A **minor** (1.1.0 to 1.2.0) can fail a child's build, or take something it used, when the child changes only its `<parent>` version and its plugin pin. A **patch** (1.2.0 to 1.2.1) cannot, though its entry may list a script to copy again. "The version scheme", above, has the rule. This release is a minor: the entries below ask for new properties, add gates and remove a profile. The parent's snapshot is `1.2-SNAPSHOT`, and nothing updates `1.1-SNAPSHOT` any more: a child on it first updates its plugin (`claude plugin marketplace update soliscode-main`, `claude plugin update soliscode@soliscode-main --scope project`, and restart Claude Code), then changes its `<parent>`. The updated plugin's session hook tells it so; the one from before stops a session on `1.2-SNAPSHOT`, and names a tag that does not exist.
 - **Five new checks, which a child copies: known vulnerabilities, secrets, scripts, documents and workflows (T-0052).** Maven does not run them, so the parent cannot pass them on. One script, `scripts/checks.sh`, does: OSV-Scanner on every resolved dependency, failing on High and Critical; gitleaks on what is staged, on what is pushed to `main` and, at a release, on the whole history; ShellCheck, Ruff and mypy on scripts; markdownlint and cspell on documents; actionlint and zizmor on workflows. **What a child must do**, in a task of its own when it moves its `<parent>`:
   1. Install git 2.41 or later, `uv`, Node.js, `osv-scanner` 2.8.1 and `gitleaks` 8.30.1 or later (`brew install uv node osv-scanner gitleaks`), and Python 3.11 or later.
   2. Copy `scripts/checks.sh`, `scripts/checks/` and `scripts/tests/test-checks.sh` from this release's tag, unchanged, and `.gitleaks.toml` and `osv-scanner.toml` to start its own from; and make an empty `cspell-words.txt` at its root.

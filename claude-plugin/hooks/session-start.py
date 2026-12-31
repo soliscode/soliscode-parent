@@ -6,9 +6,9 @@ Runs for every source (startup, resume, clear, compact), so the rules are there 
 compaction. docs/design/reference/claude-plugin.md in soliscode-parent, "Versions, the pin and the
 check", says what is compared:
 - in a child (its <parent> is com.soliscode:soliscode-parent): the parent version against the
-  plugin's version (plugin.json's "version", or 1.1-SNAPSHOT without one), and the marketplace its
-  .claude/settings.json and AGENTS.md name against soliscode-<version> (soliscode-main at ref main for
-  1.1-SNAPSHOT, at ref v<version> otherwise);
+  plugin's version (plugin.json's "version", or SNAPSHOT without one), and the marketplace its
+  .claude/settings.json and AGENTS.md name against soliscode-<version> at ref v<version> (soliscode-main
+  at ref main for a snapshot);
 - in soliscode-parent itself: that the plugin was loaded from the working copy's claude-plugin/, and,
   at startup, that a session in a git worktree did not get the plugin of the clone it was made from;
 - in a child: also that the plugin is not a soliscode-parent working copy's (by --plugin-dir, or by a
@@ -24,7 +24,9 @@ import sys
 import xml.etree.ElementTree as ET
 from typing import Any
 
-SNAPSHOT = "1.1-SNAPSHOT"
+# main's version, the revision of soliscode-parent's root POM, which a child's copy of the plugin does not have; a test
+# holds the two together (docs/design/reference/maven-central.md in soliscode-parent, section 5).
+SNAPSHOT = "1.2-SNAPSHOT"
 URL = "https://github.com/soliscode/soliscode-parent.git"
 POM_NS = "{http://maven.apache.org/POM/4.0.0}"
 
@@ -91,9 +93,15 @@ def plugin_version(plugin_root: str) -> str:
     return manifest.get("version") or SNAPSHOT
 
 
+def series(version: str) -> tuple[int, int] | None:
+    """The series of a snapshot, X.Y-SNAPSHOT; None for any other version."""
+    found = re.fullmatch(r"([0-9]+)\.([0-9]+)-SNAPSHOT", version)
+    return (int(found[1]), int(found[2])) if found else None
+
+
 def marketplace_for(version: str) -> tuple[str, str]:
     """The marketplace name and git ref that a project on this parent version pins."""
-    if version == SNAPSHOT:
+    if series(version):
         return "soliscode-main", "main"
     return f"soliscode-{version}", f"v{version}"
 
@@ -110,7 +118,7 @@ def working_copy(plugin_root: str) -> str | None:
     """The soliscode-parent working copy whose claude-plugin/ is the plugin's root, if it is one.
 
     A root under plugins/cache/ or plugins/marketplaces/ is an install, never a working copy: a git
-    marketplace's clone (~/.claude/plugins/marketplaces/soliscode-1.1.N/) has this repository's pom.xml
+    marketplace's clone (~/.claude/plugins/marketplaces/soliscode-X.Y.Z/) has this repository's pom.xml
     beside claude-plugin/ too.
     """
     root = os.path.realpath(plugin_root)
@@ -227,10 +235,29 @@ def mapping(value: object) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+def snapshot_age(parent_version: str) -> int:
+    """-1 for a snapshot from before SNAPSHOT, 1 for one after it, 0 for SNAPSHOT itself or a release."""
+    parent, own = series(parent_version), series(SNAPSHOT)
+    if parent is None or own is None or parent == own:
+        return 0
+    return -1 if parent < own else 1
+
+
 def check_child(project_dir: str, parent_version: str, version: str) -> list[str]:
     problems = []
     name, ref = marketplace_for(parent_version)
-    if version != parent_version:
+    age = snapshot_age(parent_version)
+    if age < 0:
+        problems.append(
+            f"the project's parent is com.soliscode:soliscode-parent:{parent_version}, an older snapshot, which "
+            f"nothing updates any more; the parent's snapshot is now {SNAPSHOT}"
+        )
+    elif age > 0:
+        problems.append(
+            f"the project's parent is com.soliscode:soliscode-parent:{parent_version}, a snapshot newer than the "
+            f"plugin loaded in this session, {version}"
+        )
+    elif version != parent_version:
         problems.append(
             f"the project's parent is com.soliscode:soliscode-parent:{parent_version}, but the "
             f"soliscode plugin loaded in this session is {version}"
@@ -291,7 +318,7 @@ def main() -> None:
         try:
             problems = check_child(project_dir, coords[4], version)
             clone = working_copy(plugin_root)
-            if clone:  # by --plugin-dir, or by a clone's desktop setup on 1.1-SNAPSHOT
+            if clone:  # by --plugin-dir, or by a clone's desktop setup on the snapshot
                 problems.append(
                     f"the plugin was loaded from a working copy of soliscode-parent, "
                     f"{os.path.join(clone, 'claude-plugin')} (by --plugin-dir, or by a clone's desktop "
@@ -307,8 +334,16 @@ def main() -> None:
                 f"soliscode@{name}, with the <parent> version, in one commit; point AGENTS.md at "
                 f"~/.claude/plugins/marketplaces/{name}/claude-plugin/; then run {commands(coords[4])}"
             )
+            if snapshot_age(coords[4]) > 0:
+                fix += (
+                    "; if soliscode-main is there already, update it: `claude plugin marketplace update "
+                    "soliscode-main`, then `claude plugin update soliscode@soliscode-main --scope project`, and "
+                    "restart Claude Code"
+                )
             if working_copy(plugin_root):
                 fix = "if Claude Code was started with --plugin-dir, restart it without; otherwise " + fix
+            if snapshot_age(coords[4]) < 0:  # first, whichever way the plugin was loaded
+                fix = f"set the <parent> version to {SNAPSHOT}; " + fix
 
     parts = []
     if problems:

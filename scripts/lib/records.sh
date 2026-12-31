@@ -58,8 +58,8 @@ record_replaces() {
 # none, and succeeds when the performance gate's code differs between it and the tree given (a tree or a commit), or
 # when there is no tag. Here that code is, by the user's decision on #33, the root pom.xml, the three performance
 # modules' main sources and POMs, the performance-* child projects and their shared scripts; a child's release check
-# counts main sources alone. Changed in #45: the last tag is the last v1.1.*, and before the first, the last v0.1.*,
-# so that 1.1.0 compares with 0.1.19; given a tag as $2, the last tag before it, so that deploy.sh, which runs once
+# counts main sources alone. Changed in #45: the last tag is last_release_tag's, below, so that 1.1.0 compares with
+# 0.1.19, and since #55 1.2.0 with 1.1.0; given a tag as $2, the last tag before it, so that deploy.sh, which runs once
 # the tag exists, does not compare the tag with itself (docs/design/reference/maven-central.md, section 6).
 # Changed in #51: in the two POMs where release.sh moves soliscode.api.baseline after each release, a line that holds
 # that element alone is not counted; anything else is (docs/design/reference/api-compatibility-and-releases.md, section 3; git 2.30 or later).
@@ -83,8 +83,9 @@ build_timestamp() {
     TZ=UTC git log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd "$1"
 }
 
-# Added in #45: the last release tag, v1.1.N, or before the first one, v0.1.N; with a tag given, the last one before
-# it in that order. The old v1.0.* tags, of org.soliscode:soliscode-parent, are not counted. Prints nothing if none.
+# Added in #45: the last release tag, the highest version of any series (since #55; docs/design/reference/maven-central.md,
+# section 5); with a tag given, the last one before it in that order. The old v1.0.* tags, of
+# org.soliscode:soliscode-parent, are not counted. Prints nothing if none.
 last_release_tag() {
     local before=${1:-} tag seen=""
     [[ -n "$before" ]] || seen=yes
@@ -95,9 +96,47 @@ last_release_tag() {
         fi
         echo "$tag"
         return 0
-    done < <({ git tag --list 'v1.1.*' --sort=-v:refname | grep -E '^v1\.1\.[0-9]+$' || true
-               git tag --list 'v0.1.*' --sort=-v:refname | grep -E '^v0\.1\.[0-9]+$' || true; })
+    done < <(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vE '^v1\.0\.' || true)
     return 0
+}
+
+# Added in #55: the series, X.Y, of the commit given: its root POM's revision, X.Y-SNAPSHOT, the one place it is written
+# (docs/design/reference/maven-central.md, section 5). Fails, saying why, if the POM has no such revision, or two.
+release_series() {
+    local pom found
+    pom=$(git show "$1:pom.xml") || return 1
+    # the POM's own project/properties/revision, as Maven reads it: a comment or another element does not count
+    found=$(python3 -I -c '
+import sys, xml.etree.ElementTree as ET
+ns = "{http://maven.apache.org/POM/4.0.0}"
+root = ET.fromstring(sys.stdin.buffer.read())
+found = [r for n in (ns, "") for p in root.findall(n + "properties") for r in p.findall(n + "revision")]
+print(" and ".join((r.text or "").strip() for r in found))' <<< "$pom") || return 1
+    if [[ ! "$found" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-SNAPSHOT$ ]]; then
+        echo "the root POM of $1 has the revision '$found', not one X.Y-SNAPSHOT, which names the series" >&2
+        return 1
+    fi
+    echo "${found%-SNAPSHOT}"
+}
+
+# Added in #55: the version the next release of the commit given has, HEAD's by default: one past its series' last tag, or
+# X.Y.0. After a last release X.Y.Z it is X.Y.(Z+1), X.(Y+1).0 or (X+1).0.0; fails on any other, a revision set back or
+# one that skips a number. release.sh makes this version, and the release skill checks it against the changes.
+next_version() {
+    local series last n version x y z
+    series=$(release_series "${1:-HEAD}") || return 1
+    n=$(git tag --list "v$series.*" --sort=-v:refname | sed -n "s/^v${series//./\\.}\.\([0-9][0-9]*\)\$/\1/p" | head -1)
+    version="$series.$(( ${n:--1} + 1 ))"
+    last=$(last_release_tag)
+    if [[ -n "$last" ]]; then
+        IFS=. read -r x y z <<< "${last#v}"
+        case "$version" in
+            "$x.$y.$((z + 1))" | "$x.$((y + 1)).0" | "$((x + 1)).0.0") ;;
+            *) echo "the root POM's series $series would make $version, which does not follow the last release, $last" >&2
+               return 1 ;;
+        esac
+    fi
+    echo "$version"
 }
 
 # Added in #52: what verify.sh and release.sh add to their Maven run, last, after its phases: the SBOM of every resolved

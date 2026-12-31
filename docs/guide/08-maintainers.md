@@ -38,13 +38,13 @@ scripts/verify.sh --release             # a release's: the performance-* ones to
 mvn -B verify                           # the full verify's build, not from clean and not recorded; since 0.1.19 the full suite, every child project, and -P soliscode-merge the merge's build
 mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/ (a performance-* one too)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that needs the setup projects (below)
-mvn -B install                          # install 1.1-SNAPSHOT of the parent, build-tools, the rules jar and the performance jars into ~/.m2
+mvn -B install                          # install 1.2-SNAPSHOT of the parent, build-tools, the rules jar and the performance jars into ~/.m2
 mvn -B package site                     # this project's site; package first, since the site reads the build-tools jar this build makes
 ```
 
 **Never run two Maven builds at once.** They share `target/` and the local repository, and each spoils the other.
 
-**`mvn -B install` changes other projects.** Every library on your machine that names the [snapshot](09-glossary.md#snapshot), `1.1-SNAPSHOT`, as its parent builds with what you just installed. A library on a [release](09-glossary.md#release) (`1.1.N`, or an older `0.1.N`) is not affected. Install only when you mean a library to try your working copy. **Since 0.1.19:** a library that depends on a released soliscode-test fails the enforcer's Rule 5 on the snapshot; [build-and-test.md](../design/reference/build-and-test.md#the-enforcers-dependency-rules) shows how to try it in a local repository of its own.
+**`mvn -B install` changes other projects.** Every library on your machine that names the [snapshot](09-glossary.md#snapshot), `1.2-SNAPSHOT`, as its parent builds with what you just installed. A library on a [release](09-glossary.md#release) (`X.Y.Z`, or an older `0.1.N`) is not affected. Install only when you mean a library to try your working copy. **Since 0.1.19:** a library that depends on a soliscode-test built on a release of the snapshot's own number (1.2.0 or later, for `1.2-SNAPSHOT`) fails the enforcer's Rule 5 on the snapshot; [build-and-test.md](../design/reference/build-and-test.md#the-enforcers-dependency-rules) shows how to try it in a local repository of its own.
 
 A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git/soliscode/verify.log`; it took about four minutes on the machine it ran on):
 
@@ -169,13 +169,25 @@ A release is made only when the [project owner](09-glossary.md#owner) asks for o
 
 **From the next release:** the release's verify is the one run that measures every mutant of the performance modules. `release.sh` and `deploy.sh` need its record, and leave the mutation gate out of their own builds.
 
-The script picks the version (`1.1.N`, one past the highest `v1.1.*` tag, starting at `1.1.0`; the `v0.1.*` tags before it are not counted), builds and installs it from clean with every child project run again, writes its entry in `RELEASES.md`, commits `Release 1.1.N` and tags `v1.1.N`. That commit also sets the plugin's version and marketplace name to the release, a second commit, `Start 1.1-SNAPSHOT after 1.1.N`, sets them back for `main`, and the script pushes the tag.
+The script picks the version (below), builds and installs it from clean with every child project run again, writes its entry in `RELEASES.md`, commits `Release X.Y.Z` and tags `vX.Y.Z`. That commit also sets the plugin's version and marketplace name to the release, a second commit, `Start X.Y-SNAPSHOT after X.Y.Z`, sets them back for `main`, and the script pushes the tag.
 
-**From the next release:** it does three things more:
+**From the next release:** the parent's `revision` in the root `pom.xml`, such as `1.2-SNAPSHOT`, names the series, 1.2. The script makes the next release in it: 1.2.0 first, then 1.2.1. To see which it would make, without making it (it reads the last commit, so commit a change of `revision` first):
+
+```bash
+bash -c 'source scripts/lib/records.sh && next_version'
+```
+
+```text
+1.2.0
+```
+
+A library must be able to trust the number ([What the version number tells you](05-new-release.md#what-the-version-number-tells-you)). So before the long verify, compare it with what changed. If the script would make a patch, but a change can fail a library's build or take away something it used, move the series first, to `1.3-SNAPSHOT` say. Better, the first change after a release that needs a minor moves the series in the same task. [maven-central.md](../design/reference/maven-central.md#5-the-version-and-the-release) lists what to edit.
+
+**From the next release:** `release.sh` does three things more:
 
 - **It looks for secrets and known vulnerabilities.** Before the build it reads every commit for [secrets](03-gates/secrets.md); after it, it looks up every library the build used ([known vulnerabilities](03-gates/vulnerabilities.md)). A finding stops it before it makes any commit or tag.
 - **It builds the release twice**, the second time in another directory and without tests, and compares the files. If one differs, it stops before it makes any commit or tag. Both builds use the time of the commit in place of the clock. The release's entry records that time, so anyone can build the same files again.
-- **It moves the API baseline.** The commit `Start 1.1-SNAPSHOT after 1.1.N` also sets `soliscode.api.baseline` to the release, in the three modules that have code and are published ([API compatibility](03-gates/api-compatibility.md)). Until the release is published on Maven Central, only your machine has it, and the gate fails in any other clone of `main`.
+- **It moves the API baseline.** The commit `Start X.Y-SNAPSHOT after X.Y.Z` also sets `soliscode.api.baseline` to the release, in the three modules that have code and are published ([API compatibility](03-gates/api-compatibility.md)). Until the release is published on Maven Central, only your machine has it, and the gate fails in any other clone of `main`.
 
 The entry it wrote for 0.1.2 begins:
 
@@ -192,7 +204,7 @@ The script pushes the tag; then the `release` skill updates the guide and README
 Then, with the owner's go-ahead, the `release` skill deploys the release to Maven Central ([below](#deploying-to-maven-central)), and publishes its Javadoc. If you release without the skill, run both yourself; the Javadoc's publish is:
 
 ```bash
-scripts/publish-javadoc.sh 1.1.N
+scripts/publish-javadoc.sh X.Y.Z
 ```
 
 ## Deploying to Maven Central
@@ -208,18 +220,18 @@ What you need, once:
 1. With the owner's go-ahead for this deploy, run:
 
    ```bash
-   scripts/release/deploy.sh 1.1.N
+   scripts/release/deploy.sh X.Y.Z
    ```
 
-   It refuses unless the tag `v1.1.N` is here and on `origin` at the same commit, that commit changes only what `release.sh` commits, and a green record of `scripts/verify.sh --release` covers the tree `release.sh` released. It builds the tag in a temporary worktree with every gate again (`clean deploy` with the profile `soliscode-publish`), which adds the sources and Javadoc jars, signs every file, and uploads the five artifacts to the Portal as one deployment, `com.soliscode 1.1.N`. Then it checks the bundle it uploaded: the five artifacts and nothing else, each with its POM and signatures, and, from the next release, the SBOM of the whole project.
+   It refuses unless the tag `vX.Y.Z` is here and on `origin` at the same commit, that commit changes only what `release.sh` commits, and a green record of `scripts/verify.sh --release` covers the tree `release.sh` released. It builds the tag in a temporary worktree with every gate again (`clean deploy` with the profile `soliscode-publish`), which adds the sources and Javadoc jars, signs every file, and uploads the five artifacts to the Portal as one deployment, `com.soliscode X.Y.Z`. Then it checks the bundle it uploaded: the five artifacts and nothing else, each with its POM and signatures, and, from the next release, the SBOM of the whole project.
 2. The upload stops once the Portal has validated it; if the Portal refuses it, the build fails with the Portal's reasons. The script ends by saying where the deployment waits.
-3. Open <https://central.sonatype.com/publishing/deployments>, and check the deployment `com.soliscode 1.1.N`: its five components, the signatures, the POMs. Then click **Publish**, or **Drop**.
+3. Open <https://central.sonatype.com/publishing/deployments>, and check the deployment `com.soliscode X.Y.Z`: its five components, the signatures, the POMs. Then click **Publish**, or **Drop**.
    - **Publish:** the release reaches Central within about 30 minutes, for good. A release on Central can never be changed or deleted.
    - **Drop:** nothing is published, and the version can be deployed again once the cause is fixed. Drop it too if the script said the bundle is wrong. **From the next release:** if you will never publish that version, set `soliscode.api.baseline` back to the last published release in the same three modules, or every other clone of `main` keeps failing.
 
 A failed deploy does not undo the release: the tag stands, and you run the deploy again once the cause is fixed. A deploy also installs what it builds into your local repository, as any `install` does.
 
-**The dry run.** `scripts/release/deploy.sh --dry-run 1.1.N` tries the whole deploy, the upload to the Portal included, from `HEAD` of a clean working copy, for a version whose tag does not exist yet, here or on `origin`, after a green `scripts/verify.sh --release` on that tree. It shows that the Portal accepts the bundle before a release depends on it. Always drop its deployment in the Portal: it is a branch's build, never a release. It also leaves that build in your local repository under the unreleased version, until `release.sh` installs the real one.
+**The dry run.** `scripts/release/deploy.sh --dry-run X.Y.Z` tries the whole deploy, the upload to the Portal included, from `HEAD` of a clean working copy, for a version whose tag does not exist yet, here or on `origin`, after a green `scripts/verify.sh --release` on that tree. It shows that the Portal accepts the bundle before a release depends on it. Always drop its deployment in the Portal: it is a branch's build, never a release. It also leaves that build in your local repository under the unreleased version, until `release.sh` installs the real one.
 
 **Never publish automatically.** The profile `soliscode-publish` fixes the upload's `autoPublish`, `waitForPublishCompletion` and `waitUntil`, so that every deploy stops at the Portal, and its guard, `soliscode-guard-publish`, fails a POM that sets them or declares its own execution of the upload plugin. [maven-central.md](../design/reference/maven-central.md) has the design, and [build-and-test.md, "Deploying to Maven Central"](../design/reference/build-and-test.md#deploying-to-maven-central) the steps in full. A library deploys itself with the same profile ([Everyday work](04-everyday-work.md#deploying-to-maven-central)).
 
@@ -313,8 +325,8 @@ The commands enable the plugin in `.claude/settings.local.json`, which git ignor
 When something is wrong, the session hook shows a message saying what, and Claude does nothing else until it is fixed:
 
 - **A worktree.** A session in a git worktree gets the plugin of the clone the worktree was made from, not the worktree's own edits. Open the clone itself, or run `claude --plugin-dir claude-plugin` in the worktree from a terminal.
-- **One clone per person.** Claude Code keeps one marketplace named `soliscode-main` per user, and the source added last is used everywhere. A second clone set up the same way takes the name over. So does a library on `1.1-SNAPSHOT` that installs `main` from GitHub, and your setup takes it back from that library, which then reports a mismatch. Run the two commands again for the one you are working on.
-- **A released plugin in the way.** If you also enabled a release of the plugin for every project (`soliscode@soliscode-1.1.N`, in your user settings), it can load here instead of your working copy. Its own message may say only to restart with `--plugin-dir`. In the desktop app, run `claude plugin disable soliscode@soliscode-1.1.N --scope local` from the clone's root instead, then start a new session.
+- **One clone per person.** Claude Code keeps one marketplace named `soliscode-main` per user, and the source added last is used everywhere. A second clone set up the same way takes the name over. So does a library on `1.2-SNAPSHOT` that installs `main` from GitHub, and your setup takes it back from that library, which then reports a mismatch. Run the two commands again for the one you are working on.
+- **A released plugin in the way.** If you also enabled a release of the plugin for every project (`soliscode@soliscode-X.Y.Z`, in your user settings), it can load here instead of your working copy. Its own message may say only to restart with `--plugin-dir`. In the desktop app, run `claude plugin disable soliscode@soliscode-X.Y.Z --scope local` from the clone's root instead, then start a new session.
 
 `--plugin-dir` still works in a terminal, and takes the place of the install for that session, so the plugin is never loaded twice.
 

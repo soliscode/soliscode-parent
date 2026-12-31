@@ -27,8 +27,8 @@ print(
     "in a session on the clone without a worktree. If no soliscode: skill is available in this session, "
     "stop and tell the user to load it one of those ways before doing anything else. If the plugin's "
     "session hook says it was loaded from elsewhere, tell the user that too: a released soliscode "
-    "(soliscode@soliscode-1.1.N) enabled for this repository is turned off here with `claude plugin "
-    "disable soliscode@soliscode-1.1.N --scope local`, and a release's own hook may only say to use "
+    "(soliscode@soliscode-X.Y.Z) enabled for this repository is turned off here with `claude plugin "
+    "disable soliscode@soliscode-X.Y.Z --scope local`, and a release's own hook may only say to use "
     "--plugin-dir."
 )
 sys.exit(0)

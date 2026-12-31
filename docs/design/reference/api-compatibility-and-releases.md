@@ -108,7 +108,7 @@ It is not a gate: a child gets it when it deploys with the profile, and nothing 
 **The check.** After `release.sh` has built and installed the release, it builds the same commit again in a temporary worktree and compares:
 
 ```text
-mvn -B -Drevision=1.1.N -Dproject.build.outputTimestamp=<time> -DskipTests -P '!soliscode-merge,!soliscode-iterate' -pl '!soliscode-parent-it' -Dcompare.fail=true clean package artifact:compare
+mvn -B -Drevision=X.Y.Z -Dproject.build.outputTimestamp=<time> -DskipTests -P '!soliscode-merge,!soliscode-iterate' -pl '!soliscode-parent-it' -Dcompare.fail=true clean package artifact:compare
 ```
 
 - `maven-artifact-plugin` 3.7.0 is managed by the parent. `compare` looks in the local repository first, where the first build put its files, and fails on any that differ.
@@ -118,7 +118,7 @@ mvn -B -Drevision=1.1.N -Dproject.build.outputTimestamp=<time> -DskipTests -P '!
 
 It runs before the tag, so a release that differs is never tagged. In the trials every file matched, in the same directory and in another.
 
-**The baseline.** The commit that takes `main` back to `1.1-SNAPSHOT` also sets `soliscode.api.baseline` to the new release in the three modules that are published and have code, whatever it was. The fixtures' `none` stays.
+**The baseline.** The commit that takes `main` back to `1.2-SNAPSHOT` also sets `soliscode.api.baseline` to the new release in the three modules that are published and have code, whatever it was. The fixtures' `none` stays.
 
 - That commit now changes POMs, so the pre-commit hook builds, between the tag and its push. If it fails, the message says how to make the commit by hand, the baselines included.
 - `performance_needed` (`scripts/lib/records.sh`) ignores a line that holds the property alone, in the two performance modules' POMs that this commit changes, and nowhere else (`git diff -I`, git 2.30 or later). Otherwise every release would find those POMs changed since the last tag and run the `performance-*` child projects, against the user's decision on #33.

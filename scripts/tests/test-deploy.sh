@@ -95,7 +95,7 @@ git -C "$repo" config tag.gpgSign false
 mkdir -p "$repo/scripts/release" "$repo/scripts/lib" "$repo/claude-plugin/.claude-plugin" "$repo/.claude-plugin"
 cp "$root/scripts/release/deploy.sh" "$repo/scripts/release/"
 cp "$root/scripts/lib/records.sh" "$repo/scripts/lib/"
-echo '<project/>' > "$repo/pom.xml"
+echo '<project><properties><revision>1.1-SNAPSHOT</revision></properties></project>' > "$repo/pom.xml"
 echo '# Releases' > "$repo/RELEASES.md"
 echo '{}' > "$repo/claude-plugin/.claude-plugin/plugin.json"
 echo '{}' > "$repo/.claude-plugin/marketplace.json"
@@ -103,7 +103,7 @@ git -C "$repo" add -A
 GIT_COMMITTER_DATE=2026-01-01T00:00:00Z git -C "$repo" commit -q -m one
 git -C "$repo" tag v0.1.1
 # The performance gate's code (the root POM) changes after v0.1.1.
-echo '<project><!-- 2 --></project>' > "$repo/pom.xml"
+echo '<project><!-- 2 --><properties><revision>1.1-SNAPSHOT</revision></properties></project>' > "$repo/pom.xml"
 GIT_COMMITTER_DATE=2026-01-02T03:04:05+02:00 git -C "$repo" commit -q -am two
 git init -q --bare "$scratch/origin.git"
 git -C "$repo" remote add origin "$scratch/origin.git"
@@ -137,8 +137,10 @@ expect() {   # <name> <expected exit: 0 or fail> <text the output must hold> <ou
 }
 
 # --- The version. ---
-expect "a 0.1 version" fail "is not 1.1.N" "$(deploy 0.1.5)"
-expect "a 1.2 version" fail "is not 1.1.N" "$(deploy 1.2.0)"
+expect "a 0.1 version" fail "from before 1.1.0" "$(deploy 0.1.1)"
+expect "an old 1.0 version" fail "from before 1.1.0" "$(deploy 1.0.5)"
+expect "no version number" fail "is not X.Y.Z" "$(deploy 1.2)"
+expect "a dry run of another series" fail "is not of the series 1.1" "$(deploy --dry-run 1.2.0)"
 expect "no version" fail "usage" "$(deploy)"
 
 # --- A real deploy needs the tag, here and on origin. ---
@@ -230,6 +232,19 @@ grep -qx -- "-Dproject.build.outputTimestamp=$(timestamp HEAD)" "$scratch/mvn-ar
 echo dirty > "$repo/dirty.txt"
 expect "a dry run of a dirty working copy" fail "not clean" "$(BUNDLE_VERSION=1.1.2 deploy --dry-run 1.1.2)"
 rm "$repo/dirty.txt"
+
+# --- Added in #55: main moves to the next series; an earlier one's tag is still deployed, by its own POM's series, and
+# compared with the tag before it. ---
+echo '<project><properties><revision>1.2-SNAPSHOT</revision></properties></project>' > "$repo/pom.xml"
+git -C "$repo" commit -q -am "series 1.2"
+git -C "$repo" tag v1.2.0
+record "$verified" kind=full projects=5 tree=x category=release performance=left-out
+expect "compared with the tag before it, not the last" fail "changed since v0.1.1" "$(deploy 1.1.0)"
+record "$verified" kind=full projects=5 tree=x category=release performance=ran
+expect "an earlier series' tag, once main has moved" 0 "com.soliscode 1.1.0'" "$(deploy 1.1.0)"
+expect "a dry run of the series before" fail "is not of the series 1.2" "$(BUNDLE_VERSION=1.1.2 deploy --dry-run 1.1.2)"
+git -C "$repo" tag -d v1.2.0 > /dev/null
+
 origin_url=$(git -C "$repo" remote get-url origin)
 git -C "$repo" remote set-url origin "$scratch/no-such-origin.git"
 expect "a dry run with origin unreachable" fail "cannot read the tags on origin" "$(BUNDLE_VERSION=1.1.2 deploy --dry-run 1.1.2)"

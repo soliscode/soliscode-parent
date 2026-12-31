@@ -64,7 +64,7 @@ setup() {
     cp "$scratch/stubs/checks.sh" "$repo/scripts/checks.sh"
     printf '#!/usr/bin/env bash\n' > "$repo/scripts/test-plugin.sh"; chmod +x "$repo/scripts/test-plugin.sh"
     echo '.flattened-pom.xml' > "$repo/.gitignore"
-    echo '<project/>' > "$repo/pom.xml"
+    echo '<project><properties><revision>1.1-SNAPSHOT</revision></properties></project>' > "$repo/pom.xml"
     local m
     for m in "${modules[@]}" soliscode-performance-fixtures; do
         mkdir -p "$repo/$m"
@@ -195,6 +195,54 @@ check "the tag is made" git -C "$repo" rev-parse -q --verify refs/tags/v1.1.1 > 
 check "the tag is not pushed" not git -C "$repo.git" rev-parse -q --verify refs/tags/v1.1.1
 check "its files are staged" same "$(git -C "$repo" diff --cached --name-only | grep -c .)" 5
 check "and nothing else is changed" same "$(git -C "$repo" diff --name-only)" ""
+
+# --- Added in #55: the series, from the root POM's revision, and the last release across series. ---
+revision() {   # the POM's revision set to $1, committed, with a record for the new tree
+    echo "<project><properties><revision>$1</revision></properties></project>" > "$repo/pom.xml"
+    git -C "$repo" commit -q -am "revision $1"
+    printf '%s\n' kind=full projects=5 tree=x category=release performance=ran \
+        > "$repo/.git/soliscode/verified/$(git -C "$repo" rev-parse 'HEAD^{tree}')"
+}
+lib() { (cd "$repo" && source scripts/lib/records.sh && "$@" 2>&1) || true; }
+setup series
+revision 1.2-SNAPSHOT
+check "the first of a new series" same "$(lib next_version)" 1.2.0
+out=$(release)
+check "its release" holds "$out" "released 1.2.0"
+check "main stays in it" same "$(git -C "$repo" log -1 --format=%s)" "Start 1.2-SNAPSHOT after 1.2.0"
+check "its baselines" same "$(baseline main soliscode-architecture)" 1.2.0
+check "the next is a patch" same "$(lib next_version)" 1.2.1
+for t in v1.2.9 v1.2.10 v1.0.5 v0.1.19 v1.3.0-rc1; do git -C "$repo" tag "$t"; done
+check "numbers in order, not text" same "$(lib next_version)" 1.2.11
+check "the last release" same "$(lib last_release_tag)" v1.2.10
+check "the one before 1.2.0, in the series before" same "$(lib last_release_tag v1.2.0)" v1.1.0
+check "the one before 1.1.0, past the old 1.0 tags" same "$(lib last_release_tag v1.1.0)" v0.1.19
+revision 1.3-SNAPSHOT
+check "the next minor" same "$(lib next_version)" 1.3.0
+revision 2.0-SNAPSHOT
+check "a new major" same "$(lib next_version)" 2.0.0
+for r in 1.1 1.0 1.4 1.21 2.1 3.0; do
+    revision "$r-SNAPSHOT"
+    check "the series $r after 1.2.10" holds "$(lib next_version)" "does not follow the last release, v1.2.10"
+done
+out=$(release)
+check "a release that does not follow is refused" holds "$out" "no version to release"
+check "with nothing built" same "$(cat "$scratch/mvn.log")" ""
+for r in 1.2.11 1.2 01.2-SNAPSHOT '${x}'; do
+    revision "$r"
+    check "the revision $r" holds "$(lib next_version)" "not one X.Y-SNAPSHOT"
+done
+pom() { printf '%s\n' "$1" > "$repo/pom.xml"; git -C "$repo" commit -q -am pom; }
+pom '<project xmlns="http://maven.apache.org/POM/4.0.0"><!-- <properties><revision>1.1-SNAPSHOT</revision></properties> --><properties>
+  <revision>
+    1.3-SNAPSHOT
+  </revision></properties><profiles><profile><properties><revision>9.9-SNAPSHOT</revision></properties></profile></profiles></project>'
+check "the POM's own revision, not a comment's or a profile's" same "$(lib release_series HEAD)" 1.3
+pom '<project><properties><revision>1.3-SNAPSHOT</revision><revision>1.4-SNAPSHOT</revision></properties></project>'
+check "two revisions" holds "$(lib next_version)" "'1.3-SNAPSHOT and 1.4-SNAPSHOT', not one X.Y-SNAPSHOT"
+pom '<project>'
+check "a POM that is no XML" not holds "$(lib next_version)" $'\n1.' 2> /dev/null
+check "and it fails" not eval '(cd "$repo" && source scripts/lib/records.sh && next_version) > /dev/null 2>&1'
 
 if [[ $failures -gt 0 ]]; then
     echo "test-release.sh: $failures of $ran checks failed" >&2

@@ -4,7 +4,7 @@ This page helps you move your library to a new [release](09-glossary.md#release)
 
 ## The steps
 
-1. Read the new release's entry in [`RELEASES.md`](../../RELEASES.md), and the entry of every release between yours and it.
+1. Read the new release's entry in [`RELEASES.md`](../../RELEASES.md), and the entry of every release between yours and it. The number tells you how much to expect ([What the version number tells you](#what-the-version-number-tells-you)).
 2. Change the version in your `<parent>`. In a library with several modules, that is the root POM only.
 
    ```xml
@@ -215,13 +215,29 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 3. If you publish your Javadoc, the three files above changed once more, for the new linters. Copying them from the release's tag brings both changes.
 4. If you work with Claude Code, add to your `CLAUDE.md`'s approval list: an entry in `osv-scanner.toml`, `.gitleaks.toml` or `.gitleaksignore`.
 
+## What the version number tells you
+
+**From the next release:** a release's number, `X.Y.Z`, says what can happen when you change only the version in your `<parent>`, and the plugin's pin if your library uses it. The next release is 1.2.0.
+
+| The change | Example | What to expect |
+|---|---|---|
+| Patch: the last number | 1.2.0 to 1.2.1 | Your library still builds, and loses nothing it had. |
+| Minor: the middle number | 1.1.0 to 1.2.0 | Your build can fail until you change something (a new or stricter gate, a property to set). Or it still passes, but has lost something you used (a profile that is gone). |
+| Major: the first number | 1.4.0 to 2.0.0 | All that a minor can do. Code of yours that uses the parent's own jars, the performance annotations say, may also no longer compile. |
+
+Read the entry in [`RELEASES.md`](../../RELEASES.md) for a patch too. It can hold something to do by hand, such as a script to copy again. Your build does not depend on it, but you miss the fix until you do it.
+
+Up to 1.1.0 the last number only counted the releases, so 0.1.18 to 0.1.19 could ask as much of you as a minor does now.
+
 ## A release, not a snapshot
 
 Use a release, such as `1.1.0`, in your `<parent>`.
 
-`1.1-SNAPSHOT` (`0.1-SNAPSHOT` before 1.1.0) is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It is never on Maven Central. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
+`1.2-SNAPSHOT` today (`1.1-SNAPSHOT` and `0.1-SNAPSHOT` before) is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It is never on Maven Central. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
 
 A release never changes. It was built from the parent's `main` after a green full build, it has an entry in `RELEASES.md`, and every library on it builds with the same versions and gates. Since 1.1.0, a release is on Maven Central, where it can never be changed or removed either.
+
+**From the next release:** the snapshot's name changes with the minor number. A library still on an older name, `1.1-SNAPSHOT` say, keeps building with the last one installed under it, which nobody updates any more. Move your `<parent>` to a release. If you still need the snapshot, install the parent from an up-to-date working copy, then change the version to the new name. If you use the plugin for Claude Code, update it before you change the version ([Claude Code](10-claude-code.md#move-the-pin-with-your-parent) has the two commands for a library on the snapshot), or it stops your session with advice that does not fit.
 
 Use the snapshot only for a short trial of a change to the parent that is not yet released, with the parent's maintainer, and move back to a release afterwards.
 

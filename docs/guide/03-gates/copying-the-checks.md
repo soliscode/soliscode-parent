@@ -14,14 +14,14 @@ You also need git 2.41 and Python 3.11, or later (`git --version`, `python3 --ve
 
 ## 2. Copy the files
 
-Get the parent's repository at the release your `<parent>` names, beside your library's directory, and copy from it. Put your release in place of `1.1.N`:
+Get the parent's repository at the release your `<parent>` names, beside your library's directory, and copy from it. Put your release in place of `X.Y.Z`:
 
 ```bash
-git clone --depth 1 --branch v1.1.N https://github.com/soliscode/soliscode-parent.git ../soliscode-parent-1.1.N
+git clone --depth 1 --branch vX.Y.Z https://github.com/soliscode/soliscode-parent.git ../soliscode-parent-X.Y.Z
 mkdir -p scripts/tests
-cp ../soliscode-parent-1.1.N/scripts/checks.sh scripts/
-cp -R ../soliscode-parent-1.1.N/scripts/checks scripts/
-cp ../soliscode-parent-1.1.N/scripts/tests/test-checks.sh scripts/tests/
+cp ../soliscode-parent-X.Y.Z/scripts/checks.sh scripts/
+cp -R ../soliscode-parent-X.Y.Z/scripts/checks scripts/
+cp ../soliscode-parent-X.Y.Z/scripts/tests/test-checks.sh scripts/tests/
 ```
 
 Don't change these: they are the same in every library. When you move to a later release of the parent, run the block again with that release.
@@ -29,7 +29,7 @@ Don't change these: they are the same in every library. When you move to a later
 The first time only, start three files that are your library's own, in its root:
 
 ```bash
-cp ../soliscode-parent-1.1.N/.gitleaks.toml ../soliscode-parent-1.1.N/osv-scanner.toml .
+cp ../soliscode-parent-X.Y.Z/.gitleaks.toml ../soliscode-parent-X.Y.Z/osv-scanner.toml .
 echo '# Words of this library, one on a line' > cspell-words.txt
 ```
 

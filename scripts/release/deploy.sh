@@ -2,7 +2,7 @@
 # Copyright 2025 Evan Bergstrom
 # SPDX-License-Identifier: Apache-2.0
 
-# Deploys a release, 1.1.N, of the parent POM, soliscode-build-tools, soliscode-architecture,
+# Deploys a release, X.Y.Z, of the parent POM, soliscode-build-tools, soliscode-architecture,
 # soliscode-performance-api and soliscode-performance-maven-plugin to Maven Central, by hand
 # (docs/design/reference/maven-central.md, section 6). It builds the release's tag with the profile soliscode-publish,
 # which signs the artifacts and uploads them to the Central Portal, where the upload stops at the Portal's validation:
@@ -31,9 +31,14 @@ release_files=(RELEASES.md claude-plugin/.claude-plugin/plugin.json .claude-plug
 # mutation gate off too, as in release.sh: the pre-release verify on record, which step 2 requires, ran it in full.
 deploy_build=(-B -P 'soliscode-publish,it-no-performance,!soliscode-merge,!soliscode-iterate,!mutation' clean deploy)
 
-# Prints why the version cannot be deployed, or nothing.
+# Prints why the version cannot be deployed, or nothing. The 0.* releases were never deployed, and the v1.0.* tags are the
+# old org.soliscode:soliscode-parent's (maven-central.md, section 5).
 version_refusal() {
-    [[ "$1" =~ ^1\.1\.[0-9]+$ ]] || echo "the version '$1' is not 1.1.N"
+    if [[ ! "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "the version '$1' is not X.Y.Z"
+    elif [[ "$1" =~ ^(0|1\.0)\. ]]; then
+        echo "$1 is from before 1.1.0, the first release on Maven Central"
+    fi
 }
 
 # Prints the commit a tag names on origin, or nothing. git ls-remote gives an annotated tag's peeled commit as <tag>^{}.
@@ -153,6 +158,11 @@ main() {
         done <<< "$changed"
         before=$tag
     fi
+    # Added in #55: the version is of the series the commit's own POM names, so that a tag of an earlier series can be
+    # deployed again once main has moved on.
+    local series
+    series=$(release_series "$commit") || die "$version cannot be deployed (see above)"
+    [[ "${version%.*}" == "$series" ]] || die "$version is not of the series $series, which the root POM of $(git rev-parse --short "$commit") names"
 
     # 2. A green pre-release verify on record for that tree.
     local record recorded since

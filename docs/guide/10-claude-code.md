@@ -21,18 +21,18 @@ Your library keeps its own `gates` and `release` skills: they build and release 
 
 ## Turn it on
 
-You do this once, in the change that moves your library onto the plugin. Use your parent's release wherever this page says `1.1.N`, such as `1.1.0` (on 0.1.19 and earlier, a `0.1.N`).
+You do this once, in the change that moves your library onto the plugin. Use your parent's release wherever this page says `X.Y.Z`, such as `1.1.0` (on 0.1.19 and earlier, a `0.1.N`).
 
 1. **Pin the plugin** in `.claude/settings.json`, beside your `permissions`:
 
    ```json
    {
      "extraKnownMarketplaces": {
-       "soliscode-1.1.N": {
-         "source": {"source": "git", "url": "https://github.com/soliscode/soliscode-parent.git", "ref": "v1.1.N"}
+       "soliscode-X.Y.Z": {
+         "source": {"source": "git", "url": "https://github.com/soliscode/soliscode-parent.git", "ref": "vX.Y.Z"}
        }
      },
-     "enabledPlugins": {"soliscode@soliscode-1.1.N": true}
+     "enabledPlugins": {"soliscode@soliscode-X.Y.Z": true}
    }
    ```
 
@@ -67,12 +67,12 @@ You do this once, in the change that moves your library onto the plugin. Use you
    The task workflow, the reviewers and the shared rules come from the soliscode plugin (pinned in `.claude/settings.json`), whose session hook adds the rules, and the path and GitHub values of `.claude/soliscode-project.md`, to the context. If no `soliscode:` skill is available, or the shared rules are not in the context, stop and tell the user to install the plugin before doing anything else.
    ```
 
-5. **Point `AGENTS.md` at the plugin's copy**, so that Codex reads the same review standard. The copy is the directory `~/.claude/plugins/marketplaces/soliscode-1.1.N/claude-plugin/`; name in it `review-standard.md`, `rules.md` and `agents/`, and name your own `.claude/soliscode-project.md`. The parent's [`AGENTS.md`](../../AGENTS.md) is a model, with `claude-plugin/` where yours has the directory above.
+5. **Point `AGENTS.md` at the plugin's copy**, so that Codex reads the same review standard. The copy is the directory `~/.claude/plugins/marketplaces/soliscode-X.Y.Z/claude-plugin/`; name in it `review-standard.md`, `rules.md` and `agents/`, and name your own `.claude/soliscode-project.md`. The parent's [`AGENTS.md`](../../AGENTS.md) is a model, with `claude-plugin/` where yours has the directory above.
 6. **Install it.** Turning a plugin on in `.claude/settings.json` does not install it, so each person who works on the library runs, once, from the library's root:
 
    ```bash
-   claude plugin marketplace add https://github.com/soliscode/soliscode-parent.git#v1.1.N
-   claude plugin install soliscode@soliscode-1.1.N --scope project
+   claude plugin marketplace add https://github.com/soliscode/soliscode-parent.git#vX.Y.Z
+   claude plugin install soliscode@soliscode-X.Y.Z --scope project
    ```
 
    On a `0.1.N` release, the first command names GitLab instead: `https://gitlab.com/soliscode/soliscode-parent.git#v0.1.N`.
@@ -102,9 +102,9 @@ The desktop app cannot start Claude Code with extra options such as `--plugin-di
 
 Your parent's release appears in four places now: the `<parent>` version in your POM, and the marketplace's name, its `ref` and the enabled plugin in `.claude/settings.json`. Change all four in one commit, with the path in `AGENTS.md`, when you [move to a new release](05-new-release.md). **Since 1.1.0:** with the move to 1.1.0, change the marketplace's `url` to `https://github.com/soliscode/soliscode-parent.git` in the same commit ([Moving from 0.1.19 to 1.1.0](05-new-release.md#moving-from-0119-to-110)), and your project file's front matter to `github-repo: soliscode/<your-library>`, in place of `gitlab-project` and `gitlab-project-id`; its "Other projects" names each repository, with no ID. Then run the two commands of step 6 again with the new release, and restart Claude Code.
 
-Each release has a marketplace of its own name, `soliscode-1.1.N`, so two libraries on different releases on one machine each keep their own copy, and moving one does not move the other. In each library you moved, `claude plugin uninstall soliscode@soliscode-<old release> --scope project`, from its root, removes the old install; once no library on the machine names that release, `claude plugin marketplace remove soliscode-<old release>` removes its copy. These two have not been run against the plugin yet.
+Each release has a marketplace of its own name, `soliscode-X.Y.Z`, so two libraries on different releases on one machine each keep their own copy, and moving one does not move the other. In each library you moved, `claude plugin uninstall soliscode@soliscode-<old release> --scope project`, from its root, removes the old install; once no library on the machine names that release, `claude plugin marketplace remove soliscode-<old release>` removes its copy. These two have not been run against the plugin yet.
 
-A library on the [snapshot](09-glossary.md#snapshot), `1.1-SNAPSHOT` (`0.1-SNAPSHOT` before 1.1.0), names `soliscode-main` at `ref` `main`, and installs it with `claude plugin marketplace add https://github.com/soliscode/soliscode-parent.git#main` and `claude plugin install soliscode@soliscode-main --scope project`. It stays on the commit it installed until `claude plugin marketplace update soliscode-main` and `claude plugin update soliscode@soliscode-main --scope project` fetch a newer one; then restart Claude Code ([claude-plugin.md](../design/reference/claude-plugin.md#versions-the-pin-and-the-check)).
+A library on the [snapshot](09-glossary.md#snapshot), `1.2-SNAPSHOT` today (`1.1-SNAPSHOT` and `0.1-SNAPSHOT` before), names `soliscode-main` at `ref` `main`, and installs it with `claude plugin marketplace add https://github.com/soliscode/soliscode-parent.git#main` and `claude plugin install soliscode@soliscode-main --scope project`. It stays on the commit it installed until `claude plugin marketplace update soliscode-main` and `claude plugin update soliscode@soliscode-main --scope project` fetch a newer one; then restart Claude Code ([claude-plugin.md](../design/reference/claude-plugin.md#versions-the-pin-and-the-check)).
 
 ## When the versions differ
 

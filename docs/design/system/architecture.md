@@ -20,7 +20,7 @@ The modules inherit the parent through its relative path. The reactor builds the
 
 ## 2. What a child inherits
 
-Built (#1). A child sets `com.soliscode:soliscode-parent:1.1.N` as its parent, with an empty `<relativePath/>`, so that Maven reads it from the local repository, which since 1.1.0 gets it from Maven Central (#45; [maven-central.md](../reference/maven-central.md)). It inherits:
+Built (#1). A child sets `com.soliscode:soliscode-parent:X.Y.Z` as its parent, with an empty `<relativePath/>`, so that Maven reads it from the local repository, which since 1.1.0 gets it from Maven Central (#45; [maven-central.md](../reference/maven-central.md)). It inherits:
 
 - the properties, among them every version and `maven.compiler.release` 25;
 - `dependencyManagement`, of third-party libraries, with JUnit's BOM imported, and since #25 one artifact of this repository, the performance gate's API jar at `${revision}`;
@@ -224,18 +224,18 @@ The coverage gate's guard also reads Surefire's `default-test` execution, which 
 
 ## 6. Releases
 
-Built (#1). The artifacts share the reactor's `${revision}`, so a release installs `soliscode-parent` and `soliscode-build-tools`, from #17 `soliscode-architecture`, and from #25 `soliscode-performance-api` and `soliscode-performance-maven-plugin`, at the same `1.1.N`. Since 1.1.0 (#45) the five are then deployed to Maven Central by hand, stopping at the Central Portal, where the maintainer publishes or drops them ([maven-central.md](../reference/maven-central.md)). [build-and-test.md](../reference/build-and-test.md), "Releases", gives the procedure.
+Built (#1). The artifacts share the reactor's `${revision}`, so a release installs `soliscode-parent` and `soliscode-build-tools`, from #17 `soliscode-architecture`, and from #25 `soliscode-performance-api` and `soliscode-performance-maven-plugin`, at the same `X.Y.Z`. Since 1.1.0 (#45) the five are then deployed to Maven Central by hand, stopping at the Central Portal, where the maintainer publishes or drops them ([maven-central.md](../reference/maven-central.md)). [build-and-test.md](../reference/build-and-test.md), "Releases", gives the procedure.
 
 ## 7. The Claude Code plugin
 
-Built (#13). The Claude Code assets the SolisCode libraries share (four skills, two reviewer agents, four hooks, the review standard and the rules every `CLAUDE.md` held in common) are a Claude Code plugin, `soliscode`, in `claude-plugin/`, listed by the marketplace in `.claude-plugin/marketplace.json`. It is versioned and released with the parent: the tag `v1.1.N` covers the parent POM, soliscode-build-tools and the plugin; on the tag the plugin's version is `1.1.N` and the marketplace is named `soliscode-1.1.N`, so that projects on different releases have a copy each. On `main` the plugin has no version, and is `1.1-SNAPSHOT`, and the marketplace is `soliscode-main`.
+Built (#13). The Claude Code assets the SolisCode libraries share (four skills, two reviewer agents, four hooks, the review standard and the rules every `CLAUDE.md` held in common) are a Claude Code plugin, `soliscode`, in `claude-plugin/`, listed by the marketplace in `.claude-plugin/marketplace.json`. It is versioned and released with the parent: the tag `vX.Y.Z` covers the parent POM, soliscode-build-tools and the plugin; on the tag the plugin's version is `X.Y.Z` and the marketplace is named `soliscode-X.Y.Z`, so that projects on different releases have a copy each. On `main` the plugin has no version, and is `1.2-SNAPSHOT`, and the marketplace is `soliscode-main`.
 
 ```mermaid
 graph LR
   child[a child repository]
   settings[its .claude/settings.json]
   pom[its pom.xml parent version]
-  tag[tag v1.1.N of soliscode-parent]
+  tag[tag vX.Y.Z of soliscode-parent]
   plugin[the soliscode plugin]
   hook[the session hook]
   child -- holds --> settings

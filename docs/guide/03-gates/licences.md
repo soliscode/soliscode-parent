@@ -30,7 +30,7 @@ A dependency's POM seldom writes the SPDX identifier. It writes `The Apache Lice
 
 ## Strong copyleft in what you ship
 
-**Since 0.1.19:** a second check refuses a strong-copyleft licence in what your library ships. A library on the current release does not have it yet.
+**Since 0.1.19:** a second check refuses a strong-copyleft licence in what your library ships. A library on 0.1.18 or earlier does not have it.
 
 What your library ships is its dependencies at `compile` and `runtime` scope: they end up beside your jar in every application that uses it. A strong-copyleft licence, such as the GPL, asks that a program built on the library be released under the same licence. So no SolisCode library ships one. The check refuses these 20 licences there, though they are OSI-approved:
 

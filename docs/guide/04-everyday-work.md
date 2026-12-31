@@ -352,10 +352,10 @@ That is the merge build of the `integration-test-categories` child project, whic
 **Since 0.1.19:** the shared Claude Code plugin's `maven_timings.py` reports how long each gate took. Run your build through it:
 
 ```bash
-python3 -I ~/.claude/plugins/cache/soliscode-1-1-N/soliscode/1.1.N/scripts/maven_timings.py run -- mvn -B -P soliscode-merge verify
+python3 -I ~/.claude/plugins/cache/soliscode-X-Y-Z/soliscode/X.Y.Z/scripts/maven_timings.py run -- mvn -B -P soliscode-merge verify
 ```
 
-`1.1.N` is your parent's release, the plugin's pin, with its dots as dashes in the first directory (`soliscode-1-1-0/soliscode/1.1.0/` for 1.1.0, and likewise for a `0.1.N` release); on the [snapshot](09-glossary.md#snapshot) the plugin is under `soliscode-main/soliscode/<commit>/` instead. The tool adds two properties to the build that put a timestamp on each line of its log, prints the build's output as it runs, and at the end prints a table of each gate's time and each module's, and writes it to a temporary file it names. Or ask Claude to time your verify.
+`X.Y.Z` is your parent's release, the plugin's pin, with its dots as dashes in the first directory (`soliscode-1-1-0/soliscode/1.1.0/` for 1.1.0, and likewise for a `0.1.N` release); on the [snapshot](09-glossary.md#snapshot) the plugin is under `soliscode-main/soliscode/<commit>/` instead. The tool adds two properties to the build that put a timestamp on each line of its log, prints the build's output as it runs, and at the end prints a table of each gate's time and each module's, and writes it to a temporary file it names. Or ask Claude to time your verify.
 
 If your library's own script runs the build (a `scripts/verify.sh`, say), put the two properties in `.mvn/maven.config` instead, one per line, and run the tool's `report` on the log the script writes, with the category, `pre-merge` or `pre-release`:
 
@@ -365,7 +365,7 @@ If your library's own script runs the build (a `scripts/verify.sh`, say), put th
 ```
 
 ```bash
-python3 -I ~/.claude/plugins/cache/soliscode-1-1-N/soliscode/1.1.N/scripts/maven_timings.py report <log file> --category pre-merge
+python3 -I ~/.claude/plugins/cache/soliscode-X-Y-Z/soliscode/X.Y.Z/scripts/maven_timings.py report <log file> --category pre-merge
 ```
 
 [categories.md](../design/reference/categories.md#5-the-timing-report) has the detail.

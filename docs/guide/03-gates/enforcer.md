@@ -83,7 +83,7 @@ Depend on the artifact from Maven Central instead, by its coordinates, with no `
 
 ## A dependency older than another one needs
 
-**Since 0.1.19:** a new rule, Rule 5. A library on the current release does not have it.
+**Since 0.1.19:** a new rule, Rule 5. A library on 0.1.18 or earlier does not have it.
 
 From a library that depends on commons-text 1.15.0, which asks for commons-lang3 3.20.0, with commons-lang3 pinned at 3.18.0 in its own `<dependencyManagement>` (the `enforcer-upper-bound-finding` [child project](../09-glossary.md#child-project)). commons-lang3 resolves to one version, 3.18.0, so convergence (Rule 2) passes, but Rule 5 fails:
 
@@ -111,13 +111,13 @@ From a library that depends on commons-text 1.15.0, which asks for commons-lang3
 - **The parent manages it** (it is in the parent's `<dependencyManagement>`): the parent's version is too old for one of your dependencies. Ask for it to be raised ([Ground rules](../07-ground-rules.md#a-new-managed-library-or-a-new-version)), or use a version of your dependency that asks for no more than the parent's.
 - **It is a SolisCode library**, which the parent does not manage: name versions of them that agree.
 
-**Your parent is older than a SolisCode library you use.** A SolisCode library asks for the versions that the parent it was built on manages. A soliscode-test released on parent 1.1.1, for example, asks for `com.soliscode:soliscode-performance-api` 1.1.1. If your `<parent>` is 1.1.0, Rule 5 fails on it, and you cannot set that version yourself. Move your `<parent>` to at least that release: move it first, or together with the library's version ([Moving to a new release](../05-new-release.md)).
+**Your parent is older than a SolisCode library you use.** A SolisCode library asks for the versions that the parent it was built on manages. A soliscode-test released on parent 1.2.0, for example, asks for `com.soliscode:soliscode-performance-api` 1.2.0. If your `<parent>` is 1.1.0, Rule 5 fails on it, and you cannot set that version yourself. Move your `<parent>` to at least that release: move it first, or together with the library's version ([Moving to a new release](../05-new-release.md)).
 
-The same happens if you try your library on a parent built from a working copy (`1.1-SNAPSHOT`), which sorts before every `1.1.N` release. [build-and-test.md](../../design/reference/build-and-test.md#the-enforcers-dependency-rules) shows how to try one in a local repository of its own.
+The same can happen if you try your library on a parent built from a working copy (`1.2-SNAPSHOT`). Maven sorts a [snapshot](../09-glossary.md#snapshot) before the releases of the same number: `1.2-SNAPSHOT` is older than 1.2.0. So a SolisCode library released on parent 1.2.0 or later asks for more than the snapshot gives, and Rule 5 fails. One released on 1.1.0 passes. [build-and-test.md](../../design/reference/build-and-test.md#the-enforcers-dependency-rules) shows how to try your library on a working copy, in a local repository of its own.
 
 ## A version range
 
-**Since 0.1.19:** a new rule, Rule 6. A library on the current release does not have it.
+**Since 0.1.19:** a new rule, Rule 6. A library on 0.1.18 or earlier does not have it.
 
 From a library with a test dependency on `org.apiguardian:apiguardian-api:[1.1,2)` (`enforcer-dynamic-version-finding`):
 
@@ -132,7 +132,7 @@ Give the dependency one version, such as `<version>1.1.2</version>`, or none if 
 
 ## A banned artifact
 
-**Since 0.1.19:** new rules, Rules 7 to 11. A library on the current release does not have them.
+**Since 0.1.19:** new rules, Rules 7 to 11. A library on 0.1.18 or earlier does not have them.
 
 No module may depend on these, in any scope, directly or through another dependency:
 

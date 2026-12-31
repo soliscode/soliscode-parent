@@ -256,7 +256,7 @@ See [Checkstyle](03-gates/checkstyle.md).
 
 ## A shipped dependency is under strong copyleft
 
-**Since 0.1.19:** the licence gate's second check, which a library on the current release does not have.
+**Since 0.1.19:** the licence gate's second check, which a library on 0.1.18 or earlier does not have.
 
 ```text
 [WARNING] There are 3 forbidden licenses used:

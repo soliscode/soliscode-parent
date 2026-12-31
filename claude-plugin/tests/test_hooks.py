@@ -9,17 +9,33 @@ Run from the repository root: python3 -I -B -m unittest discover -s claude-plugi
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from collections.abc import Iterable
 from typing import Any
 
 HOOKS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks")
 PLUGIN = os.path.dirname(HOOKS)
 URL = "https://github.com/soliscode/soliscode-parent.git"
+UPDATE = "claude plugin update soliscode@soliscode-main --scope project"
+ROOT_POM = os.path.join(os.path.dirname(PLUGIN), "pom.xml")
+
+
+def snapshot() -> str:
+    """The parent's snapshot as the session hook names it, so that a new series changes no test here."""
+    with open(os.path.join(HOOKS, "session-start.py"), encoding="utf-8") as f:
+        found = re.findall(r'^SNAPSHOT = "(\d+\.\d+-SNAPSHOT)"$', f.read(), flags=re.MULTILINE)
+    if len(found) != 1:
+        raise AssertionError(f"session-start.py names {len(found)} snapshots, not one")
+    return str(found[0])
+
+
+SNAPSHOT = snapshot()
 
 
 def run(hook: str, event: object, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -768,7 +784,7 @@ class PluginDir(unittest.TestCase):
                     "--scope local",
                     "claude plugin install soliscode@soliscode-main --scope local",
                     "without a worktree",
-                    "claude plugin disable soliscode@soliscode-1.1.N --scope local",
+                    "claude plugin disable soliscode@soliscode-X.Y.Z --scope local",
                 ):
                     self.assertIn(words, r.stdout)
 
@@ -808,7 +824,7 @@ class SessionStart(unittest.TestCase):
         if parent is not None:
             with open(os.path.join(project, "pom.xml"), "w") as f:
                 f.write(PARENT_POM.format(version=parent))
-        snapshot = parent == "1.1-SNAPSHOT"
+        snapshot = parent is not None and parent.endswith("-SNAPSHOT")
         name = name or ("soliscode-main" if snapshot else f"soliscode-{parent}")
         ref = ref or ("main" if snapshot else f"v{parent}")
         settings = {
@@ -867,15 +883,57 @@ class SessionStart(unittest.TestCase):
         )
 
     def test_snapshot_child_with_a_released_plugin(self) -> None:
-        self.assertMismatch(
-            self.start(self.child("1.1-SNAPSHOT"), self.plugin("0.1.8")), "1.1-SNAPSHOT", "soliscode-main", "#main"
-        )
+        self.assertMismatch(self.start(self.child(SNAPSHOT), self.plugin("0.1.8")), SNAPSHOT, "soliscode-main", "#main")
 
     def test_snapshot_child_with_the_plugin_from_main(self) -> None:
-        self.assertMatches(self.start(self.child("1.1-SNAPSHOT"), self.plugin()))
+        self.assertMatches(self.start(self.child(SNAPSHOT), self.plugin()))
 
     def test_released_child_with_the_plugin_from_main(self) -> None:
-        self.assertMismatch(self.start(self.child("0.1.8"), self.plugin()), "1.1-SNAPSHOT")
+        self.assertMismatch(self.start(self.child("0.1.8"), self.plugin()), SNAPSHOT)
+
+    @unittest.skipUnless(os.path.isfile(ROOT_POM), "only in soliscode-parent's working copy")
+    def test_the_snapshot_is_the_root_poms(self) -> None:
+        """The series is written in the root POM (maven-central.md, section 5); the hook cannot read it in a child."""
+        ns = "{http://maven.apache.org/POM/4.0.0}"
+        found = ET.parse(ROOT_POM).getroot().findall(f"{ns}properties/{ns}revision")
+        self.assertEqual([(r.text or "").strip() for r in found], [SNAPSHOT])
+
+    def test_child_on_releases_of_two_series(self) -> None:
+        for parent, other in (("1.2.0", "1.1.0"), ("1.1.0", "1.2.0")):
+            with self.subTest(parent=parent):
+                self.assertMatches(self.start(self.child(parent), self.plugin(parent)))
+                self.assertMismatch(
+                    self.start(self.child(parent), self.plugin(other)),
+                    f"loaded in this session is {other}",
+                    f"soliscode@soliscode-{parent} --scope project",
+                )
+                self.assertMismatch(self.start(self.child(parent), self.plugin()), f"in this session is {SNAPSHOT}")
+
+    def test_child_on_an_older_snapshot(self) -> None:
+        for version in (None, "1.1.0"):
+            with self.subTest(plugin=version):
+                out = self.start(self.child("0.9-SNAPSHOT"), self.plugin(version))
+                self.assertMismatch(out, "nothing updates any more", f"set the <parent> version to {SNAPSHOT}", "#main")
+                self.assertNoSnapshotPin(out)
+
+    def test_child_on_a_newer_snapshot(self) -> None:
+        for version in (None, "1.1.0"):  # a copy of main from before the series moved, and a release
+            with self.subTest(plugin=version):
+                out = self.start(self.child("99.10-SNAPSHOT"), self.plugin(version))
+                self.assertMismatch(
+                    out, "newer than the plugin", "claude plugin marketplace update soliscode-main", UPDATE
+                )
+                self.assertNotIn("set the <parent> version", out["systemMessage"])
+                self.assertNoSnapshotPin(out)
+
+    def test_child_on_an_older_snapshot_with_a_working_copy_plugin(self) -> None:
+        """The parent changes whether or not --plugin-dir was used: a restart alone would leave the old snapshot."""
+        out = self.start(self.child("0.9-SNAPSHOT"), os.path.join(self.own(), "claude-plugin"))
+        self.assertMismatch(out, f"To fix it: set the <parent> version to {SNAPSHOT}; if Claude Code was started with")
+
+    def assertNoSnapshotPin(self, out: dict[str, Any]) -> None:
+        """No marketplace or tag is named after a snapshot: neither exists."""
+        self.assertNotRegex(out["systemMessage"], r"(soliscode-|[#\s]v)\d+\.\d+-SNAPSHOT")
 
     def test_settings_name_another_release(self) -> None:
         project = self.child("0.1.8", name="soliscode-0.1.7", ref="v0.1.7")
@@ -1032,7 +1090,7 @@ class SessionStart(unittest.TestCase):
 
     def test_child_with_a_working_copy_plugin_is_a_mismatch(self) -> None:
         clone = self.own()
-        for parent in ("1.1-SNAPSHOT", "0.1.8"):
+        for parent in (SNAPSHOT, "0.1.8"):
             with self.subTest(parent=parent):
                 out = self.start(self.child(parent), os.path.join(clone, "claude-plugin"))
                 self.assertMismatch(

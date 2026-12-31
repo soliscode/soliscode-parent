@@ -72,11 +72,11 @@ The Claude Code plugin `soliscode`: the skills, reviewers, hooks and shared rule
 
 ## Release
 
-A numbered version of the parent and build-tools, `1.1.N` from 1.1.0, deployed to [Maven Central](#maven-central), recorded in `RELEASES.md` and tagged. The releases before it, `0.1.1` to `0.1.19`, were installed into a local Maven repository only. A release never changes once made, so a library that names one always builds the same way. See [Moving to a new release](05-new-release.md).
+A numbered version of the parent and build-tools, such as 1.1.0, recorded in `RELEASES.md` and tagged. Releases from 1.1.0 on are deployed to [Maven Central](#maven-central); those before it, `0.1.1` to `0.1.19`, were installed into a local Maven repository only. A release never changes once made, so a library that names one always builds the same way. See [Moving to a new release](05-new-release.md).
 
 ## Revision
 
-The `revision` property, which holds a project's version when its POM gives `<version>${revision}</version>`. The parent's is `1.1-SNAPSHOT` (`0.1-SNAPSHOT` on 0.1.19 and earlier), and a library inherits it unless it sets its own. See [Getting started](02-getting-started.md).
+The `revision` property, which holds a project's version when its POM gives `<version>${revision}</version>`. The parent's is `1.1-SNAPSHOT` in release 1.1.0 and `1.2-SNAPSHOT` on `main`, and a library inherits it unless it sets its own. See [Getting started](02-getting-started.md).
 
 ## SBOM
 
@@ -95,7 +95,7 @@ See [For maintainers of the parent](08-maintainers.md).
 
 ## Snapshot
 
-`1.1-SNAPSHOT` (`0.1-SNAPSHOT` before 1.1.0), the parent's version on its `main` branch. It is never on Maven Central. It is whatever was last installed from a working copy of the parent on your machine, so it can change under you; a library names a release instead. See [Moving to a new release](05-new-release.md).
+`1.2-SNAPSHOT` today (`1.1-SNAPSHOT` and `0.1-SNAPSHOT` before), the parent's version on its `main` branch. It is never on Maven Central. It is whatever was last installed from a working copy of the parent on your machine, so it can change under you; a library names a release instead. See [Moving to a new release](05-new-release.md).
 
 ## Verify
 

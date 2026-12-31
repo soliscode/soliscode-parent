@@ -69,9 +69,9 @@ In `pom.xml`:
 </project>
 ```
 
-- **`<version>1.1.0</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it. Use `1.1.0` or a later `1.1.N`, which Maven downloads from Maven Central.
+- **`<version>1.1.0</version>`** names a [release](09-glossary.md#release), so your build stays the same until you change it. Use `1.1.0` or a later release, which Maven downloads from Maven Central.
 - **The empty `<relativePath/>`** tells Maven to take the parent from your local repository, which gets it from Maven Central if it is not there yet (from 1.1.0). Without it, Maven looks in `../pom.xml` first, and warns when the POM there is not the parent.
-- **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), `1.1-SNAPSHOT` (`0.1-SNAPSHOT` on 0.1.19 and earlier), and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
+- **Your own `revision`.** If your version is `${revision}`, as here, set the property. Otherwise your library inherits the parent's [revision](09-glossary.md#revision), a snapshot version such as `1.1-SNAPSHOT` (on 1.1.0), and gets the parent's version instead of its own. A library with a plain `<version>` doesn't need it.
 
 ### 2. The coverage minimum
 
