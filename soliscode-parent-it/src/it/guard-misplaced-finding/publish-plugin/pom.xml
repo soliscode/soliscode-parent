@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Moved out of its place: the publishing settings, at plugin level, which the execution inherits -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode.it</groupId>
+    <artifactId>guard-misplaced-finding</artifactId>
+    <version>1</version>
+  </parent>
+
+  <artifactId>publish-plugin</artifactId>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.sonatype.central</groupId>
+        <artifactId>central-publishing-maven-plugin</artifactId>
+        <configuration combine.self="override">
+          <moved>
+            <autoPublish>false</autoPublish>
+            <waitForPublishCompletion>false</waitForPublishCompletion>
+            <waitUntil>validated</waitUntil>
+          </moved>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

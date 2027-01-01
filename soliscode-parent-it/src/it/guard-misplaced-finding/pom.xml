@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #53: a child of one module for each gate execution whose configuration the gate guard reads, but
+     soliscode-api-compatibility (guard-api-compatibility-finding has its cases), each with a setting of the parent's
+     taken out of its place (combine.self="remove") and put inside another element, where the guard found it and the
+     plugin does not read it; and modules for the other ways to move one. A profile for each build: gates, and the
+     executions that soliscode-iterate, soliscode-merge and soliscode-publish add or change. The guard refuses each
+     module. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>guard-misplaced-finding</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
+  </properties>
+
+  <profiles>
+    <profile>
+      <id>gates</id>
+      <modules>
+        <module>checkstyle</module>
+        <module>checkstyle-test</module>
+        <module>checkstyle-unknown</module>
+        <module>checkstyle-self-closed</module>
+        <module>javadoc</module>
+        <module>javadoc-options</module>
+        <module>javadoc-options-nested</module>
+        <module>error-prone</module>
+        <module>compiler-args</module>
+        <module>compiler-args-nested</module>
+        <module>processor-paths</module>
+        <module>processor-paths-nested</module>
+        <module>prepare-agent</module>
+        <module>coverage-report</module>
+        <module>coverage-check</module>
+        <module>coverage-minimum</module>
+        <module>failsafe-plugin</module>
+        <module>failsafe-execution</module>
+        <module>enforcer</module>
+        <module>license</module>
+        <module>license-test</module>
+        <module>license-shipped</module>
+        <module>license-shipped-test</module>
+        <module>architecture</module>
+        <module>mutation</module>
+        <module>mutation-minimum</module>
+        <module>spotbugs</module>
+        <module>dependency-analysis</module>
+        <module>api-version</module>
+        <module>api-unreleased</module>
+      </modules>
+    </profile>
+    <profile>
+      <id>iterate</id>
+      <modules>
+        <module>iterate-enforcer</module>
+        <module>category</module>
+      </modules>
+    </profile>
+    <profile>
+      <id>merge</id>
+      <modules>
+        <module>category</module>
+        <module>merge-since</module>
+      </modules>
+    </profile>
+    <profile>
+      <id>publish</id>
+      <modules>
+        <module>publish-plugin</module>
+        <module>publish-execution</module>
+      </modules>
+    </profile>
+  </profiles>
+</project>

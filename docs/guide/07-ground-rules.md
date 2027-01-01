@@ -109,7 +109,7 @@ Some plugin settings don't turn a gate off; they make it look at less. On 0.1.3 
 
 **Since 1.2.0:** the same approval goes for an entry in `osv-scanner.toml`, which accepts a [known vulnerability](03-gates/vulnerabilities.md#accepting-a-finding), and in `.gitleaks.toml` or `.gitleaksignore`, which says that something is [not a secret](03-gates/secrets.md#it-is-not-a-secret). Don't change the files you copied, `scripts/checks.sh` and `scripts/checks/`: a change you need belongs in the parent.
 
-**Since 0.1.6:** don't put code you write in a package with a part named `generated`, `artiogen` or `jmh_generated`. Those names belong to code generators, and the coverage check leaves those packages out ([Coverage](03-gates/coverage.md#generated-code-is-not-counted)), so your code there would not be measured. From the next release, SpotBugs leaves them out too. Nothing in the build stops it.
+**Since 0.1.6:** don't put code you write in a package with a part named `generated`, `artiogen` or `jmh_generated`. Those names belong to code generators, and the coverage check leaves those packages out ([Coverage](03-gates/coverage.md#generated-code-is-not-counted)), so your code there would not be measured. Since 1.2.0, SpotBugs leaves them out too. Nothing in the build stops it.
 
 Two less obvious ones, both for the licence gate: a plugin of your own that writes files under `target/license/`, and a `<build><directory>` moved outside `target/`. Either can put a licence file in front of the gate before it runs.
 
@@ -129,6 +129,7 @@ A library moved from an older build often brings its own configuration of a plug
 - a setting that narrows a gate (an `excludes`, a suppressions file), anywhere: at plugin level, in an execution, or as a property;
 - another phase for an execution with the gate's id, such as `<phase>none</phase>`, which would unbind the gate;
 - **Since 0.1.6:** a setting the parent fixes, given twice in an execution with the gate's id: a second element after one with the parent's value, or one added with `combine.children="append"` on the execution's `<configuration>`. Maven keeps both, and the plugin reads the last, so yours would replace the parent's.
+- **From the next release:** a setting the parent fixes, moved inside another element in an execution with the gate's id. The plugin reads a setting only directly under `<configuration>`, so the gate would run without the parent's value.
 - **Since 0.1.9:** a `rules` list of your own in the coverage check's execution, even one that only adds a rule: Maven merges it into the parent's two rules by position, so it would drop the parent's, change them, or add yours to the gate. At plugin level a `rules` list is ignored by the gate's check if it only repeats what the parent's rules have, and refused if it adds anything they lack.
 
 The message names the gate and what to remove. The full list for each gate is in [build-and-test.md, "What a child cannot change"](../design/reference/build-and-test.md#what-a-child-cannot-change).

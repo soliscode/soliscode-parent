@@ -38,13 +38,13 @@ scripts/verify.sh --release             # a release's: the performance-* ones to
 mvn -B verify                           # the full verify's build, not from clean and not recorded; since 0.1.19 the full suite, every child project, and -P soliscode-merge the merge's build
 mvn -B -Dinvoker.test=passing verify    # one child project, by its directory name under soliscode-parent-it/src/it/ (a performance-* one too)
 mvn -B -Dinvoker.test='setup-*,license-finding' verify   # one that needs the setup projects (below)
-mvn -B install                          # install 1.2-SNAPSHOT of the parent, build-tools, the rules jar and the performance jars into ~/.m2
+mvn -B install                          # install 1.3-SNAPSHOT of the parent, build-tools, the rules jar and the performance jars into ~/.m2
 mvn -B package site                     # this project's site; package first, since the site reads the build-tools jar this build makes
 ```
 
 **Never run two Maven builds at once.** They share `target/` and the local repository, and each spoils the other.
 
-**`mvn -B install` changes other projects.** Every library on your machine that names the [snapshot](09-glossary.md#snapshot), `1.2-SNAPSHOT`, as its parent builds with what you just installed. A library on a [release](09-glossary.md#release) (`X.Y.Z`, or an older `0.1.N`) is not affected. Install only when you mean a library to try your working copy. **Since 0.1.19:** a library that depends on a soliscode-test built on a release of the snapshot's own number (1.2.0 or later, for `1.2-SNAPSHOT`) fails the enforcer's Rule 5 on the snapshot; [build-and-test.md](../design/reference/build-and-test.md#the-enforcers-dependency-rules) shows how to try it in a local repository of its own.
+**`mvn -B install` changes other projects.** Every library on your machine that names the [snapshot](09-glossary.md#snapshot), `1.3-SNAPSHOT`, as its parent builds with what you just installed. A library on a [release](09-glossary.md#release) (`X.Y.Z`, or an older `0.1.N`) is not affected. Install only when you mean a library to try your working copy. **Since 0.1.19:** a library that depends on a soliscode-test built on a release of the snapshot's own number (1.3.0 or later, for `1.3-SNAPSHOT`) fails the enforcer's Rule 5 on the snapshot; [build-and-test.md](../design/reference/build-and-test.md#the-enforcers-dependency-rules) shows how to try it in a local repository of its own.
 
 A green full [verify](09-glossary.md#verify) ends like this (the log is in `.git/soliscode/verify.log`; it took about four minutes on the machine it ran on):
 
@@ -181,7 +181,7 @@ bash -c 'source scripts/lib/records.sh && next_version'
 1.2.0
 ```
 
-A library must be able to trust the number ([What the version number tells you](05-new-release.md#what-the-version-number-tells-you)). So before the long verify, compare it with what changed. If the script would make a patch, but a change can fail a library's build or take away something it used, move the series first, to `1.3-SNAPSHOT` say. Better, the first change after a release that needs a minor moves the series in the same task. [maven-central.md](../design/reference/maven-central.md#5-the-version-and-the-release) lists what to edit.
+A library must be able to trust the number ([What the version number tells you](05-new-release.md#what-the-version-number-tells-you)). So before the long verify, compare it with what changed. If the script would make a patch, but a change can fail a library's build or take away something it used, move the series first, from `1.2-SNAPSHOT` to `1.3-SNAPSHOT`, say. Better, the first change after a release that needs a minor moves the series in the same task. [maven-central.md](../design/reference/maven-central.md#5-the-version-and-the-release) lists what to edit.
 
 **Since 1.2.0:** `release.sh` does three things more:
 
@@ -325,7 +325,7 @@ The commands enable the plugin in `.claude/settings.local.json`, which git ignor
 When something is wrong, the session hook shows a message saying what, and Claude does nothing else until it is fixed:
 
 - **A worktree.** A session in a git worktree gets the plugin of the clone the worktree was made from, not the worktree's own edits. Open the clone itself, or run `claude --plugin-dir claude-plugin` in the worktree from a terminal.
-- **One clone per person.** Claude Code keeps one marketplace named `soliscode-main` per user, and the source added last is used everywhere. A second clone set up the same way takes the name over. So does a library on `1.2-SNAPSHOT` that installs `main` from GitHub, and your setup takes it back from that library, which then reports a mismatch. Run the two commands again for the one you are working on.
+- **One clone per person.** Claude Code keeps one marketplace named `soliscode-main` per user, and the source added last is used everywhere. A second clone set up the same way takes the name over. So does a library on `1.3-SNAPSHOT` that installs `main` from GitHub, and your setup takes it back from that library, which then reports a mismatch. Run the two commands again for the one you are working on.
 - **A released plugin in the way.** If you also enabled a release of the plugin for every project (`soliscode@soliscode-X.Y.Z`, in your user settings), it can load here instead of your working copy. Its own message may say only to restart with `--plugin-dir`. In the desktop app, run `claude plugin disable soliscode@soliscode-X.Y.Z --scope local` from the clone's root instead, then start a new session.
 
 `--plugin-dir` still works in a terminal, and takes the place of the install for that session, so the plugin is never loaded twice.

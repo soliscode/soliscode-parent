@@ -76,7 +76,7 @@ A numbered version of the parent and build-tools, such as 1.2.0, recorded in `RE
 
 ## Revision
 
-The `revision` property, which holds a project's version when its POM gives `<version>${revision}</version>`. The parent's is `1.2-SNAPSHOT`, in release 1.2.0 and on `main`, and a library inherits it unless it sets its own. See [Getting started](02-getting-started.md).
+The `revision` property, which holds a project's version when its POM gives `<version>${revision}</version>`. The parent's is `1.2-SNAPSHOT` in release 1.2.0 and `1.3-SNAPSHOT` on `main`, and a library inherits it unless it sets its own. See [Getting started](02-getting-started.md).
 
 ## SBOM
 
@@ -95,7 +95,7 @@ See [For maintainers of the parent](08-maintainers.md).
 
 ## Snapshot
 
-`1.2-SNAPSHOT` today (`1.1-SNAPSHOT` and `0.1-SNAPSHOT` before), the parent's version on its `main` branch. It is never on Maven Central. It is whatever was last installed from a working copy of the parent on your machine, so it can change under you; a library names a release instead. See [Moving to a new release](05-new-release.md).
+`1.3-SNAPSHOT` today (`1.2-SNAPSHOT`, `1.1-SNAPSHOT` and `0.1-SNAPSHOT` before), the parent's version on its `main` branch. It is never on Maven Central. It is whatever was last installed from a working copy of the parent on your machine, so it can change under you; a library names a release instead. See [Moving to a new release](05-new-release.md).
 
 ## Verify
 

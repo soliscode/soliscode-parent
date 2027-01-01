@@ -26,7 +26,7 @@ from typing import Any
 
 # main's version, the revision of soliscode-parent's root POM, which a child's copy of the plugin does not have; a test
 # holds the two together (docs/design/reference/maven-central.md in soliscode-parent, section 5).
-SNAPSHOT = "1.2-SNAPSHOT"
+SNAPSHOT = "1.3-SNAPSHOT"
 URL = "https://github.com/soliscode/soliscode-parent.git"
 POM_NS = "{http://maven.apache.org/POM/4.0.0}"
 

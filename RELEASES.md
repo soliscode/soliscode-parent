@@ -4,7 +4,7 @@
 
 Built (#45, the user's decisions of 2026-12-18, and #55; [maven-central.md](docs/design/reference/maven-central.md)):
 
-- `main` is `X.Y-SNAPSHOT`, today `1.2-SNAPSHOT`: the root POM's `revision`, which names the series the next release is made in. `release.sh` makes `X.Y.0`, then `X.Y.1` and so on, each tagged `vX.Y.Z`.
+- `main` is `X.Y-SNAPSHOT`, today `1.3-SNAPSHOT`: the root POM's `revision`, which names the series the next release is made in. `release.sh` makes `X.Y.0`, then `X.Y.1` and so on, each tagged `vX.Y.Z`.
 - **What the number says** (#55, the user's decisions of 2026-12-30). Take a child whose build passes, and change only its `<parent>` version and its plugin pin:
   - **minor** (1.2.0): its build can fail, or it loses something that worked. A new required property or file, a gate added or made stricter, a removed profile or property;
   - **patch** (1.2.1): it still builds and loses nothing. What a child copies or adds by hand, a script or an entry for its approval list, does not make a minor, and the release's entry lists it;
@@ -15,13 +15,13 @@ Built (#45, the user's decisions of 2026-12-18, and #55; [maven-central.md](docs
 - `release.sh` installs a release into the local Maven repository and pushes its tag. Then it is deployed to Maven Central by hand: `scripts/release/deploy.sh X.Y.Z` uploads the five to the Central Portal, where the upload stops at the Portal's validation, and the maintainer clicks Publish or Drop there. Nothing publishes by itself, and no pipeline deploys. A release on Central can never be changed or deleted ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
 - The tag `vX.Y.Z` covers the Claude Code plugin `soliscode` too (since #13): on the tag the plugin's version is `X.Y.Z` and its marketplace is named `soliscode-X.Y.Z`; on `main` the plugin has no version and the marketplace is `soliscode-main`. A child pins the plugin to the tag of its parent version, from GitHub ([claude-plugin.md](docs/design/reference/claude-plugin.md)).
 - A release is made only when the user runs `/release`, or a task's acceptance list asks for one, never on a merge (the `release` skill).
-- A child moves to a release by setting the version in its `<parent>`, which Maven then resolves from Central. A child on `1.2-SNAPSHOT` builds with whatever was last installed from this repository's working copy.
+- A child moves to a release by setting the version in its `<parent>`, which Maven then resolves from Central. A child on `1.3-SNAPSHOT` builds with whatever was last installed from this repository's working copy.
 
 The releases `0.1.1` to `0.1.19` (tags `v0.1.*`, #1 to #44) came before: installed locally, never deployed, their tags pushed to GitLab, where the project lived until #45. Their entries are below.
 
 The old `org.soliscode:soliscode-parent` releases, `1.0.0` to `1.0.5` (tags `v1.0.0`–`v1.0.5`, made by semantic-release), are not part of this scheme, and their tags stay. Their history is in git (`CHANGELOG.md` up to commit `ca2ad58`).
 
-Built (#1): the POM's version is `${revision}`, `1.2-SNAPSHOT` unless a release sets it (`0.1-SNAPSHOT` before #45), and the flatten plugin installs each POM with the version resolved. `scripts/release/release.sh` makes and records a release; it needs a green full verify recorded by `scripts/verify.sh` for the tree it releases ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
+Built (#1): the POM's version is `${revision}`, `1.3-SNAPSHOT` unless a release sets it (`0.1-SNAPSHOT` before #45), and the flatten plugin installs each POM with the version resolved. `scripts/release/release.sh` makes and records a release; it needs a green full verify recorded by `scripts/verify.sh` for the tree it releases ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
 
 ## Entry format
 
@@ -44,6 +44,9 @@ Since #51 the first line also says that the release was built twice with the sam
 As a task merges, it adds what a child will see differently under `## Unreleased`, below: a changed version, a gate added or made stricter, a new requirement on children, a removed property or profile. At a release, the `release` skill writes the release's changes to a file, as bullets without a heading, starting from those under `## Unreleased`, and `release.sh --changes <file>` puts the release's entry, made from that file, in place of `## Unreleased`'s contents, leaving an empty `## Unreleased` above it for the next tasks.
 
 ## Unreleased
+
+- **The next release is 1.3.0 (T-0053)**, a minor: the entry below can fail a child's build. The parent's snapshot is `1.3-SNAPSHOT`, and nothing updates `1.2-SNAPSHOT` any more: a child on it first updates its plugin (`claude plugin marketplace update soliscode-main`, then `claude plugin update soliscode@soliscode-main --scope project`), then changes its `<parent>` to `1.3-SNAPSHOT`.
+- **The gate guard refuses a setting moved out of its place (T-0053).** The guard looked for each value the parent fixes anywhere in a gate's execution, and a plugin reads a setting only directly under `<configuration>`. So a POM that took one out (`combine.self="remove"` on it, or `combine.self="override"` on the `<configuration>`) and repeated the parent's value inside another element passed the guard, and the gate ran on its plugin's default. Each gate was open to it but API compatibility and performance. The build now fails at `validate`, and the message names the execution and its settings. The same holds for Failsafe's `argLine`, the publishing plugin's settings, the two helper executions of the API compatibility gate, and the items of `compilerArgs`, `annotationProcessorPaths` and Javadoc's `additionalOptions`, which must stand in their own list. **What a child must do:** nothing, unless its POM does this; then remove the setting, and the `combine.self`. An element of its own in a gate's execution still passes, but one that holds another element of the same name that itself has children.
 
 ## 1.2.0 — 2026-12-31
 

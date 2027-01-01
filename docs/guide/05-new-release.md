@@ -217,6 +217,10 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 3. If you publish your Javadoc, the three files above changed once more, for the new linters. Copying them from the release's tag brings both changes.
 4. If you work with Claude Code, add to your `CLAUDE.md`'s approval list: an entry in `osv-scanner.toml`, `.gitleaks.toml` or `.gitleaksignore`.
 
+## Moving from 1.2.0 to 1.3.0
+
+**From the next release:** a library adds nothing. Its build fails only if its POM moves a setting the parent fixes inside another element of a gate's execution, which the [gate guard](09-glossary.md#gate-guard) now refuses. Remove that element, and any `combine.self` beside it ([A gate was changed by your POM](06-troubleshooting.md#a-gate-was-changed-by-your-pom)).
+
 ## What the version number tells you
 
 **Since 1.2.0:** a release's number, `X.Y.Z`, says what can happen when you change only the version in your `<parent>`, and the plugin's pin if your library uses it.
@@ -235,11 +239,11 @@ Up to 1.1.0 the last number only counted the releases, so 0.1.18 to 0.1.19 could
 
 Use a release, such as `1.2.0`, in your `<parent>`.
 
-`1.2-SNAPSHOT` today (`1.1-SNAPSHOT` and `0.1-SNAPSHOT` before) is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It is never on Maven Central. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
+`1.3-SNAPSHOT` today (`1.2-SNAPSHOT`, `1.1-SNAPSHOT` and `0.1-SNAPSHOT` before) is the parent's [snapshot](09-glossary.md#snapshot): whatever was last installed on your machine from a working copy of the parent. It is never on Maven Central. It changes without notice whenever someone installs it again, it can differ from one machine to the next, and nothing records what it held. A library on it can pass today and fail tomorrow with no change of its own.
 
 A release never changes. It was built from the parent's `main` after a green full build, it has an entry in `RELEASES.md`, and every library on it builds with the same versions and gates. Since 1.1.0, a release is on Maven Central, where it can never be changed or removed either.
 
-**Since 1.2.0:** the snapshot's name changes with the minor number. A library still on an older name, `1.1-SNAPSHOT` say, keeps building with the last one installed under it, which nobody updates any more. Move your `<parent>` to a release. If you still need the snapshot, install the parent from an up-to-date working copy, then change the version to the new name. If you use the plugin for Claude Code, update it before you change the version ([Claude Code](10-claude-code.md#move-the-pin-with-your-parent) has the two commands for a library on the snapshot), or it stops your session with advice that does not fit.
+**Since 1.2.0:** the snapshot's name changes with the minor number. A library still on an older name, `1.2-SNAPSHOT` say, keeps building with the last one installed under it, which nobody updates any more. Move your `<parent>` to a release. If you still need the snapshot, install the parent from an up-to-date working copy, then change the version to the new name. If you use the plugin for Claude Code, update it before you change the version ([Claude Code](10-claude-code.md#move-the-pin-with-your-parent) has the two commands for a library on the snapshot), or it stops your session with advice that does not fit.
 
 Use the snapshot only for a short trial of a change to the parent that is not yet released, with the parent's maintainer, and move back to a release afterwards.
 

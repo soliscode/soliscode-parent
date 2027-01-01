@@ -53,7 +53,7 @@ Mutastic reads `-Dmutastic.<name>` over the POM's configuration, literals includ
 - any `mutastic.*` property on the command line (`session.userProperties`, `.mvn/maven.config` included), in the POM's properties, or in the JVM's (`session.systemProperties`);
 - the environment variables `MUTASTIC_ARID` and `MUTASTIC_BUILD_ARGS`, which change what is mutated and how the build is read;
 - another version of the plugin, or dependencies added to it (an operator or filter could come in with one);
-- in the execution, a value other than the parent's for `threshold`, `skip`, `suite`, `failOnNew`, `confirmCatches`, `forceCoverage` or `reports`, one of them given twice, or another phase. `skip` is compared with `\Q${skipTests}\E`, interpolated as the setting is, so that `-DskipTests` is not taken for a change;
+- in the execution, a value other than the parent's for `threshold`, `skip`, `suite`, `failOnNew`, `confirmCatches`, `forceCoverage` or `reports`, one of them given twice or (#53) inside another element, or another phase. `skip` is compared with `\Q${skipTests}\E`, interpolated as the setting is, so that `-DskipTests` is not taken for a change;
 - `skipTests` as a property in the POM, which would satisfy that comparison and skip this gate alone, where Surefire's own configuration sets it back. Set in a plugin's configuration, as soliscode-market does, it is not refused;
 - in the execution or at plugin level, `jdk` and `testsFrom`. The goal runs `<jdk>/bin/java` and trusts its exit code: a stub that exits 0 passed a module with no tests (tried);
 - a `soliscode.mutation.base` other than `main` or `master`;

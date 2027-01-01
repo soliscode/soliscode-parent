@@ -170,11 +170,32 @@ See [The enforcer](03-gates/enforcer.md).
 [ERROR] The Javadoc gate's execution soliscode-javadoc repeats a setting soliscode-parent fixes there: one of skip, show, doclint, failOnWarnings, failOnError, useStandardDocletOptions, nodeprecated, sourceFileExcludes, additionalOptions appears twice in this project's configuration. Maven keeps both elements and the plugin reads the last, so the parent's value would be lost. Remove the second element, or the combine.children="append" on the execution's configuration; to add to a list, put combine.children="append" on the list element, such as <compilerArgs combine.children="append"> (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
 ```
 
+**From the next release:** the guard also refuses a setting the parent fixes that stands inside another element in a gate's execution. A plugin reads a setting only directly under `<configuration>`, so the parent's value would be lost, and the plugin's default, or a property such as `checkstyle.failOnViolation`, would decide instead. The `checkstyle` module of `guard-misplaced-finding` does it like this. `combine.self` tells Maven to drop or replace what the parent set:
+
+```xml
+<configuration>
+  <failOnViolation combine.self="remove"/>
+  <moved>
+    <failOnViolation>true</failOnViolation>
+  </moved>
+</configuration>
+```
+
+Its build fails with:
+
+```text
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-guard-checkstyle) on project checkstyle: 
+[ERROR] Rule 4: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
+[ERROR] The Checkstyle gate's execution soliscode-checkstyle has a setting soliscode-parent fixes there out of its place: one of skip, skipExec, failOnViolation, maxAllowedViolations, configLocation, failsOnError, includeTestSourceDirectory, sourceDirectories, testSourceDirectories stands inside another element in this project's configuration, where the plugin does not read it, so the parent's value would be lost. Remove this project's setting, at plugin level or in an execution of that id, and any combine.self on it or on the configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
+```
+
 **Since 1.1.0:** the guard also fails an `outputDirectory` of your own in the Javadoc gate's execution, and, as `soliscode-guard-publish`, a POM that sets `autoPublish`, `waitForPublishCompletion` or `waitUntil` for `central-publishing-maven-plugin`, or declares its own execution of it, which would let a deploy publish without stopping at the Central Portal ([Deploying to Maven Central](04-everyday-work.md#deploying-to-maven-central)).
 
 **Fix.** Remove what the message names from your POM: the plugin's `<version>` (or the property, such as `maven-checkstyle-plugin.version`), its `<dependencies>`, the setting at plugin level or in an execution with the gate's id, or the property. To run extra checks of your own, add an execution with an id of your own, with everything it needs inside it ([Ground rules](07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). If you need the gate itself changed, ask for it ([Ground rules](07-ground-rules.md#asking-for-a-change)).
 
 **Since 0.1.6:** for a repeated setting, remove the second element. If `combine.children="append"` is on `<configuration>`, remove it, or put it on the list you add to (`<compilerArgs combine.children="append">`).
+
+**From the next release:** for a setting out of its place, remove both the element that holds it (`<moved>` above) and the `combine.self`, on the setting or on `<configuration>`.
 
 ## Failsafe's argLine counts integration tests for coverage
 

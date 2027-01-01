@@ -113,7 +113,7 @@ From a library that depends on commons-text 1.15.0, which asks for commons-lang3
 
 **Your parent is older than a SolisCode library you use.** A SolisCode library asks for the versions that the parent it was built on manages. A soliscode-test released on parent 1.2.0, for example, asks for `com.soliscode:soliscode-performance-api` 1.2.0. If your `<parent>` is 1.1.0, Rule 5 fails on it, and you cannot set that version yourself. Move your `<parent>` to at least that release: move it first, or together with the library's version ([Moving to a new release](../05-new-release.md)).
 
-The same can happen if you try your library on a parent built from a working copy (`1.2-SNAPSHOT`). Maven sorts a [snapshot](../09-glossary.md#snapshot) before the releases of the same number: `1.2-SNAPSHOT` is older than 1.2.0. So a SolisCode library released on parent 1.2.0 or later asks for more than the snapshot gives, and Rule 5 fails. One released on 1.1.0 passes. [build-and-test.md](../../design/reference/build-and-test.md#the-enforcers-dependency-rules) shows how to try your library on a working copy, in a local repository of its own.
+The same can happen if you try your library on a parent built from a working copy (`1.3-SNAPSHOT`). Maven sorts a [snapshot](../09-glossary.md#snapshot) before the releases of the same number: `1.3-SNAPSHOT` is older than 1.3.0. So a SolisCode library released on parent 1.3.0 or later asks for more than the snapshot gives, and Rule 5 fails. One released on 1.2.0 passes. [build-and-test.md](../../design/reference/build-and-test.md#the-enforcers-dependency-rules) shows how to try your library on a working copy, in a local repository of its own.
 
 ## A version range
 

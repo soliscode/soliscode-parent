@@ -31,7 +31,7 @@ Java 25 and Maven 3.9 or later.
 scripts/verify.sh --iterate  # the iteration category, while coding: the fast checks and the child project passing alone, unrecorded
 scripts/verify.sh          # a merge's verify: the plugin's and scripts' tests alone where the branch changes only the plugin, scripts outside the build or documents, else the full verify
 scripts/verify.sh --full   # the full verify: builds the child projects that show each gate pass or fail (the performance ones only with --release, when the performance gate's code changed since the last tag)
-mvn -B install             # install 1.2-SNAPSHOT into ~/.m2
+mvn -B install             # install 1.3-SNAPSHOT into ~/.m2
 ```
 
 [CLAUDE.md](CLAUDE.md) is the guide to working on this repository; the design is under [docs/design/](docs/design/).

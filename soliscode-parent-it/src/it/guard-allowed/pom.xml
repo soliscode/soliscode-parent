@@ -2,7 +2,8 @@
 
 <!-- A child that configures the gates' plugins in ways the gate guard allows (#7), and passes: an annotation
      processor beside ErrorProne's, Javadoc's and the compiler's own settings,
-     an argLine property, and Surefire's argLine after @{argLine}. -->
+     an argLine property, and Surefire's argLine after @{argLine}. Since #53, elements of its own beside the gates'
+     settings in their executions, self-closed, with children and with an attribute. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -90,6 +91,38 @@
       </plugins>
     </pluginManagement>
     <plugins>
+      <!-- Added in #53: in the gate's execution, beside the parent's settings: a self-closed element, one with an
+           attribute, and one with children -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>soliscode-javadoc</id>
+            <configuration>
+              <header/>
+              <links combine.children="append"/>
+              <tags>
+                <tag>
+                  <name>guardAllowed</name>
+                  <placement>a</placement>
+                  <head>Allowed:</head>
+                </tag>
+              </tags>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Added in #53: a system property of the integration tests' named as the element around it -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <systemPropertyVariables>allowed</systemPropertyVariables>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
       <!-- Added in #18: a stricter coverage rule of the child's own, in a check execution of its own id, beside
            the gate's, which the guard does not read; it gets none of the parent's execution settings, so it gives
            the generated packages' excludes itself -->
@@ -127,4 +160,44 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- Added in #53: the second build, at validate: another artifact of ErrorProne's group before the processors the
+         guard asks for, in a list of the child's own -->
+    <profile>
+      <id>processor-order</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>default-compile</id>
+                <configuration>
+                  <annotationProcessorPaths combine.self="override">
+                    <path>
+                      <groupId>com.google.errorprone</groupId>
+                      <artifactId>error_prone_check_api</artifactId>
+                      <version>${error-prone.version}</version>
+                    </path>
+                    <path>
+                      <groupId>com.google.errorprone</groupId>
+                      <artifactId>error_prone_core</artifactId>
+                      <version>${error-prone.version}</version>
+                    </path>
+                    <path>
+                      <groupId>com.uber.nullaway</groupId>
+                      <artifactId>nullaway</artifactId>
+                      <version>${nullaway.version}</version>
+                    </path>
+                  </annotationProcessorPaths>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

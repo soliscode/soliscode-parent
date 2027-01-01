@@ -114,6 +114,8 @@ The parent fixes, in its own configuration, the switches that would skip a gate 
 
 **Since 0.1.6:** the guard also refuses a setting the parent fixes when your POM gives it twice in a gate's execution ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)).
 
+**From the next release:** the guard also refuses a setting the parent fixes that your POM moves inside another element of a gate's execution, where the plugin does not read it.
+
 The gates keep every SolisCode library to one standard. A switch that one library could turn off would make that standard optional.
 
 ## See also

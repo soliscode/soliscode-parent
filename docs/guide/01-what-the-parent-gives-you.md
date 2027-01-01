@@ -53,7 +53,7 @@ The parent is released as `X.Y.Z` (such as 1.2.0), together with [build-tools](0
 
 The releases before 1.1.0, `0.1.1` to `0.1.19`, are not on Central: each was installed into a local Maven repository, `~/.m2/repository/com/soliscode/`, and deployed nowhere else.
 
-Your library names a release in its `<parent>` and builds the same way until you change it. Each release's changes, and what a library must do to move to it, are in [`RELEASES.md`](../../RELEASES.md). Don't use the [snapshot](09-glossary.md#snapshot), `1.2-SNAPSHOT` today (`1.1-SNAPSHOT` and `0.1-SNAPSHOT` before): it is whatever was last installed from a working copy of the parent, and can change under you.
+Your library names a release in its `<parent>` and builds the same way until you change it. Each release's changes, and what a library must do to move to it, are in [`RELEASES.md`](../../RELEASES.md). Don't use the [snapshot](09-glossary.md#snapshot), `1.3-SNAPSHOT` today (`1.2-SNAPSHOT`, `1.1-SNAPSHOT` and `0.1-SNAPSHOT` before): it is whatever was last installed from a working copy of the parent, and can change under you.
 
 ## See also
 

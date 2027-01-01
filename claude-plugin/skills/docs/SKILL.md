@@ -16,7 +16,7 @@ Find the child's parent version: the `<parent><version>` in its root `pom.xml`. 
 git clone --filter=blob:none https://github.com/soliscode/soliscode-parent.git <scratchpad>/soliscode-parent
 ```
 
-It is public: no credentials. Use the tag `v<parent version>`; on `1.2-SNAPSHOT`, `main`'s commit (`git -C <clone> rev-parse main`). If the tag has no `doc-templates/` (a parent before the first release with them), stop and say to move `<parent>` first. Don't read the set from the plugin's own directory: a plugin installed from a marketplace may be cached without the rest of the repository.
+It is public: no credentials. Use the tag `v<parent version>`; on `1.3-SNAPSHOT`, `main`'s commit (`git -C <clone> rev-parse main`). If the tag has no `doc-templates/` (a parent before the first release with them), stop and say to move `<parent>` first. Don't read the set from the plugin's own directory: a plugin installed from a marketplace may be cached without the rest of the repository.
 
 Read `doc-templates/USAGE.md` at that revision before anything else: the markers, the placeholders and what each page is for.
 
@@ -33,7 +33,7 @@ Read `doc-templates/USAGE.md` at that revision before anything else: the markers
    ```
 
    It must print nothing. Check every relative link resolves.
-6. Write the revision used to `docs/.doc-templates-version`: one line, the tag (`vX.Y.Z`), or on `1.2-SNAPSHOT` the bare commit hash.
+6. Write the revision used to `docs/.doc-templates-version`: one line, the tag (`vX.Y.Z`), or on `1.3-SNAPSHOT` the bare commit hash.
 
 ## 3. Publish: set up the Javadoc on Pages
 
