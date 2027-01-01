@@ -35,6 +35,7 @@ Commit `<hash>`. Full verify: <n> child projects, all as expected.
 Install coordinates: `com.soliscode:soliscode-parent:X.Y.Z` (pom), `com.soliscode:soliscode-build-tools:X.Y.Z` and `com.soliscode:soliscode-architecture:X.Y.Z`.
 
 ### Changes
+
 - **<What a child sees, in one sentence> (T-####).** <Detail: the version, gate, property or file, the old and new behaviour, and what the child must do.>
 ```
 

@@ -111,6 +111,9 @@ check "the second build" same "${second#*|}" "-B $args -DskipTests -P !soliscode
 check "the second build ran elsewhere" test "${second%%|*}" != "$repo"
 check "its worktree is gone" same "$(git -C "$repo" worktree list | grep -c .)" 1
 check "RELEASES.md says how to build it again" holds "$(git -C "$repo" show v1.1.1:RELEASES.md)" "$args"
+# Added in #56: markdownlint, one of the script checks, wants a blank line on each side of a heading and of a list.
+check "RELEASES.md has a blank line around the Changes heading" holds "$(git -C "$repo" show v1.1.1:RELEASES.md)" \
+    $'\n\n### Changes\n\n- A change.'
 for m in "${modules[@]}"; do
     check "$m on the tag" same "$(baseline v1.1.1 "$m")" none
     check "$m on main" same "$(baseline main "$m")" 1.1.1

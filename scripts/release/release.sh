@@ -185,7 +185,7 @@ entry = (
     f"`com.soliscode:soliscode-architecture:{version}`, "
     f"`com.soliscode:soliscode-performance-api:{version}` and "
     f"`com.soliscode:soliscode-performance-maven-plugin:{version}` (maven-plugin).\n\n"
-    f"### Changes\n{changes}\n\n"
+    f"### Changes\n\n{changes}\n\n"
 )
 text = text.replace("No release has been made yet.\n\n", "", 1)
 unreleased = re.search(r"^## Unreleased\n.*?(?=^## |\Z)", text, flags=re.M | re.S)
