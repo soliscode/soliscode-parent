@@ -3,7 +3,9 @@
 <!-- A child that configures the gates' plugins in ways the gate guard allows (#7), and passes: an annotation
      processor beside ErrorProne's, Javadoc's and the compiler's own settings,
      an argLine property, and Surefire's argLine after @{argLine}. Since #53, elements of its own beside the gates'
-     settings in their executions, self-closed, with children and with an attribute. -->
+     settings in their executions, self-closed, with children and with an attribute. Since #57, exclusions in the
+     annotation processor's entry that name ErrorProne and NullAway, and, in the second build, another artifact of
+     NullAway's group with the classifier nullaway. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -54,6 +56,17 @@
                     <groupId>org.projectlombok</groupId>
                     <artifactId>lombok</artifactId>
                     <version>1.18.46</version>
+                    <!-- Added in #57: an exclusion that names the gate's artifacts is not an entry of them -->
+                    <exclusions>
+                      <exclusion>
+                        <groupId>com.google.errorprone</groupId>
+                        <artifactId>error_prone_core</artifactId>
+                      </exclusion>
+                      <exclusion>
+                        <groupId>com.uber.nullaway</groupId>
+                        <artifactId>nullaway</artifactId>
+                      </exclusion>
+                    </exclusions>
                   </path>
                 </annotationProcessorPaths>
               </configuration>
@@ -190,6 +203,13 @@
                       <groupId>com.uber.nullaway</groupId>
                       <artifactId>nullaway</artifactId>
                       <version>${nullaway.version}</version>
+                    </path>
+                    <!-- Added in #57: another artifact of NullAway's group, whose classifier is NullAway's artifact id -->
+                    <path>
+                      <groupId>com.uber.nullaway</groupId>
+                      <artifactId>own-processor</artifactId>
+                      <version>1</version>
+                      <classifier>nullaway</classifier>
                     </path>
                   </annotationProcessorPaths>
                 </configuration>

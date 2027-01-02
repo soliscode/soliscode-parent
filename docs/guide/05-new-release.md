@@ -219,7 +219,10 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 
 ## Moving from 1.2.0 to 1.3.0
 
-**From the next release:** a library adds nothing. Its build fails only if its POM moves a setting the parent fixes inside another element of a gate's execution, which the [gate guard](09-glossary.md#gate-guard) now refuses. Remove that element, and any `combine.self` beside it ([A gate was changed by your POM](06-troubleshooting.md#a-gate-was-changed-by-your-pom)).
+**From the next release:** a library adds nothing. Its build fails only if its POM does one of two things, which the [gate guard](09-glossary.md#gate-guard) now refuses ([A gate was changed by your POM](06-troubleshooting.md#a-gate-was-changed-by-your-pom)):
+
+- It moves a setting the parent fixes inside another element of a gate's execution. Remove that element, and any `combine.self` beside it.
+- It adds its own `error_prone_core` or `nullaway` to `default-compile`'s `annotationProcessorPaths`. Remove that entry; the parent's stays.
 
 ## What the version number tells you
 

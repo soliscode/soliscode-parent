@@ -189,13 +189,33 @@ Its build fails with:
 [ERROR] The Checkstyle gate's execution soliscode-checkstyle has a setting soliscode-parent fixes there out of its place: one of skip, skipExec, failOnViolation, maxAllowedViolations, configLocation, failsOnError, includeTestSourceDirectory, sourceDirectories, testSourceDirectories stands inside another element in this project's configuration, where the plugin does not read it, so the parent's value would be lost. Remove this project's setting, at plugin level or in an execution of that id, and any combine.self on it or on the configuration (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
 ```
 
+**From the next release:** the guard also refuses a second `error_prone_core` or `nullaway` in the `annotationProcessorPaths` of the compiler's `default-compile` execution. Maven takes the newer of two versions, so the gate could run on one the parent did not choose. The `nullaway-appended` module of `guard-error-prone-second-version-finding` adds one there:
+
+```xml
+<annotationProcessorPaths combine.children="append">
+  <path>
+    <groupId>com.uber.nullaway</groupId>
+    <artifactId>nullaway</artifactId>
+    <version>0.14.4</version>
+  </path>
+</annotationProcessorPaths>
+```
+
+Its build fails with:
+
+```text
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-guard-error-prone) on project nullaway-appended: 
+[ERROR] Rule 6: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
+[ERROR] The ErrorProne gate's execution default-compile has a second entry of com.uber.nullaway:nullaway in annotationProcessorPaths, or an entry the guard cannot read: soliscode-parent sets 0.14.3 there, and Maven takes the newer of two versions, so the gate could run on one the parent did not choose. Remove this project's entry, and keep the parent's (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
+```
+
 **Since 1.1.0:** the guard also fails an `outputDirectory` of your own in the Javadoc gate's execution, and, as `soliscode-guard-publish`, a POM that sets `autoPublish`, `waitForPublishCompletion` or `waitUntil` for `central-publishing-maven-plugin`, or declares its own execution of it, which would let a deploy publish without stopping at the Central Portal ([Deploying to Maven Central](04-everyday-work.md#deploying-to-maven-central)).
 
 **Fix.** Remove what the message names from your POM: the plugin's `<version>` (or the property, such as `maven-checkstyle-plugin.version`), its `<dependencies>`, the setting at plugin level or in an execution with the gate's id, or the property. To run extra checks of your own, add an execution with an id of your own, with everything it needs inside it ([Ground rules](07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). If you need the gate itself changed, ask for it ([Ground rules](07-ground-rules.md#asking-for-a-change)).
 
 **Since 0.1.6:** for a repeated setting, remove the second element. If `combine.children="append"` is on `<configuration>`, remove it, or put it on the list you add to (`<compilerArgs combine.children="append">`).
 
-**From the next release:** for a setting out of its place, remove both the element that holds it (`<moved>` above) and the `combine.self`, on the setting or on `<configuration>`.
+**From the next release:** for a setting out of its place, remove both the element that holds it (`<moved>` above) and the `combine.self`, on the setting or on `<configuration>`. For a second `error_prone_core` or `nullaway`, remove your entry and keep the parent's.
 
 ## Failsafe's argLine counts integration tests for coverage
 

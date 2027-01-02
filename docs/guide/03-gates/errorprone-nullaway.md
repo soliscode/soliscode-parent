@@ -152,6 +152,8 @@ The parent fixes the compiler's settings for these checks, so `-Dmaven.compiler.
 
 **Since 0.1.4:** the [gate guard](../09-glossary.md#gate-guard) fails the build on those options, on `-nowarn` (which hides every ErrorProne warning), and on a compiler or ErrorProne version of your library's own ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). ErrorProne reads its options only from the parent's one `-Xplugin:ErrorProne` argument, so a check can't be changed from your library, stricter or looser; ask for the change instead. An annotation processor of your own can still go beside ErrorProne's ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself) shows how).
 
+**From the next release:** the guard also refuses a second `error_prone_core` or `nullaway` in `default-compile`'s `annotationProcessorPaths`, whatever its version. Maven takes the newer of two, so the gate could run at a version the parent did not choose. Remove your entry, and keep the parent's.
+
 ## See also
 
 - [The gates](README.md)
