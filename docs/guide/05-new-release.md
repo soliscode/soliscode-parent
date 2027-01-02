@@ -219,10 +219,13 @@ Your library can now deploy itself to Central too, by hand, with the parent's pr
 
 ## Moving from 1.2.0 to 1.3.0
 
-**From the next release:** a library adds nothing. Its build fails only if its POM does one of two things, which the [gate guard](09-glossary.md#gate-guard) now refuses ([A gate was changed by your POM](06-troubleshooting.md#a-gate-was-changed-by-your-pom)):
+**From the next release:** a library adds nothing. Its build fails only if its POM does one of these things, which the [gate guard](09-glossary.md#gate-guard) now refuses ([A gate was changed by your POM](06-troubleshooting.md#a-gate-was-changed-by-your-pom)):
 
 - It moves a setting the parent fixes inside another element of a gate's execution. Remove that element, and any `combine.self` beside it.
 - It adds its own `error_prone_core` or `nullaway` to `default-compile`'s `annotationProcessorPaths`. Remove that entry; the parent's stays.
+- It gives the compiler a processor path (`-processorpath`, `--processor-path` or `--processor-module-path`) or an argument file (`@file`) in `<compilerArgs>`, `<compilerArgument>` or `<compilerArguments>`, in `default-compile`, or at plugin level for the last two. Remove the argument. Add an annotation processor of your own to `annotationProcessorPaths`, and write an argument file's options as `<arg>` elements in `compilerArgs`, each list with `combine.children="append"` in `default-compile` ([Ground rules](07-ground-rules.md#dont-configure-a-gates-plugin-yourself) shows one).
+- It has text directly in `<compilerArgs>`, such as `<compilerArgs>-parameters</compilerArgs>`, in `default-compile` or at plugin level. ErrorProne did not run in that module. Remove it, and write each option as an `<arg>` in `default-compile`, appended (`<compilerArgs combine.children="append">`), and fix what ErrorProne then finds.
+- It has one of two harmless settings that look like these to the guard. An annotation processor's option given in `<compilerArguments>` whose value starts with `@` (`<Aname>@x</Aname>`) goes in `default-compile`'s `<compilerArgs>`, appended, as `<arg>-Aname=@x</arg>`. A processor path or an argument file for your tests, in `<testCompilerArgument>` or `<testCompilerArguments>` at plugin level, goes in an execution of `default-testCompile`.
 
 ## What the version number tells you
 

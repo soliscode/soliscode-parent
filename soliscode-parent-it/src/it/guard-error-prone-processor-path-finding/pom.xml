@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Added in #58: a child of one module for each way to give javac a processor path in default-compile's compiler
+     arguments. javac uses the last one it is given, so it replaced annotationProcessorPaths, and the gate ran on the
+     ErrorProne and NullAway that stood there. The guard refuses each module, before javac reads own.processors or
+     own.arguments, so neither names a file that exists. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.soliscode</groupId>
+    <artifactId>soliscode-parent</artifactId>
+    <version>@project.version@</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.soliscode.it</groupId>
+  <artifactId>guard-error-prone-processor-path-finding</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+
+  <properties>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+    <mutation.minimum.score>0</mutation.minimum.score>
+    <soliscode.api.baseline>none</soliscode.api.baseline>
+    <own.processors>own-processors.jar</own.processors>
+    <own.arguments>own-arguments.txt</own.arguments>
+  </properties>
+
+  <modules>
+    <module>single-dash</module>
+    <module>double-dash</module>
+    <module>double-dash-equals</module>
+    <module>default-value</module>
+    <module>module-path</module>
+    <module>compiler-argument</module>
+    <module>arguments-name</module>
+    <module>arguments-value</module>
+    <module>arguments-properties</module>
+    <module>file-compiler-args</module>
+    <module>file-compiler-argument</module>
+    <module>text</module>
+    <module>text-plugin-level</module>
+  </modules>
+</project>

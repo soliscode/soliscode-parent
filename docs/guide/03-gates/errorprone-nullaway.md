@@ -154,6 +154,12 @@ The parent fixes the compiler's settings for these checks, so `-Dmaven.compiler.
 
 **From the next release:** the guard also refuses a second `error_prone_core` or `nullaway` in `default-compile`'s `annotationProcessorPaths`, whatever its version. Maven takes the newer of two, so the gate could run at a version the parent did not choose. Remove your entry, and keep the parent's.
 
+**From the next release:** the guard also refuses these in `default-compile`'s compiler arguments (`<compilerArgs>`, `<compilerArgument>` or `<compilerArguments>`):
+
+- **A processor path**, `-processorpath` or `--processor-path`. The Java compiler uses the last one it is given, so yours would replace the parent's, and the gate would run on whatever ErrorProne and NullAway stood there. Remove it, and append your annotation processor to `annotationProcessorPaths` ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself) shows how). `--processor-module-path`, which the compiler rejects beside the parent's path, is refused too.
+- **An argument file**, `@file`. The guard can't read what is in it. Remove it, and write its options as `<arg>` elements, appended (`<compilerArgs combine.children="append">`).
+- **Text directly in `<compilerArgs>`**, at plugin level too. Maven reads it in place of the parent's arguments, and then ErrorProne does not run. Remove it, and write each option as an `<arg>`, appended, in `default-compile`.
+
 ## See also
 
 - [The gates](README.md)

@@ -114,7 +114,7 @@ The parent fixes, in its own configuration, the switches that would skip a gate 
 
 **Since 0.1.6:** the guard also refuses a setting the parent fixes when your POM gives it twice in a gate's execution ([Ground rules](../07-ground-rules.md#dont-configure-a-gates-plugin-yourself)).
 
-**From the next release:** the guard also refuses a setting the parent fixes that your POM moves inside another element of a gate's execution, where the plugin does not read it. It also refuses a second version of ErrorProne or NullAway beside the parent's ([ErrorProne and NullAway](errorprone-nullaway.md#what-you-cannot-switch-off)).
+**From the next release:** the guard also refuses a setting the parent fixes that your POM moves inside another element of a gate's execution, where the plugin does not read it. It also refuses a second version of ErrorProne or NullAway beside the parent's, and compiler arguments that would replace the parent's settings, or that the guard can't read ([ErrorProne and NullAway](errorprone-nullaway.md#what-you-cannot-switch-off)).
 
 The gates keep every SolisCode library to one standard. A switch that one library could turn off would make that standard optional.
 

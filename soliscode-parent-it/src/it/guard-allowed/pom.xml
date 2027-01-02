@@ -5,7 +5,8 @@
      an argLine property, and Surefire's argLine after @{argLine}. Since #53, elements of its own beside the gates'
      settings in their executions, self-closed, with children and with an attribute. Since #57, exclusions in the
      annotation processor's entry that name ErrorProne and NullAway, and, in the second build, another artifact of
-     NullAway's group with the classifier nullaway. -->
+     NullAway's group with the classifier nullaway.
+     Since #58, in the second build, a compiler argument that only contains a processor path's option. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -212,6 +213,11 @@
                       <classifier>nullaway</classifier>
                     </path>
                   </annotationProcessorPaths>
+                  <!-- Added in #58: an argument that holds the options' names, and the characters a value starts after in
+                       the configuration Maven writes, but does not start with one -->
+                  <compilerArgs combine.children="append">
+                    <arg>-Aown.note=a"&gt;--processor-path=b"processorpath"&gt;@c</arg>
+                  </compilerArgs>
                 </configuration>
               </execution>
             </executions>

@@ -209,6 +209,20 @@ Its build fails with:
 [ERROR] The ErrorProne gate's execution default-compile has a second entry of com.uber.nullaway:nullaway in annotationProcessorPaths, or an entry the guard cannot read: soliscode-parent sets 0.14.3 there, and Maven takes the newer of two versions, so the gate could run on one the parent did not choose. Remove this project's entry, and keep the parent's (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
 ```
 
+**From the next release:** the guard also refuses these in the compiler's arguments for `default-compile`, each with a message of its own:
+
+- a processor path (`-processorpath`, `--processor-path` or `--processor-module-path`): the compiler uses the last one it is given, so yours would replace the parent's, with its ErrorProne and NullAway;
+- an argument file (`@file`): the guard can't read what is in it;
+- text directly in `<compilerArgs>`: Maven reads it in place of the parent's arguments, so ErrorProne would not run.
+
+The `text-plugin-level` module of `guard-error-prone-processor-path-finding` has the last one at plugin level, `<compilerArgs>-parameters,--processor-path=${own.processors}</compilerArgs>`, and its build fails with:
+
+```text
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.7.0:enforce (soliscode-guard-error-prone) on project text-plugin-level: 
+[ERROR] Rule 9: org.apache.maven.enforcer.rules.property.RequireProperty failed with message:
+[ERROR] The ErrorProne gate's execution default-compile has text directly in compilerArgs: Maven splits it at commas and reads it in place of the parent's arguments, so ErrorProne would not run. Remove it, at plugin level or in an execution of that id, and write each option as an <arg>, with combine.children="append" on compilerArgs in an execution of that id (docs/design/reference/build-and-test.md in soliscode-parent, "What a child cannot change").
+```
+
 **Since 1.1.0:** the guard also fails an `outputDirectory` of your own in the Javadoc gate's execution, and, as `soliscode-guard-publish`, a POM that sets `autoPublish`, `waitForPublishCompletion` or `waitUntil` for `central-publishing-maven-plugin`, or declares its own execution of it, which would let a deploy publish without stopping at the Central Portal ([Deploying to Maven Central](04-everyday-work.md#deploying-to-maven-central)).
 
 **Fix.** Remove what the message names from your POM: the plugin's `<version>` (or the property, such as `maven-checkstyle-plugin.version`), its `<dependencies>`, the setting at plugin level or in an execution with the gate's id, or the property. To run extra checks of your own, add an execution with an id of your own, with everything it needs inside it ([Ground rules](07-ground-rules.md#dont-configure-a-gates-plugin-yourself)). If you need the gate itself changed, ask for it ([Ground rules](07-ground-rules.md#asking-for-a-change)).
@@ -216,6 +230,14 @@ Its build fails with:
 **Since 0.1.6:** for a repeated setting, remove the second element. If `combine.children="append"` is on `<configuration>`, remove it, or put it on the list you add to (`<compilerArgs combine.children="append">`).
 
 **From the next release:** for a setting out of its place, remove both the element that holds it (`<moved>` above) and the `combine.self`, on the setting or on `<configuration>`. For a second `error_prone_core` or `nullaway`, remove your entry and keep the parent's.
+
+**From the next release:** for a processor path, remove the argument, at plugin level too, and add your annotation processor to `annotationProcessorPaths`, appended ([Ground rules](07-ground-rules.md#dont-configure-a-gates-plugin-yourself) shows how). For an argument file or text in `<compilerArgs>`, remove it, at plugin level too, and write each option as an `<arg>`, appended, in the compiler's `default-compile` execution. Where there was text, ErrorProne did not run before, so fix what it now finds. An argument meant for your tests alone goes in an execution of `default-testCompile` instead.
+
+```xml
+<compilerArgs combine.children="append">
+  <arg>-parameters</arg>
+</compilerArgs>
+```
 
 ## Failsafe's argLine counts integration tests for coverage
 
